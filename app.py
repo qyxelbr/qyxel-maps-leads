@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 import re
+from urllib.parse import quote
 
 import pandas as pd
 import streamlit as st
@@ -75,6 +76,13 @@ st.markdown(
         color: #475569;
         line-height: 1.8;
     }
+    .pix-checkout-box {
+        background: #F8FAFC;
+        border: 1px solid #CBD5E1;
+        border-radius: 12px;
+        padding: 24px;
+        margin-top: 24px;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -93,7 +101,6 @@ def is_key_valid(key: str) -> bool:
     cleaned = key.strip().upper()
     if cleaned in VALID_KEYS:
         return True
-    # Qualquer chave no formato QYXEL-XXXX onde XXXX são 4 dígitos
     if re.match(r"^QYXEL-\d{4}$", cleaned):
         return True
     return False
@@ -105,15 +112,97 @@ def _slugify(text: str) -> str:
 
 
 def mask_phone(phone: str) -> str:
-    """Ofusca parcialmente o telefone na versão demonstrativa para incentivar o upgrade."""
     phone_str = str(phone).strip()
     if len(phone_str) < 8:
         return phone_str
     return phone_str[:6] + " •••-•• " + phone_str[-2:]
 
 
+def crc16_ccitt(data: str) -> str:
+    """Calcula o checksum CRC16-CCITT exigido pelo padrão Pix do Banco Central."""
+    crc = 0xFFFF
+    for ch in data.encode("utf-8"):
+        crc ^= (ch << 8)
+        for _ in range(8):
+            if crc & 0x8000:
+                crc = (crc << 1) ^ 0x1021
+            else:
+                crc = crc << 1
+            crc &= 0xFFFF
+    return f"{crc:04X}"
+
+
+def generate_pix_payload(
+    key: str,
+    name: str,
+    city: str,
+    amount: float,
+    txid: str = "QYXEL",
+) -> str:
+    """Gera a string oficial do Pix Copia e Cola (padrão EMV BR Code)."""
+    key_clean = key.replace(".", "").replace("/", "").replace("-", "").strip()
+    name_clean = name[:25].upper()
+    city_clean = city[:15].upper()
+    amount_str = f"{amount:.2f}"
+
+    mai = f"0014br.gov.bcb.pix01{len(key_clean):02d}{key_clean}"
+    add = f"05{len(txid):02d}{txid}"
+
+    payload = (
+        "000201"
+        f"26{len(mai):02d}{mai}"
+        "52040000"
+        "5303986"
+        f"54{len(amount_str):02d}{amount_str}"
+        "5802BR"
+        f"59{len(name_clean):02d}{name_clean}"
+        f"60{len(city_clean):02d}{city_clean}"
+        f"62{len(add):02d}{add}"
+        "6304"
+    )
+    return payload + crc16_ccitt(payload)
+
+
+def render_pix_box(plan_name: str, amount: float, txid: str = "LEADS") -> None:
+    """Renderiza o QR Code scaneável e o campo PIX Copia e Cola com botão de envio no WhatsApp."""
+    pix_string = generate_pix_payload(
+        key="39903641000191",
+        name="WALLAN DAVID PEIXOTO",
+        city="VILA VELHA",
+        amount=amount,
+        txid=txid,
+    )
+    qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={quote(pix_string)}&color=0f172a"
+
+    st.markdown(
+        f"""
+        <div style="background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 12px; padding: 20px; margin-top: 15px;">
+            <h4 style="margin: 0 0 10px 0; color: #0F172A;">Pagamento via PIX — {plan_name}</h4>
+            <p style="font-size: 0.9rem; color: #475569; margin-bottom: 15px;">
+                Abra o app do seu banco, selecione <strong>PIX</strong> e escaneie o QR Code ou utilize o código <strong>Copia e Cola</strong> abaixo.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    q1, q2 = st.columns([1, 2])
+    with q1:
+        st.image(qr_url, caption="Aponte a câmera do seu banco", width=220)
+    with q2:
+        st.markdown(f"**Beneficiário:** Wallan David Peixoto (Qyxel Group)")
+        st.markdown(f"**Chave CNPJ:** `39.903.641/0001-91`")
+        st.markdown(f"**Valor:** **R$ {amount:.2f}**")
+
+        st.markdown("**Código PIX Copia e Cola:**")
+        st.code(pix_string, language="text")
+
+        msg_wpp = f"Ola! Acabei de fazer o PIX de R$ {amount:.2f} para o {plan_name}. Segue meu comprovante para liberar a chave."
+        link_wpp = f"https://wa.me/5527992567995?text={quote(msg_wpp)}"
+        st.link_button("Já paguei, enviar comprovante no WhatsApp 📲", link_wpp, type="primary", use_container_width=True)
+
+
 def main() -> None:
-    # Cabeçalho profissional corporativo
     c_head1, c_head2 = st.columns([3, 1])
     with c_head1:
         st.title("Qyxel LeadHunter B2B")
@@ -122,7 +211,6 @@ def main() -> None:
             "Geração automatizada de planilhas higienizadas com link direto para WhatsApp."
         )
 
-    # Estado de sessão
     if "leads_df" not in st.session_state:
         st.session_state["leads_df"] = pd.DataFrame()
     if "last_nicho" not in st.session_state:
@@ -130,7 +218,7 @@ def main() -> None:
     if "last_cidade" not in st.session_state:
         st.session_state["last_cidade"] = ""
 
-    # Barra Lateral: Licenciamento e Configuração
+    # Barra Lateral
     with st.sidebar:
         st.markdown("### Licenciamento & Acesso")
         license_key = st.text_input(
@@ -228,13 +316,13 @@ def main() -> None:
 
     df: pd.DataFrame = st.session_state["leads_df"]
 
-    # Se ainda não houver busca, exibe os Planos de Assinatura
+    # Se ainda não houver busca, exibe os Planos de Assinatura + QR Code Checkout
     if df.empty:
         st.info("Defina os parâmetros na barra lateral e clique em **Executar Extração**.")
 
         st.markdown("---")
         st.subheader("Planos de Licenciamento & Acesso")
-        st.caption("Adquira sua chave de acesso imediata via PIX para liberar extrações completas.")
+        st.caption("Adquira sua chave de acesso com ativação imediata via PIX.")
 
         p1, p2, p3 = st.columns(3)
 
@@ -256,11 +344,6 @@ def main() -> None:
                 </div>
                 """,
                 unsafe_allow_html=True,
-            )
-            st.link_button(
-                "Contratar Starter (R$ 37)",
-                "https://wa.me/5527992567995?text=Ola!%20Quero%20contratar%20o%20Plano%20Starter%20(R$%2037)%20do%20LeadHunter%20B2B.",
-                use_container_width=True,
             )
 
         with p2:
@@ -284,12 +367,6 @@ def main() -> None:
                 """,
                 unsafe_allow_html=True,
             )
-            st.link_button(
-                "Garantir Licença PRO (R$ 97)",
-                "https://wa.me/5527992567995?text=Ola!%20Quero%20adquirir%20minha%20Chave%20PRO%20(R$%2097)%20do%20LeadHunter%20B2B.",
-                type="primary",
-                use_container_width=True,
-            )
 
         with p3:
             st.markdown(
@@ -310,17 +387,23 @@ def main() -> None:
                 """,
                 unsafe_allow_html=True,
             )
-            st.link_button(
-                "Contratar Enterprise (R$ 197)",
-                "https://wa.me/5527992567995?text=Ola!%20Quero%20o%20Plano%20Enterprise%20(R$%20197)%20do%20LeadHunter%20B2B.",
-                use_container_width=True,
-            )
 
+        # Checkout PIX Interativo com QR Code
         st.markdown("<br>", unsafe_allow_html=True)
-        st.info(
-            "💳 **Pagamento Imediato via PIX:** Chave CNPJ: `39.903.641/0001-91` (Qyxel). "
-            "Após a transferência, envie o comprovante no WhatsApp (+55 27 99256-7995) para ativação imediata da sua chave."
+        st.subheader("💳 Pagamento Instantâneo via QR Code PIX")
+        selected_plan = st.radio(
+            "Selecione o plano desejado para gerar o QR Code:",
+            ["Licença PRO Ilimitada (R$ 97,00) — Recomendado", "Pacote Starter (R$ 37,00)", "Pacote Enterprise (R$ 197,00)"],
+            horizontal=True,
         )
+
+        if "97" in selected_plan:
+            render_pix_box("Licença PRO Ilimitada", 97.00, txid="PRO97")
+        elif "37" in selected_plan:
+            render_pix_box("Pacote Starter", 37.00, txid="START37")
+        else:
+            render_pix_box("Pacote Enterprise", 197.00, txid="ENT197")
+
         return
 
     # Visualização de Resultados
@@ -328,16 +411,14 @@ def main() -> None:
 
     display_df = df.copy()
 
-    # Se for modo demonstração, ofusca parte dos telefones para estimular a conversão
     if not has_pro:
         display_df["Telefone"] = display_df["Telefone"].apply(mask_phone)
         display_df["WhatsApp"] = "Disponível na Licença PRO"
         st.warning(
             "🔒 **Modo Demonstração:** Os números completos e links diretos de WhatsApp são liberados exclusivamente na **Licença PRO**. "
-            "Insira sua chave na barra lateral ou adquira abaixo."
+            "Gere o QR Code PIX abaixo para desbloquear imediatamente."
         )
 
-    # Indicadores
     total_count = len(display_df)
     ratings = pd.to_numeric(display_df["Nota"], errors="coerce").dropna() if total_count else pd.Series([], dtype=float)
     avg_rating = f"{ratings.mean():.1f}" if not ratings.empty else "—"
@@ -347,7 +428,6 @@ def main() -> None:
     k2.metric("Com Telefone Identificado", int((display_df["Telefone"].astype(str).str.strip() != "").sum()))
     k3.metric("Avaliação Média no Google", avg_rating)
 
-    # Tabela de dados
     column_config = {
         "Website": st.column_config.LinkColumn("Website"),
         "Google Maps": st.column_config.LinkColumn("Google Maps", display_text="Ver Perfil"),
@@ -364,7 +444,6 @@ def main() -> None:
         column_config=column_config,
     )
 
-    # Seção de Exportação
     saved_nicho = st.session_state["last_nicho"] or nicho
     saved_cidade = st.session_state["last_cidade"] or cidade
     stamp = datetime.now().strftime("%Y%m%d_%H%M")
@@ -395,12 +474,8 @@ def main() -> None:
             )
     else:
         st.info("Para exportar a planilha completa em Excel (.xlsx) com todos os números e links de WhatsApp liberados, ative a sua Licença PRO.")
-        st.link_button(
-            "Desbloquear Planilha Completa via PIX (R$ 37)",
-            "https://wa.me/5527992567995?text=Ola!%20Fiz%20a%20busca%20de%20" + saved_nicho + "%20e%20quero%20desbloquear%20a%20planilha%20completa%20por%20R$%2037.",
-            type="primary",
-            use_container_width=True,
-        )
+        with st.expander("Gerar QR Code PIX para desbloquear agora (R$ 37 ou R$ 97)", expanded=True):
+            render_pix_box("Desbloqueio de Planilha", 37.00, txid="LEAD37")
 
 
 if __name__ == "__main__":
