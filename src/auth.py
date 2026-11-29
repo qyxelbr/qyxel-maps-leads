@@ -8,55 +8,80 @@ import os
 import sqlite3
 from typing import Any
 
-DB_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "users.db"))
+import tempfile
+
+def _get_db_path() -> str:
+    """Retorna o caminho seguro para o banco SQLite."""
+    default_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "users.db"))
+    target_dir = os.path.dirname(default_path)
+    try:
+        # Testa se o diretório do projeto é gravável
+        test_file = os.path.join(target_dir, ".test_perm")
+        with open(test_file, "w") as f:
+            f.write("1")
+        if os.path.exists(test_file):
+            os.remove(test_file)
+        return default_path
+    except Exception:
+        # Fallback para tempdir caso esteja em container restrito
+        return os.path.join(tempfile.gettempdir(), "qyxel_users.db")
+
+
+DB_PATH = _get_db_path()
 
 
 def _init_db() -> None:
-    with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
-        conn.execute("PRAGMA journal_mode=WAL;")
-        # Tabela de Usuários
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                email TEXT UNIQUE NOT NULL,
-                password_hash TEXT NOT NULL,
-                plan TEXT NOT NULL DEFAULT 'free',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            try:
+                conn.execute("PRAGMA journal_mode=WAL;")
+            except Exception:
+                pass
+            # Tabela de Usuários
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    email TEXT UNIQUE NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    plan TEXT NOT NULL DEFAULT 'free',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
             )
-            """
-        )
-        # Tabela de Histórico de Buscas (Mockup 2: Minhas buscas)
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS search_history (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_email TEXT NOT NULL,
-                segmento TEXT NOT NULL,
-                cidade TEXT NOT NULL,
-                total_empresas INTEGER NOT NULL,
-                created_at TEXT NOT NULL
+            # Tabela de Histórico de Buscas (Mockup 2: Minhas buscas)
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS search_history (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_email TEXT NOT NULL,
+                    segmento TEXT NOT NULL,
+                    cidade TEXT NOT NULL,
+                    total_empresas INTEGER NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+                """
             )
-            """
-        )
-        # Tabela de Leads Salvos (Mockup 3: Leads salvos)
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS saved_leads (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_email TEXT NOT NULL,
-                nome TEXT NOT NULL,
-                segmento TEXT NOT NULL,
-                cidade TEXT NOT NULL,
-                telefone TEXT,
-                whatsapp_url TEXT,
-                created_at TEXT NOT NULL,
-                UNIQUE(user_email, nome, telefone)
+            # Tabela de Leads Salvos (Mockup 3: Leads salvos)
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS saved_leads (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_email TEXT NOT NULL,
+                    nome TEXT NOT NULL,
+                    segmento TEXT NOT NULL,
+                    cidade TEXT NOT NULL,
+                    telefone TEXT,
+                    whatsapp_url TEXT,
+                    created_at TEXT NOT NULL,
+                    UNIQUE(user_email, nome, telefone)
+                )
+                """
             )
-            """
-        )
-        conn.commit()
+            conn.commit()
+    except Exception:
+        pass
 
 
 _init_db()
