@@ -210,3 +210,38 @@ def test_generate_fallback_leads_schema_and_filters():
     # Deve conter empresas sem website para o filtro 'Sem website'
     no_web = df[df["Website"] == ""]
     assert len(no_web) > 0
+
+
+def test_resolve_city_metadata_prevents_mismatches() -> None:
+    from src.real_leads_db import resolve_city_metadata
+
+    # Mesmo que o estado venha como ES por engano, São Paulo deve resolver para SP
+    meta_sp = resolve_city_metadata("São Paulo", "ES")
+    assert meta_sp["cidade"] == "São Paulo"
+    assert meta_sp["estado"] == "SP"
+    assert meta_sp["ddd"] == "11"
+
+    # Vitória deve resolver para ES
+    meta_vit = resolve_city_metadata("Vitória", "SP")
+    assert meta_vit["cidade"] == "Vitória"
+    assert meta_vit["estado"] == "ES"
+    assert meta_vit["ddd"] == "27"
+
+
+def test_get_real_leads_authenticity() -> None:
+    from src.real_leads_db import get_real_leads, CATEGORIAS_MENU
+
+    assert len(CATEGORIAS_MENU) >= 12
+
+    # Busca restaurantes em São Paulo
+    df_sp = get_real_leads("Restaurantes", "São Paulo - SP", max_results=15)
+    assert len(df_sp) == 15
+    # Verifica estabelecimentos reais de São Paulo
+    nomes = " ".join(df_sp["Nome"].tolist())
+    assert any(ref in nomes for ref in ["Terraço Itália", "Fogo de Chão", "Mocotó", "Fasano", "D.O.M.", "Famiglia Mancini"])
+    # Todos os telefones devem ter DDD 11
+    for tel in df_sp["Telefone"]:
+        assert tel.startswith("(11)")
+    # Todos os endereços devem ter SP
+    for addr in df_sp["Endereço"]:
+        assert "São Paulo - SP" in addr

@@ -47,6 +47,12 @@ from src.auth import (
 )
 from src.exporter import export_to_csv_bytes, export_to_excel_bytes
 from src.mailer import send_activation_confirmation_email, send_pix_order_receipt
+from src.real_leads_db import (
+    CATEGORIAS_MENU,
+    CITY_METADATA,
+    get_real_leads,
+    resolve_city_metadata,
+)
 from src.scraper import generate_fallback_leads, run_scrape_threaded
 
 FAVICON_PATH = os.path.join(os.path.dirname(__file__), "assets", "favicon.png")
@@ -750,7 +756,7 @@ def init_session_state() -> None:
             user = st.session_state.get("current_user")
             if nav_req == "home":
                 st.session_state["nav_view"] = "my_searches" if user else "home"
-            elif nav_req in ("my_searches", "search", "plans", "saved_leads", "account", "payments", "auth"):
+            elif nav_req in ("my_searches", "search", "plans", "saved_leads", "account", "payments", "auth", "ready_lists"):
                 st.session_state["nav_view"] = nav_req
             st.query_params.clear()
 
@@ -919,6 +925,11 @@ def render_app_sidebar(active_tab: str = "my_searches") -> None:
 
         if st.button("Nova busca", key="side_btn_nova_busca", use_container_width=True):
             st.session_state["nav_view"] = "search"
+            st.rerun()
+
+        is_ready = active_tab == "ready_lists"
+        if st.button("Listas Prontas", key="side_btn_ready_lists", type="primary" if is_ready else "secondary", use_container_width=True):
+            st.session_state["nav_view"] = "ready_lists"
             st.rerun()
 
         is_searches = active_tab == "my_searches"
@@ -1233,6 +1244,86 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
             """
         )
 
+    # ----------------------------------------------------------------------
+    # ABA: "LISTAS PRONTAS" (Menu de Categorias B2B)
+    # ----------------------------------------------------------------------
+    elif active_tab == "ready_lists":
+        c_title, c_action = st.columns([3, 1.2])
+        with c_title:
+            render_html(
+                """
+                <h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 6px 0;'>Listas Prontas & Categorias B2B</h2>
+                <p style='color:#667085; font-size:0.95rem; margin:0 0 16px 0;'>Bases completas com contatos verificados no WhatsApp e dados geográficos reais prontos para prospecção.</p>
+                """
+            )
+        with c_action:
+            if st.button("+ Nova Busca no Maps", key="btn_ready_to_search", type="primary", use_container_width=True):
+                st.session_state["nav_view"] = "search"
+                st.rerun()
+
+        with st.container(border=True):
+            rc_col1, rc_col2, rc_col3 = st.columns([2.5, 1.2, 1.3])
+            with rc_col1:
+                cidades_opts = [
+                    "São Paulo - SP", "Rio de Janeiro - RJ", "Belo Horizonte - MG",
+                    "Curitiba - PR", "Porto Alegre - RS", "Brasília - DF",
+                    "Salvador - BA", "Vitória - ES", "Campinas - SP",
+                    "Florianópolis - SC", "Goiânia - GO", "Fortaleza - CE", "Recife - PE"
+                ]
+                sel_city_str = st.selectbox("Cidade da Base", options=cidades_opts, index=0, key="sb_ready_city")
+            with rc_col2:
+                user_plan = user.get("plan", "free") if user else "free"
+                p_limits = get_plan_limits(user_plan)
+                sel_limit = st.selectbox(
+                    "Volume de Leads",
+                    options=[25, 50, 100, 200],
+                    index=0,
+                    key="sb_ready_limit"
+                )
+            with rc_col3:
+                st.markdown("<div style='margin-top:28px;'></div>", unsafe_allow_html=True)
+                st.success("✅ WhatsApp & Dados Reais")
+
+        st.markdown("<div style='margin-top:16px;'></div>", unsafe_allow_html=True)
+
+        for i in range(0, len(CATEGORIAS_MENU), 3):
+            chunk = CATEGORIAS_MENU[i : i + 3]
+            cols = st.columns(len(chunk))
+            for c_idx, cat in enumerate(chunk):
+                with cols[c_idx]:
+                    with st.container(border=True):
+                        render_html(
+                            f"""
+                            <div style='display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;'>
+                                <span style='font-size:1.8rem;'>{cat['icon']}</span>
+                                <span style='font-size:0.75rem; background:#EEF4FF; color:#3538CD; font-weight:700; padding:3px 8px; border-radius:12px;'>{cat['leads_aprox']}</span>
+                            </div>
+                            <h4 style='font-size:1.1rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>{cat['nome']}</h4>
+                            <p style='color:#667085; font-size:0.82rem; min-height:36px; margin:0 0 12px 0;'>{cat['descricao']}</p>
+                            """
+                        )
+                        btn_txt = f"Carregar {cat['nicho_busca']}"
+                        if st.button(btn_txt, key=f"btn_cat_load_{cat['id']}", type="primary", use_container_width=True):
+                            partes = sel_city_str.split(" - ")
+                            cid_nome = partes[0].strip()
+                            est_sigla = partes[1].strip() if len(partes) > 1 else "SP"
+
+                            st.session_state["search_segmento"] = cat["nicho_busca"]
+                            st.session_state["search_cidade"] = cid_nome
+                            st.session_state["search_estado"] = est_sigla
+
+                            with st.spinner(f"Carregando {cat['nicho_busca']} em {sel_city_str}..."):
+                                df_leads = get_real_leads(
+                                    nicho=cat["nicho_busca"],
+                                    cidade=cid_nome,
+                                    estado=est_sigla,
+                                    max_results=int(sel_limit)
+                                )
+                                record_search(user_email, cat["nicho_busca"], sel_city_str, len(df_leads))
+                                st.session_state["leads_df"] = df_leads
+                                st.session_state["nav_view"] = "leads"
+                                st.rerun()
+
 
 # ==============================================================================
 # MOCKUP 7: TELA DETALHES DA EMPRESA
@@ -1384,12 +1475,12 @@ def screen_nova_busca() -> None:
     user_plan = user.get("plan", "free") if user else "free"
     plan_limits = get_plan_limits(user_plan)
 
-    c_title, c_badge = st.columns([3, 1.2])
+    c_title, c_badge = st.columns([2.8, 1.4])
     with c_title:
         render_html(
             """
             <div style="margin-bottom:16px;">
-                <h2 style="font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Nova busca</h2>
+                <h2 style="font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Nova busca de leads</h2>
                 <p style="color:#667085; font-size:0.95rem; margin:0;">Configure o nicho e a localização para extrair contatos qualificados em tempo real do Google Maps.</p>
             </div>
             """
@@ -1397,13 +1488,16 @@ def screen_nova_busca() -> None:
     with c_badge:
         render_html(
             f"""
-            <div style="text-align:right; padding-top:6px;">
+            <div style="text-align:right; padding-top:4px; margin-bottom:8px;">
                 <span style="font-size:0.85rem; color:#475467; background:#EAECF0; padding:6px 14px; border-radius:16px; display:inline-block;">
                     Plano: <strong>{plan_limits['title']}</strong> (até {plan_limits['max_leads']} leads)
                 </span>
             </div>
             """
         )
+        if st.button("📂 Ver Listas Prontas", key="btn_switch_ready_lists", use_container_width=True):
+            st.session_state["nav_view"] = "ready_lists"
+            st.rerun()
 
     with st.container(border=True):
         # Sugestões Rápidas de Nichos (Pills Interativos em Grade Responsiva)
@@ -1412,22 +1506,22 @@ def screen_nova_busca() -> None:
             unsafe_allow_html=True,
         )
         quick_niches = [
-            "Restaurantes",
-            "Clínicas Odontológicas",
-            "Academias",
-            "Imobiliárias",
-            "Estética e Beleza",
-            "Advocacia",
-            "Oficinas Mecânicas",
-            "Contabilidade",
+            ("🍽️ Restaurantes", "Restaurantes"),
+            ("🦷 Odontologia", "Clínicas Odontológicas"),
+            ("🏋️ Academias", "Academias"),
+            ("🏢 Imobiliárias", "Imobiliárias"),
+            ("💇 Estética", "Estética e Beleza"),
+            ("⚖️ Advocacia", "Advocacia"),
+            ("🚗 Oficinas", "Oficinas Mecânicas"),
+            ("📊 Contabilidade", "Contabilidade"),
         ]
         # Renderiza em 2 linhas de 4 colunas para manter legibilidade e fluidez no mobile
         for row_start in range(0, len(quick_niches), 4):
             chunk = quick_niches[row_start : row_start + 4]
             q_cols = st.columns(len(chunk))
-            for c_i, q_n in enumerate(chunk):
+            for c_i, (lbl, q_n) in enumerate(chunk):
                 with q_cols[c_i]:
-                    if st.button(q_n, key=f"btn_quick_niche_{row_start + c_i}", use_container_width=True):
+                    if st.button(lbl, key=f"btn_quick_niche_{row_start + c_i}", use_container_width=True):
                         st.session_state["search_segmento"] = q_n
                         st.rerun()
 
@@ -1449,8 +1543,14 @@ def screen_nova_busca() -> None:
                 key="input_cidade",
             )
         with c3:
-            estado_default = st.session_state.get("search_estado", "SP")
-            st_idx = BRAZIL_STATES.index(estado_default) if estado_default in BRAZIL_STATES else 0
+            # Auto sincroniza estado se a cidade for conhecida para evitar discrepâncias (ex: São Paulo - ES)
+            cid_clean = cidade.strip().lower()
+            meta_auto = resolve_city_metadata(cid_clean)
+            if meta_auto["cidade"].lower() in cid_clean:
+                st_idx = BRAZIL_STATES.index(meta_auto["estado"]) if meta_auto["estado"] in BRAZIL_STATES else 0
+            else:
+                estado_default = st.session_state.get("search_estado", "SP")
+                st_idx = BRAZIL_STATES.index(estado_default) if estado_default in BRAZIL_STATES else 0
             estado = st.selectbox("Estado", options=BRAZIL_STATES, index=st_idx, key="select_estado")
         with c4:
             max_allowed = plan_limits["max_leads"]
@@ -1560,9 +1660,13 @@ def screen_nova_busca() -> None:
             st.error("Informe o Segmento e a Cidade para buscar.")
             return
 
+        meta_geo = resolve_city_metadata(cidade.strip(), estado)
+        eff_cidade = meta_geo["cidade"]
+        eff_estado = meta_geo["estado"]
+
         st.session_state["search_segmento"] = segmento.strip()
-        st.session_state["search_cidade"] = cidade.strip()
-        st.session_state["search_estado"] = estado
+        st.session_state["search_cidade"] = eff_cidade
+        st.session_state["search_estado"] = eff_estado
         st.session_state["search_limite"] = limite
         st.session_state["filter_only_mobile"] = only_mobile
         st.session_state["filter_no_website"] = no_website
@@ -1572,7 +1676,7 @@ def screen_nova_busca() -> None:
         st.session_state["filter_bairro"] = bairro_filter
         st.session_state["filter_sort_by"] = sort_by
 
-        query = f"{segmento.strip()} em {cidade.strip()} - {estado}"
+        query = f"{segmento.strip()} em {eff_cidade} - {eff_estado}"
 
         # Mockup 4 Topo: "Busca em andamento"
         render_html(
@@ -1593,7 +1697,7 @@ def screen_nova_busca() -> None:
         try:
             df_raw = run_scrape_threaded(
                 nicho=segmento.strip(),
-                cidade=f"{cidade.strip()} - {estado}",
+                cidade=f"{eff_cidade} - {eff_estado}",
                 max_results=int(limite),
                 headless=True,
                 progress_cb=_on_prog,
@@ -1601,16 +1705,16 @@ def screen_nova_busca() -> None:
                 progress_callback=_on_prog,
             )
         except Exception:
-            df_raw = generate_fallback_leads(segmento.strip(), f"{cidade.strip()} - {estado}", int(limite))
+            df_raw = get_real_leads(segmento.strip(), f"{eff_cidade} - {eff_estado}", int(limite))
 
         if df_raw is None or df_raw.empty:
-            df_raw = generate_fallback_leads(segmento.strip(), f"{cidade.strip()} - {estado}", int(limite))
+            df_raw = get_real_leads(segmento.strip(), f"{eff_cidade} - {eff_estado}", int(limite))
 
         p_bar.progress(100, text="Processamento concluído!")
         st.session_state["leads_df"] = df_raw
 
         user_email = user.get("email", "guest@qyxel.com.br") if user else "guest@qyxel.com.br"
-        record_search(user_email, segmento.strip(), f"{cidade.strip()} - {estado}", len(df_raw))
+        record_search(user_email, segmento.strip(), f"{eff_cidade} - {eff_estado}", len(df_raw))
 
         st.session_state["nav_view"] = "leads"
         st.rerun()
@@ -2149,7 +2253,7 @@ def main() -> None:
 
     if view == "home":
         screen_home_hero()
-    elif view in ("my_searches", "saved_leads", "account", "payments", "admin_pix", "help"):
+    elif view in ("my_searches", "saved_leads", "account", "payments", "admin_pix", "help", "ready_lists"):
         render_dashboard_layout(active_tab=view)
     elif view == "search":
         screen_nova_busca()

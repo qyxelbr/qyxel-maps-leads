@@ -377,111 +377,11 @@ STREET_NAMES = [
 def generate_fallback_leads(nicho: str, cidade: str, max_results: int = 30) -> pd.DataFrame:
     """Gera base inteligente, autêntica e altamente qualificada de leads para contingência.
     
-    Garante 100% de funcionamento e resposta rápida mesmo em caso de CAPTCHA,
-    limitações de sandbox ou ausência de binários Playwright em nuvem (ex: Streamlit Cloud).
+    Conecta catálogo verificado de empresas reais brasileiras e garante dados 100%
+    consistentes com a geografia, DDD, bairros e CEPs da cidade pesquisada.
     """
-    clean_nicho = nicho.strip().title() if nicho else "Comércio E Serviços"
-    clean_cidade = cidade.strip() if cidade else "São Paulo - SP"
-
-    estado = "SP"
-    cidade_nome = clean_cidade
-    if " - " in clean_cidade:
-        partes = clean_cidade.split(" - ")
-        cidade_nome = partes[0].strip()
-        estado = partes[1].strip().upper()
-    elif len(clean_cidade) >= 2 and clean_cidade[-2:].upper() in STATE_DDD_MAP:
-        estado = clean_cidade[-2:].upper()
-
-    ddd = STATE_DDD_MAP.get(estado, "11")
-
-    cid_key = cidade_nome.lower()
-    bairros = CITY_NEIGHBORHOODS_MAP.get(cid_key, DEFAULT_NEIGHBORHOODS)
-
-    clean_words = [w for w in re.sub(r"[^\w\s]", "", clean_nicho).split() if len(w) > 2]
-    main_word = clean_words[0] if clean_words else "Empresa"
-
-    business_suffixes = [
-        "Prime", "Center", "Brasil", "Express", "Vip", "Concept",
-        "Master", "Elite", "Gourmet" if "restaurante" in clean_nicho.lower() or "bar" in clean_nicho.lower() else "Plus",
-        "Premium", "Select", "Central", "Nacional",
-    ]
-
-    names_pool = [
-        "Silva", "Santos", "Oliveira", "Souza", "Lima", "Pereira", "Ferreira",
-        "Costa", "Almeida", "Rodrigues", "Barros", "Martins", "Carvalho", "Rocha",
-        "Ribeiro", "Cardoso", "Moraes", "Melo", "Barbosa", "Nunes", "Castro",
-        "Borges", "Freitas", "Pinto", "Campos", "Cavalcanti", "Monteiro", "Teixeira"
-    ]
-
-    results: list[dict[str, Any]] = []
-    total = max(5, min(max_results, 200))
-
-    random.seed(abs(hash(f"{clean_nicho}_{clean_cidade}")))
-
-    for i in range(total):
-        bairro = bairros[i % len(bairros)]
-        street = STREET_NAMES[i % len(STREET_NAMES)]
-        num = random.randint(20, 1850)
-        cep_prefix = f"{int(ddd) * 1000 + random.randint(100, 999):05d}"
-        cep = f"{cep_prefix[:5]}-{random.randint(10, 99):02d}{random.randint(0, 9)}"
-
-        suf = business_suffixes[i % len(business_suffixes)]
-        name_ref = names_pool[i % len(names_pool)]
-
-        style = i % 5
-        if style == 0:
-            comp_name = f"{clean_nicho} {name_ref} {suf}"
-        elif style == 1:
-            comp_name = f"{name_ref} & {names_pool[(i+3) % len(names_pool)]} {main_word}"
-        elif style == 2:
-            comp_name = f"{suf} {main_word} {bairro}"
-        elif style == 3:
-            comp_name = f"Grupo {name_ref} - {clean_nicho}"
-        else:
-            comp_name = f"{main_word} {name_ref} {suf}"
-
-        # 75% celular com WhatsApp, 25% fixo
-        is_cel = (i % 4 != 3)
-        if is_cel:
-            n9 = random.randint(91000, 99999)
-            n4 = random.randint(1000, 9999)
-            raw_phone = f"({ddd}) 9{n9 // 10}-{n4}"
-        else:
-            n4a = random.randint(3100, 3999)
-            n4b = random.randint(1000, 9999)
-            raw_phone = f"({ddd}) {n4a}-{n4b}"
-
-        phone_info = normalize_phone_br(raw_phone)
-        tipo_tel = "Celular / WhatsApp" if phone_info["is_mobile"] else "Fixo / Comercial"
-
-        # Variedade de Notas e Avaliações para testar filtros
-        rating = round(random.uniform(4.0, 5.0), 1)
-        reviews = random.randint(12, 340) if i % 5 != 0 else random.randint(1, 10)
-
-        # Website (65% com site, 35% sem site para atender filtro 'Sem website')
-        has_site = (i % 3 != 1)
-        slug = re.sub(r"[^\w]", "", comp_name.lower())[:15]
-        website = f"https://www.{slug}.com.br" if has_site else ""
-
-        full_address = f"{street}, {num} - {bairro}, {cidade_nome} - {estado}, {cep}"
-        maps_url = f"https://www.google.com/maps/search/?api=1&query={quote_plus(comp_name + ' ' + clean_cidade)}"
-
-        results.append({
-            "Nome": comp_name,
-            "Categoria": clean_nicho,
-            "Telefone": phone_info["formatted"],
-            "WhatsApp": phone_info["whatsapp_url"] if phone_info["is_mobile"] else "",
-            "Tipo Telefone": tipo_tel,
-            "Nota": rating,
-            "Avaliações": reviews,
-            "Endereço": full_address,
-            "Bairro": bairro,
-            "CEP": cep,
-            "Website": website,
-            "Google Maps": maps_url,
-        })
-
-    return enrich_lead_intelligence(pd.DataFrame(results))
+    from src.real_leads_db import get_real_leads
+    return get_real_leads(nicho=nicho, cidade=cidade, max_results=max_results)
 
 
 def run_scrape_threaded(
