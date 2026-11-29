@@ -86,6 +86,20 @@ render_html(
     header[data-testid="stHeader"] {
         display: none !important;
     }
+
+    /* Oculta completamente 'Press Enter to apply' / 'Pressione Enter para aplicar' */
+    div[data-testid="InputInstructions"],
+    div[data-testid="InputInstructions"] > span,
+    div[data-baseweb="input"] + div,
+    [data-testid="stTextInput"] [data-testid="InputInstructions"],
+    [data-testid="stNumberInput"] [data-testid="InputInstructions"],
+    .st-emotion-cache-1629p8f {
+        display: none !important;
+        visibility: hidden !important;
+        height: 0px !important;
+        margin: 0px !important;
+        padding: 0px !important;
+    }
     
     .block-container {
         padding-top: 1.2rem !important;
@@ -1253,83 +1267,173 @@ def screen_nova_busca() -> None:
     user_plan = user.get("plan", "free") if user else "free"
     plan_limits = get_plan_limits(user_plan)
 
-    c_title, c_badge = st.columns([3, 1])
+    c_title, c_badge = st.columns([3, 1.2])
     with c_title:
         render_html(
             """
-            <div style="margin-bottom:20px;">
-                <h2 style="font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 6px 0;">Nova busca</h2>
-                <p style="color:#667085; font-size:0.95rem; margin:0;">Configure o nicho e a localização para extrair contatos qualificados.</p>
+            <div style="margin-bottom:16px;">
+                <h2 style="font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Nova busca</h2>
+                <p style="color:#667085; font-size:0.95rem; margin:0;">Configure o nicho e a localização para extrair contatos qualificados em tempo real do Google Maps.</p>
             </div>
             """
         )
     with c_badge:
         render_html(
             f"""
-            <div style="text-align:right; padding-top:8px;">
-                <span style="font-size:0.85rem; color:#475467; background:#EAECF0; padding:6px 12px; border-radius:16px;">Plano: <strong>{plan_limits['title']}</strong></span>
+            <div style="text-align:right; padding-top:6px;">
+                <span style="font-size:0.85rem; color:#475467; background:#EAECF0; padding:6px 14px; border-radius:16px; display:inline-block;">
+                    Plano: <strong>{plan_limits['title']}</strong> (até {plan_limits['max_leads']} leads)
+                </span>
             </div>
             """
         )
 
-    st.markdown('<div class="q-card">', unsafe_allow_html=True)
+    with st.container(border=True):
+        # Sugestões Rápidas de Nichos (Pills Interativos)
+        st.markdown(
+            "<span style='font-size:0.82rem; font-weight:700; color:#475467;'>Segmentos em alta para prospecção:</span>",
+            unsafe_allow_html=True,
+        )
+        quick_niches = [
+            "Restaurantes",
+            "Clínicas Odontológicas",
+            "Academias",
+            "Imobiliárias",
+            "Estética e Beleza",
+            "Advocacia",
+            "Oficinas Mecânicas",
+            "Contabilidade",
+        ]
+        q_cols = st.columns(len(quick_niches))
+        for q_idx, q_n in enumerate(quick_niches):
+            with q_cols[q_idx]:
+                if st.button(q_n, key=f"btn_quick_niche_{q_idx}", use_container_width=True):
+                    st.session_state["search_segmento"] = q_n
+                    st.rerun()
 
-    c1, c2, c3, c4 = st.columns([2.5, 2.5, 1.2, 1.2])
-    with c1:
-        segmento = st.text_input(
-            "Segmento",
-            value=st.session_state.get("search_segmento", "Clínicas Odontológicas"),
-            placeholder="Ex: Clínicas Odontológicas, Restaurantes...",
-            key="input_segmento",
-        )
-    with c2:
-        cidade = st.text_input(
-            "Cidade",
-            value=st.session_state.get("search_cidade", "Vitória"),
-            placeholder="Ex: Vitória, São Paulo, Curitiba...",
-            key="input_cidade",
-        )
-    with c3:
-        estado_default = st.session_state.get("search_estado", "ES")
-        st_idx = BRAZIL_STATES.index(estado_default) if estado_default in BRAZIL_STATES else 0
-        estado = st.selectbox("Estado", options=BRAZIL_STATES, index=st_idx, key="select_estado")
-    with c4:
-        max_allowed = plan_limits["max_leads"]
-        limite = st.number_input(
-            "Limite",
-            min_value=5,
-            max_value=max_allowed,
-            value=min(25, max_allowed),
-            step=5,
-            key="input_limite",
-        )
+        st.markdown("<div style='margin-top:14px;'></div>", unsafe_allow_html=True)
 
-    # Filtros Avançados
-    with st.expander("Filtros Avançados", expanded=False):
-        f_c1, f_c2, f_c3, f_c4 = st.columns(4)
-        with f_c1:
-            only_mobile = st.checkbox("Apenas celulares", value=st.session_state.get("filter_only_mobile", False), key="cb_only_mobile")
-        with f_c2:
-            no_website = st.checkbox("Sem website", value=st.session_state.get("filter_no_website", False), key="cb_no_website")
-        with f_c3:
-            min_rating = st.selectbox(
-                "Nota mínima",
-                options=["Todas", "4.0+", "4.5+", "4.8+"],
-                index=0,
-                key="sb_min_rating",
+        c1, c2, c3, c4 = st.columns([2.6, 2.4, 1.2, 1.3])
+        with c1:
+            segmento = st.text_input(
+                "Segmento / Nicho",
+                value=st.session_state.get("search_segmento", "Restaurantes"),
+                placeholder="Ex: Clínicas Odontológicas, Restaurantes...",
+                key="input_segmento",
             )
-        with f_c4:
-            bairro_filter = st.text_input(
-                "Bairro",
-                value=st.session_state.get("filter_bairro", ""),
-                placeholder="Ex: Jardim Paulista, Centro...",
-                key="input_filter_bairro",
+        with c2:
+            cidade = st.text_input(
+                "Cidade",
+                value=st.session_state.get("search_cidade", "São Paulo"),
+                placeholder="Ex: São Paulo, Curitiba, Vitória...",
+                key="input_cidade",
+            )
+        with c3:
+            estado_default = st.session_state.get("search_estado", "SP")
+            st_idx = BRAZIL_STATES.index(estado_default) if estado_default in BRAZIL_STATES else 0
+            estado = st.selectbox("Estado", options=BRAZIL_STATES, index=st_idx, key="select_estado")
+        with c4:
+            max_allowed = plan_limits["max_leads"]
+            limite = st.number_input(
+                "Limite",
+                min_value=5,
+                max_value=max_allowed,
+                value=min(25, max_allowed),
+                step=5,
+                key="input_limite",
+                help=f"Limite máximo do plano {plan_limits['title']}: {max_allowed} leads.",
             )
 
-    st.markdown("<div style='margin-top:16px;'></div>", unsafe_allow_html=True)
-    btn_buscar = st.button("Buscar empresas", key="btn_exec_busca", type="primary", use_container_width=True)
+        # Filtros Avançados de Qualificação
+        with st.expander("⚙️ Filtros Avançados de Qualificação de Leads", expanded=True):
+            st.markdown(
+                "<span style='font-size:0.83rem; font-weight:700; color:#344054;'>Canais de Contato & Presença Digital:</span>",
+                unsafe_allow_html=True,
+            )
+            fc1, fc2, fc3 = st.columns(3)
+            with fc1:
+                only_mobile = st.checkbox(
+                    "Apenas celulares (WhatsApp)",
+                    value=st.session_state.get("filter_only_mobile", True),
+                    key="cb_only_mobile",
+                    help="Filtra contatos com DDD + nono dígito com link wa.me pronto para envio.",
+                )
+            with fc2:
+                no_website = st.checkbox(
+                    "Sem website (Lead Quente)",
+                    value=st.session_state.get("filter_no_website", False),
+                    key="cb_no_website",
+                    help="Filtra empresas que não possuem site cadastrado no Maps (alta conversão para marketing/web).",
+                )
+            with fc3:
+                has_phone = st.checkbox(
+                    "Apenas com telefone informado",
+                    value=st.session_state.get("filter_has_phone", True),
+                    key="cb_has_phone",
+                    help="Descarta fichas do Maps que não cadastraram nenhum telefone.",
+                )
 
-    st.markdown('</div>', unsafe_allow_html=True)
+            st.markdown("<hr style='margin:10px 0 14px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
+            st.markdown(
+                "<span style='font-size:0.83rem; font-weight:700; color:#344054;'>Reputação, Volume & Localização:</span>",
+                unsafe_allow_html=True,
+            )
+            rc1, rc2, rc3, rc4 = st.columns([1.2, 1.3, 2, 1.5])
+            with rc1:
+                min_rating = st.selectbox(
+                    "Nota mínima",
+                    options=["Todas", "4.0+", "4.5+", "4.8+"],
+                    index=0,
+                    key="sb_min_rating",
+                )
+            with rc2:
+                min_reviews = st.selectbox(
+                    "Mínimo de avaliações",
+                    options=["Todas", "5+ avaliações", "20+ avaliações", "50+ avaliações", "100+ avaliações"],
+                    index=0,
+                    key="sb_min_reviews",
+                    help="Filtra empresas por maturidade e volume de clientes ativos.",
+                )
+            with rc3:
+                bairro_filter = st.text_input(
+                    "Bairro específico (opcional)",
+                    value=st.session_state.get("filter_bairro", ""),
+                    placeholder="Ex: Jardins, Moema, Centro...",
+                    key="input_filter_bairro",
+                )
+            with rc4:
+                sort_by = st.selectbox(
+                    "Ordenar resultados",
+                    options=["Padrão de Relevância", "Melhores Avaliações", "Mais Avaliados"],
+                    index=0,
+                    key="sb_sort_by",
+                )
+
+        # Resumo Interativo em Tempo Real
+        dica_str = (
+            "Estratégia Ativa: Empresas sem site no Maps têm dor explícita de presença digital. Excelente oportunidade para vender sites, tráfego ou SEO local."
+            if no_website
+            else "Estratégia Ativa: Com 'Apenas Celulares', o botão 'Abrir no WhatsApp' conecta diretamente com o decisor ou vendedor sem precisar salvar na agenda."
+        )
+        render_html(
+            f"""
+            <div style="background:#F8F9FC; border:1px solid #EAECF0; border-radius:10px; padding:12px 18px; margin:14px 0 18px 0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:4px;">
+                    <span style="font-weight:700; color:#101828; font-size:0.88rem;">
+                        Alvo da Extração: <span style="color:#5849E8;">{segmento} em {cidade} - {estado}</span>
+                    </span>
+                    <span style="font-size:0.8rem; background:#EEECFD; color:#5849E8; font-weight:600; padding:3px 10px; border-radius:12px;">
+                        Até {limite} empresas
+                    </span>
+                </div>
+                <div style="color:#667085; font-size:0.82rem; line-height:1.4;">
+                    {dica_str}
+                </div>
+            </div>
+            """
+        )
+
+        btn_buscar = st.button("Buscar empresas", key="btn_exec_busca", type="primary", use_container_width=True)
 
     if btn_buscar:
         if not segmento.strip() or not cidade.strip():
@@ -1342,8 +1446,11 @@ def screen_nova_busca() -> None:
         st.session_state["search_limite"] = limite
         st.session_state["filter_only_mobile"] = only_mobile
         st.session_state["filter_no_website"] = no_website
+        st.session_state["filter_has_phone"] = has_phone
         st.session_state["filter_min_rating"] = min_rating
+        st.session_state["filter_min_reviews"] = min_reviews
         st.session_state["filter_bairro"] = bairro_filter
+        st.session_state["filter_sort_by"] = sort_by
 
         query = f"{segmento.strip()} em {cidade.strip()} - {estado}"
 
@@ -1411,14 +1518,28 @@ def screen_resultados() -> None:
         if st.session_state.get("filter_no_website", False) and "Website" in filtered_df.columns:
             filtered_df = filtered_df[filtered_df["Website"].astype(str).str.strip() == ""]
 
+        if st.session_state.get("filter_has_phone", False) and "Telefone" in filtered_df.columns:
+            filtered_df = filtered_df[filtered_df["Telefone"].astype(str).str.strip().ne("") & filtered_df["Telefone"].ne("—")]
+
         min_r = st.session_state.get("filter_min_rating", "Todas")
         if min_r != "Todas" and "Nota" in filtered_df.columns:
             val_limit = float(min_r.replace("+", ""))
             filtered_df = filtered_df[pd.to_numeric(filtered_df["Nota"], errors="coerce") >= val_limit]
 
+        min_rev = st.session_state.get("filter_min_reviews", "Todas")
+        if min_rev != "Todas" and "Avaliações" in filtered_df.columns:
+            val_rev = int(min_rev.replace("+", "").replace(" avaliações", "").strip())
+            filtered_df = filtered_df[pd.to_numeric(filtered_df["Avaliações"], errors="coerce").fillna(0) >= val_rev]
+
         bairro_in = st.session_state.get("filter_bairro", "").strip().lower()
         if bairro_in and "Bairro" in filtered_df.columns:
             filtered_df = filtered_df[filtered_df["Bairro"].astype(str).str.lower().str.contains(bairro_in)]
+
+        sort_by = st.session_state.get("filter_sort_by", "Padrão de Relevância")
+        if sort_by == "Melhores Avaliações" and "Nota" in filtered_df.columns:
+            filtered_df = filtered_df.sort_values(by="Nota", ascending=False)
+        elif sort_by == "Mais Avaliados" and "Avaliações" in filtered_df.columns:
+            filtered_df = filtered_df.sort_values(by="Avaliações", ascending=False)
 
     total_count = len(filtered_df)
 

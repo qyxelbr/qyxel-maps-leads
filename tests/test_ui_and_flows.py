@@ -124,3 +124,24 @@ def test_pix_plans_and_non_auto_activation():
     # Copying or generating payload must not alter any plan or user state
     # User remains on initial plan without automatic activation
     assert "QYXEL" in pro_payload
+
+
+def test_extended_filters_reviews_and_phone():
+    data = [
+        {"Nome": "A", "Telefone": "(11) 99999-1111", "Nota": 4.9, "Avaliações": 150},
+        {"Nome": "B", "Telefone": "—", "Nota": 4.1, "Avaliações": 8},
+        {"Nome": "C", "Telefone": "(11) 3333-2222", "Nota": 4.5, "Avaliações": 35},
+    ]
+    df = pd.DataFrame(data)
+
+    # Has phone filter
+    with_phone = df[df["Telefone"].astype(str).str.strip().ne("") & df["Telefone"].ne("—")]
+    assert len(with_phone) == 2
+
+    # Min reviews 20+
+    min_20 = df[pd.to_numeric(df["Avaliações"], errors="coerce") >= 20]
+    assert len(min_20) == 2
+
+    # Sorted by Nota descending
+    sorted_df = df.sort_values(by="Nota", ascending=False)
+    assert sorted_df.iloc[0]["Nome"] == "A"
