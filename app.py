@@ -32,6 +32,7 @@ import streamlit as st
 
 from src.auth import (
     authenticate_user,
+    create_payment_order,
     get_all_payments_admin,
     get_plan_limits,
     get_saved_leads,
@@ -45,6 +46,7 @@ from src.auth import (
     upgrade_user_plan,
 )
 from src.exporter import export_to_csv_bytes, export_to_excel_bytes
+from src.mailer import send_activation_confirmation_email, send_pix_order_receipt
 from src.scraper import run_scrape_threaded
 
 FAVICON_PATH = os.path.join(os.path.dirname(__file__), "assets", "favicon.png")
@@ -255,23 +257,81 @@ render_html(
         background-color: #FFFFFF;
         border: 1px solid #EAECF0;
         border-radius: 20px;
-        padding: 36px 32px;
-        max-width: 480px;
-        margin: 16px auto;
-        box-shadow: 0 16px 36px -4px rgba(16, 24, 40, 0.12);
+        padding: 32px 28px;
+        max-width: 460px;
+        margin: 10px auto;
+        box-shadow: 0 16px 36px -4px rgba(16, 24, 40, 0.10);
         text-align: center;
     }
     .pix-badge-status {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background-color: #EEECFD;
+        background-color: #F4F3FF;
         color: #5849E8;
-        font-size: 0.82rem;
+        font-size: 0.84rem;
         font-weight: 600;
-        padding: 6px 14px;
+        padding: 6px 16px;
         border-radius: 99px;
-        margin: 14px 0 20px 0;
+        margin: 8px auto 18px auto;
+    }
+
+    /* Moldura Viewfinder do QR Code PIX (Mockup Oficial) */
+    .pix-viewfinder {
+        position: relative;
+        background-color: #F9FAFB;
+        border: 1px solid #F2F4F7;
+        border-radius: 16px;
+        padding: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 8px auto 20px auto;
+        max-width: 250px;
+        box-shadow: inset 0 2px 4px rgba(16, 24, 40, 0.02);
+    }
+    .vf-corner {
+        position: absolute;
+        width: 22px;
+        height: 22px;
+        border-color: #667085;
+        border-style: solid;
+    }
+    .vf-tl {
+        top: 10px;
+        left: 10px;
+        border-top-width: 3.5px;
+        border-left-width: 3.5px;
+        border-right-width: 0;
+        border-bottom-width: 0;
+        border-top-left-radius: 6px;
+    }
+    .vf-tr {
+        top: 10px;
+        right: 10px;
+        border-top-width: 3.5px;
+        border-right-width: 3.5px;
+        border-left-width: 0;
+        border-bottom-width: 0;
+        border-top-right-radius: 6px;
+    }
+    .vf-bl {
+        bottom: 10px;
+        left: 10px;
+        border-bottom-width: 3.5px;
+        border-left-width: 3.5px;
+        border-top-width: 0;
+        border-right-width: 0;
+        border-bottom-left-radius: 6px;
+    }
+    .vf-br {
+        bottom: 10px;
+        right: 10px;
+        border-bottom-width: 3.5px;
+        border-right-width: 3.5px;
+        border-top-width: 0;
+        border-left-width: 0;
+        border-bottom-right-radius: 6px;
     }
 
     /* Containers com Borda (Login, PIX, Modais) */
@@ -1009,7 +1069,8 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                     if st.button("Revisar pedido", key=f"btn_rev_{item['id']}", type="primary", use_container_width=True):
                         update_payment_status(item["order_id"], "Confirmado")
                         upgrade_user_plan(item["user_email"], item["plan"].lower())
-                        st.success(f"Pedido {item['order_id']} aprovado!")
+                        send_activation_confirmation_email(item["user_email"], item["plan"], item["order_id"])
+                        st.success(f"Pedido {item['order_id']} aprovado e e-mail de ativação enviado para {item['user_email']}!")
                         st.rerun()
 
         st.markdown('</div>', unsafe_allow_html=True)
@@ -1586,6 +1647,8 @@ def screen_planos() -> None:
 # ==============================================================================
 def screen_pix() -> None:
     selected_plan = st.session_state.get("selected_plan", "pro")
+    user = st.session_state.get("current_user")
+    user_email = user.get("email", "") if user else ""
 
     if selected_plan == "starter":
         val_str = "R$ 37,00"
@@ -1600,62 +1663,129 @@ def screen_pix() -> None:
         val_float = 97.00
         plan_title = "PRO"
 
+    # Registra ou recupera pedido no banco de dados
+    order_id = create_payment_order(user_email or "cliente@qyxel.com.br", plan_title, val_str)
+
     pix_code = generate_pix_payload(amount=val_float, txid=plan_title)
     qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=240x240&data={quote(pix_code)}"
 
-    _, c_pix, _ = st.columns([1, 1.3, 1])
+    _, c_pix, _ = st.columns([1, 1.35, 1])
     with c_pix:
-        render_html(
-            f"""
-            <div class="pix-card-wrapper">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                    <div style="display:flex; align-items:center;">
-                        {render_logo_full(28)}
+        with st.container(border=True):
+            # Topo do modal: Logo e Botão Fechar (✕)
+            c_top_logo, c_top_close = st.columns([4, 1])
+            with c_top_logo:
+                render_html(
+                    f"""
+                    <div style="display:flex; align-items:center; padding-top:4px;">
+                        {render_logo_full(26)}
+                    </div>
+                    """
+                )
+            with c_top_close:
+                if st.button("✕", key="btn_close_pix_x", help="Voltar aos planos"):
+                    st.session_state["nav_view"] = "plans"
+                    st.rerun()
+
+            # Título e Status
+            render_html(
+                f"""
+                <div style="text-align:center; margin-top:2px;">
+                    <h2 style="font-size:1.55rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Pagar com PIX</h2>
+                    <div style="font-weight:700; font-size:1.05rem; color:#344054; margin-bottom:12px;">{plan_title} · {val_str}</div>
+
+                    <div class="pix-badge-status">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        Aguardando confirmação
+                    </div>
+
+                    <!-- Moldura Viewfinder com Cantoneiras nos 4 cantos -->
+                    <div class="pix-viewfinder">
+                        <div class="vf-corner vf-tl"></div>
+                        <div class="vf-corner vf-tr"></div>
+                        <div class="vf-corner vf-bl"></div>
+                        <div class="vf-corner vf-br"></div>
+                        <img src="{qr_url}" alt="QR Code PIX" style="width:180px; height:180px; display:block; mix-blend-mode:multiply;" />
                     </div>
                 </div>
+                """
+            )
 
-                <h2 style="font-size:1.6rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Pagar com PIX</h2>
-                <div style="font-weight:700; font-size:1.1rem; color:#101828; margin-bottom:12px;">{plan_title} · {val_str}</div>
-
-                <div class="pix-badge-status">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10"/>
-                        <polyline points="12 6 12 12 16 14"/>
-                    </svg>
-                    Aguardando confirmação
+            # Botão 1: Copiar código PIX (com feedback visual e clipboard JS)
+            escaped_code = pix_code.replace("'", "\\'")
+            render_html(
+                f"""
+                <div style="margin-bottom:10px;">
+                    <button id="btn-copy-pix" onclick="navigator.clipboard.writeText('{escaped_code}'); this.innerHTML='<span style=\\'color:#027A48; font-weight:700;\\'>✓ Código PIX copiado!</span>';" style="width:100%; background:#FFFFFF; border:1px solid #D0D5DD; border-radius:8px; padding:11px 16px; font-weight:600; font-size:0.92rem; color:#344054; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:all 0.15s; box-shadow:0 1px 2px rgba(16,24,40,0.05);">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                        </svg>
+                        Copiar código PIX
+                    </button>
                 </div>
+                """
+            )
 
-                <div class="pix-qr-border">
-                    <img src="{qr_url}" alt="QR Code PIX" style="width:200px; height:200px; display:block;" />
+            # Botão 2: Enviar comprovante (WhatsApp com Pedido # e Plano)
+            wa_text = quote(
+                f"Olá Wallan! Acabei de realizar o pagamento do plano {plan_title} ({val_str}) - Pedido #{order_id} no Qyxel Leads. Segue o comprovante:"
+            )
+            wa_pay_url = f"https://wa.me/5527992567995?text={wa_text}"
+
+            render_html(
+                f"""
+                <div style="margin-bottom:12px;">
+                    <a href="{wa_pay_url}" target="_blank" style="display:flex; justify-content:center; align-items:center; gap:8px; background:#5849E8; color:#FFFFFF; border-radius:8px; padding:12px 18px; font-weight:600; font-size:0.92rem; text-decoration:none; box-shadow:0 1px 3px rgba(88,73,232,0.3);">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        Enviar comprovante
+                    </a>
                 </div>
-            </div>
-            """
-        )
+                """
+            )
 
-        st.code(pix_code, language="text")
+            # Expander opcional para conferência manual da chave
+            with st.expander("Ver código Copia e Cola completo", expanded=False):
+                st.code(pix_code, language="text")
 
-        wa_text = quote(f"Olá Wallan! Acabei de realizar o pagamento do plano {plan_title} ({val_str}) no Qyxel Leads. Segue o comprovante:")
-        wa_pay_url = f"https://wa.me/5527992567995?text={wa_text}"
+            # Seção: Garantia de Envio de Comprovante por E-mail
+            render_html(
+                f"""
+                <div style="margin-top:16px; border-top:1px solid #EAECF0; padding-top:14px; text-align:left;">
+                    <div style="font-size:0.86rem; font-weight:700; color:#101828; margin-bottom:2px;">
+                        Receber comprovante e chave por e-mail
+                    </div>
+                    <div style="font-size:0.78rem; color:#667085; margin-bottom:10px;">
+                        Pedido #{order_id} · Enviaremos o recibo com as instruções completas.
+                    </div>
+                </div>
+                """
+            )
 
-        render_html(
-            f"""
-            <div style="margin-top:12px;">
-                <a href="{wa_pay_url}" target="_blank" style="display:flex; justify-content:center; align-items:center; gap:8px; background:#5849E8; color:#FFFFFF; border-radius:8px; padding:12px 18px; font-weight:600; text-decoration:none;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                        <polyline points="17 8 12 3 7 8"/>
-                        <line x1="12" y1="3" x2="12" y2="15"/>
-                    </svg>
-                    Enviar comprovante
-                </a>
-            </div>
-            """
-        )
+            email_dest = st.text_input(
+                "E-mail para comprovante",
+                value=user_email,
+                placeholder="seu-email@exemplo.com.br",
+                label_visibility="collapsed",
+                key="pix_receipt_email_input",
+            )
 
-        st.markdown("<div style='margin-top:14px; text-align:center;'></div>", unsafe_allow_html=True)
-        if st.button("✕ Voltar", key="btn_close_pix", use_container_width=True):
-            st.session_state["nav_view"] = "plans"
-            st.rerun()
+            if st.button("✉ Enviar comprovante por e-mail", key="btn_send_receipt_mail", use_container_width=True):
+                if email_dest and "@" in email_dest and "." in email_dest:
+                    res = send_pix_order_receipt(email_dest, order_id, plan_title, val_str, pix_code)
+                    if res.get("success"):
+                        st.success(f"✓ Comprovante do pedido {order_id} enviado para {email_dest}!")
+                    else:
+                        st.error(res.get("message", "Erro ao enviar comprovante."))
+                else:
+                    st.error("Informe um e-mail válido para envio do comprovante.")
 
 
 # ==============================================================================
