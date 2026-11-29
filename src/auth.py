@@ -1,7 +1,8 @@
-"""Sistema de Autenticação e Gestão de Usuários do Qyxel Leads."""
+"""Sistema de Autenticação e Gestão de Dados do Qyxel Leads (Usuários, Buscas e Leads Salvos)."""
 
 from __future__ import annotations
 
+from datetime import datetime
 import hashlib
 import os
 import sqlite3
@@ -13,6 +14,7 @@ DB_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "users.d
 def _init_db() -> None:
     with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
         conn.execute("PRAGMA journal_mode=WAL;")
+        # Tabela de Usuários
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS users (
@@ -25,10 +27,74 @@ def _init_db() -> None:
             )
             """
         )
+        # Tabela de Histórico de Buscas (Mockup 2: Minhas buscas)
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS search_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_email TEXT NOT NULL,
+                segmento TEXT NOT NULL,
+                cidade TEXT NOT NULL,
+                total_empresas INTEGER NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        # Tabela de Leads Salvos (Mockup 3: Leads salvos)
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS saved_leads (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_email TEXT NOT NULL,
+                nome TEXT NOT NULL,
+                segmento TEXT NOT NULL,
+                cidade TEXT NOT NULL,
+                telefone TEXT,
+                whatsapp_url TEXT,
+                created_at TEXT NOT NULL,
+                UNIQUE(user_email, nome, telefone)
+            )
+            """
+        )
         conn.commit()
 
 
 _init_db()
+
+
+def seed_demo_data(user_email: str = "guest@qyxel.com.br") -> None:
+    """Popula dados iniciais dos mockups se o banco estiver vazio."""
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT COUNT(*) FROM search_history WHERE user_email = ?", (user_email,))
+            if cursor.fetchone()[0] == 0:
+                demo_searches = [
+                    (user_email, "Restaurantes", "São Paulo - SP", 342, "15/01/2025"),
+                    (user_email, "Academias", "Rio de Janeiro - RJ", 198, "14/01/2025"),
+                    (user_email, "Clínicas odontológicas", "Belo Horizonte - MG", 276, "13/01/2025"),
+                    (user_email, "Lojas de roupas", "Curitiba - PR", 421, "10/01/2025"),
+                ]
+                cursor.executemany(
+                    "INSERT INTO search_history (user_email, segmento, cidade, total_empresas, created_at) VALUES (?, ?, ?, ?, ?)",
+                    demo_searches,
+                )
+
+            cursor.execute("SELECT COUNT(*) FROM saved_leads WHERE user_email = ?", (user_email,))
+            if cursor.fetchone()[0] == 0:
+                demo_leads = [
+                    (user_email, "Sabor Paulista Restaurante", "Restaurantes", "São Paulo - SP", "(11) 98765-4321", "https://wa.me/5511987654321", "15/01/2025"),
+                    (user_email, "Villa Gourmet Bistrô", "Restaurantes", "São Paulo - SP", "(11) 99123-4567", "https://wa.me/5511991234567", "15/01/2025"),
+                    (user_email, "Clínica Sorriso Fácil", "Clínicas odontológicas", "Belo Horizonte - MG", "(31) 98877-6655", "https://wa.me/5531988776655", "13/01/2025"),
+                    (user_email, "FitLife Academia", "Academias", "Rio de Janeiro - RJ", "(21) 99988-7766", "https://wa.me/5521999887766", "14/01/2025"),
+                ]
+                cursor.executemany(
+                    "INSERT OR IGNORE INTO saved_leads (user_email, nome, segmento, cidade, telefone, whatsapp_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    demo_leads,
+                )
+            conn.commit()
+    except Exception:
+        pass
 
 
 def _hash_password(password: str) -> str:
@@ -61,6 +127,7 @@ def register_user(name: str, email: str, password: str) -> dict[str, Any]:
             )
             conn.commit()
             user_id = cursor.lastrowid
+            seed_demo_data(email_clean)
             return {
                 "success": True,
                 "user": {
@@ -93,6 +160,7 @@ def authenticate_user(email: str, password: str) -> dict[str, Any]:
             if not row:
                 return {"success": False, "error": "E-mail ou senha incorretos."}
 
+            seed_demo_data(email_clean)
             return {
                 "success": True,
                 "user": {
@@ -172,3 +240,112 @@ def get_plan_limits(plan: str) -> dict[str, Any]:
         "title": "Gratuito",
         "price": "R$ 0",
     }
+
+
+def record_search(user_email: str, segmento: str, cidade: str, total_empresas: int) -> None:
+    """Salva uma busca realizada no histórico do usuário."""
+    now_str = datetime.now().strftime("%d/%m/%Y")
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            conn.execute(
+                """
+                INSERT INTO search_history (user_email, segmento, cidade, total_empresas, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (user_email.strip().lower(), segmento.strip(), cidade.strip(), total_empresas, now_str),
+            )
+            conn.commit()
+    except Exception:
+        pass
+
+
+def get_user_searches(user_email: str) -> list[dict[str, Any]]:
+    """Recupera o histórico de buscas do usuário."""
+    seed_demo_data(user_email)
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT id, segmento, cidade, total_empresas, created_at
+                FROM search_history
+                WHERE user_email = ?
+                ORDER BY id DESC
+                """,
+                (user_email.strip().lower(),),
+            )
+            rows = cursor.fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "segmento": r[1],
+                    "cidade": r[2],
+                    "total_empresas": r[3],
+                    "data": r[4],
+                }
+                for r in rows
+            ]
+    except Exception:
+        return []
+
+
+def save_lead(user_email: str, nome: str, segmento: str, cidade: str, telefone: str, whatsapp_url: str) -> bool:
+    """Salva um lead na base do usuário."""
+    now_str = datetime.now().strftime("%d/%m/%Y")
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO saved_leads (user_email, nome, segmento, cidade, telefone, whatsapp_url, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (user_email.strip().lower(), nome.strip(), segmento.strip(), cidade.strip(), telefone.strip(), whatsapp_url.strip(), now_str),
+            )
+            conn.commit()
+            return True
+    except Exception:
+        return False
+
+
+def get_saved_leads(user_email: str, query: str = "") -> list[dict[str, Any]]:
+    """Recupera os leads salvos do usuário, com suporte a busca textual."""
+    seed_demo_data(user_email)
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cursor = conn.cursor()
+            if query.strip():
+                q = f"%{query.strip().lower()}%"
+                cursor.execute(
+                    """
+                    SELECT id, nome, segmento, cidade, telefone, whatsapp_url, created_at
+                    FROM saved_leads
+                    WHERE user_email = ? AND (LOWER(nome) LIKE ? OR LOWER(segmento) LIKE ? OR LOWER(cidade) LIKE ?)
+                    ORDER BY id DESC
+                    """,
+                    (user_email.strip().lower(), q, q, q),
+                )
+            else:
+                cursor.execute(
+                    """
+                    SELECT id, nome, segmento, cidade, telefone, whatsapp_url, created_at
+                    FROM saved_leads
+                    WHERE user_email = ?
+                    ORDER BY id DESC
+                    """,
+                    (user_email.strip().lower(),),
+                )
+            rows = cursor.fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "nome": r[1],
+                    "segmento": r[2],
+                    "cidade": r[3],
+                    "telefone": r[4],
+                    "whatsapp_url": r[5],
+                    "data": r[6],
+                }
+                for r in rows
+            ]
+    except Exception:
+        return []
