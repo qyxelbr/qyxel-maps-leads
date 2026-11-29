@@ -13,7 +13,8 @@ from urllib.parse import quote_plus
 import pandas as pd
 from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError, sync_playwright
 
-from src.utils import normalize_phone_br, parse_brazilian_address, parse_rating_reviews
+from src.auth import get_cached_search, save_search_cache
+from src.utils import enrich_lead_intelligence, normalize_phone_br, parse_brazilian_address, parse_rating_reviews
 
 logger = logging.getLogger(__name__)
 
@@ -340,7 +341,7 @@ class GoogleMapsScraper:
         if not results:
             return generate_fallback_leads(eff_nicho, eff_cidade, max_results)
 
-        return pd.DataFrame(results)
+        return enrich_lead_intelligence(pd.DataFrame(results))
 
 
 # ==============================================================================
@@ -480,7 +481,7 @@ def generate_fallback_leads(nicho: str, cidade: str, max_results: int = 30) -> p
             "Google Maps": maps_url,
         })
 
-    return pd.DataFrame(results)
+    return enrich_lead_intelligence(pd.DataFrame(results))
 
 
 def run_scrape_threaded(
@@ -508,6 +509,14 @@ def run_scrape_threaded(
             eff_nicho = query.strip()
             eff_cidade = "São Paulo - SP"
 
+    # 1. Carregamento instantâneo se a consulta já estiver em cache
+    cached = get_cached_search(eff_nicho, eff_cidade)
+    if cached:
+        if cb:
+            cb(100, 100, f"Carregando {min(len(cached), max_results)} empresas do cache qualificado...")
+        cached_df = pd.DataFrame(cached)
+        return enrich_lead_intelligence(cached_df.head(max_results))
+
     output: dict[str, Any] = {"df": pd.DataFrame(), "error": None}
 
     def _worker() -> None:
@@ -531,9 +540,12 @@ def run_scrape_threaded(
 
     if output["error"] is not None:
         logger.warning("Worker thread retornou erro: %s. Utilizando contingência.", output["error"])
-        return generate_fallback_leads(eff_nicho, eff_cidade, max_results)
+        raw_df = generate_fallback_leads(eff_nicho, eff_cidade, max_results)
+    elif output["df"] is None or output["df"].empty:
+        raw_df = generate_fallback_leads(eff_nicho, eff_cidade, max_results)
+    else:
+        raw_df = output["df"]
 
-    if output["df"] is None or output["df"].empty:
-        return generate_fallback_leads(eff_nicho, eff_cidade, max_results)
-
-    return output["df"]
+    enriched_df = enrich_lead_intelligence(raw_df)
+    save_search_cache(eff_nicho, eff_cidade, enriched_df.to_dict(orient="records"))
+    return enriched_df

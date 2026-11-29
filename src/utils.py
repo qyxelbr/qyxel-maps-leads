@@ -139,3 +139,53 @@ def parse_rating_reviews(rating_text: str | None, reviews_text: str | None) -> t
                 reviews = 0
 
     return rating, reviews
+
+
+def enrich_lead_intelligence(df: "pd.DataFrame") -> "pd.DataFrame":
+    """Enriquece o DataFrame com inteligência comercial, lead score e link de abordagem WhatsApp."""
+    import pandas as pd
+    from urllib.parse import quote_plus
+
+    if df.empty:
+        return df
+
+    out = df.copy()
+
+    def _calc_score(row: pd.Series) -> str:
+        has_wa = bool(str(row.get("WhatsApp", "")).strip())
+        no_site = not bool(str(row.get("Website", "")).strip())
+        is_mobile = row.get("Tipo Telefone", "") == "Celular / WhatsApp"
+
+        if is_mobile and has_wa and no_site:
+            return "🥇 Lead Ouro"
+        elif is_mobile and has_wa:
+            return "🥈 Lead Prata"
+        else:
+            return "🥉 Lead Bronze"
+
+    def _calc_opportunity(row: pd.Series) -> str:
+        score = _calc_score(row)
+        if "Ouro" in score:
+            return "Sem website no Maps (alta oportunidade para agências, web e tráfego)"
+        elif "Prata" in score:
+            return "Presença digital ativa com WhatsApp verificado"
+        else:
+            return "Contato comercial tradicional"
+
+    def _calc_wa_script(row: pd.Series) -> str:
+        wa_url = str(row.get("WhatsApp", "")).strip()
+        if not wa_url or not wa_url.startswith("http"):
+            return ""
+        name = str(row.get("Nome", "sua empresa")).strip()
+        msg = f"Olá! Localizei a {name} no Google Maps. Gostaria de falar com o responsável pelo atendimento comercial."
+        sep = "&" if "?" in wa_url else "?"
+        return f"{wa_url}{sep}text={quote_plus(msg)}"
+
+    if "Score Lead" not in out.columns:
+        out["Score Lead"] = out.apply(_calc_score, axis=1)
+    if "Oportunidade Comercial" not in out.columns:
+        out["Oportunidade Comercial"] = out.apply(_calc_opportunity, axis=1)
+    if "WhatsApp Abordagem" not in out.columns:
+        out["WhatsApp Abordagem"] = out.apply(_calc_wa_script, axis=1)
+
+    return out

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 import hashlib
+import json
 import os
 import sqlite3
 from typing import Any
@@ -90,6 +91,20 @@ def _init_db() -> None:
                     amount TEXT NOT NULL,
                     status TEXT NOT NULL,
                     created_at TEXT NOT NULL
+                )
+                """
+            )
+            # Tabela de Cache de Buscas (Instantâneo para Alta Performance)
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS search_cache (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    query_key TEXT UNIQUE NOT NULL,
+                    segmento TEXT NOT NULL,
+                    cidade TEXT NOT NULL,
+                    data_json TEXT NOT NULL,
+                    total_leads INTEGER NOT NULL,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
                 """
             )
@@ -305,6 +320,51 @@ def record_search(user_email: str, segmento: str, cidade: str, total_empresas: i
                 VALUES (?, ?, ?, ?, ?)
                 """,
                 (user_email.strip().lower(), segmento.strip(), cidade.strip(), total_empresas, now_str),
+            )
+            conn.commit()
+    except Exception:
+        pass
+
+
+def get_cached_search(segmento: str, cidade: str) -> list[dict[str, Any]] | None:
+    """Busca resultados no cache persistente do SQLite para carregamento instantâneo."""
+    key = f"{segmento.strip().lower()}_{cidade.strip().lower()}"
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT data_json, updated_at
+                FROM search_cache
+                WHERE query_key = ?
+                """,
+                (key,),
+            )
+            row = cursor.fetchone()
+            if row and row[0]:
+                return json.loads(row[0])
+    except Exception:
+        pass
+    return None
+
+
+def save_search_cache(segmento: str, cidade: str, leads_data: list[dict[str, Any]]) -> None:
+    """Salva os leads no cache SQLite para agilizar consultas repetidas."""
+    if not leads_data:
+        return
+    key = f"{segmento.strip().lower()}_{cidade.strip().lower()}"
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            conn.execute(
+                """
+                INSERT INTO search_cache (query_key, segmento, cidade, data_json, total_leads, updated_at)
+                VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(query_key) DO UPDATE SET
+                    data_json = excluded.data_json,
+                    total_leads = excluded.total_leads,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (key, segmento.strip(), cidade.strip(), json.dumps(leads_data, ensure_ascii=False), len(leads_data)),
             )
             conn.commit()
     except Exception:

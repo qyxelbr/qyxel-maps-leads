@@ -90,3 +90,55 @@ def test_export_excel_and_csv() -> None:
     csv_text = csv_bytes.decode("utf-8-sig")
     assert "Clínica Sorriso" in csv_text
     assert "https://wa.me/5541999998888" in csv_text
+
+
+def test_enrich_lead_intelligence() -> None:
+    from src.utils import enrich_lead_intelligence
+
+    df = pd.DataFrame(
+        [
+            {
+                "Nome": "Restaurante Estrela",
+                "Categoria": "Restaurante",
+                "Telefone": "(11) 99999-7777",
+                "WhatsApp": "https://wa.me/5511999997777",
+                "Tipo Telefone": "Celular / WhatsApp",
+                "Nota": 4.9,
+                "Avaliações": 80,
+                "Website": "",
+            },
+            {
+                "Nome": "Bar do Zé",
+                "Categoria": "Bar",
+                "Telefone": "(11) 3333-2222",
+                "WhatsApp": "",
+                "Tipo Telefone": "Fixo / Comercial",
+                "Nota": 4.1,
+                "Avaliações": 5,
+                "Website": "https://bardoze.com.br",
+            },
+        ]
+    )
+
+    enriched = enrich_lead_intelligence(df)
+    assert "Score Lead" in enriched.columns
+    assert "Oportunidade Comercial" in enriched.columns
+    assert "WhatsApp Abordagem" in enriched.columns
+
+    # Restaurante Estrela: WhatsApp + sem site + nota alta => Lead Ouro
+    gold_row = enriched.iloc[0]
+    assert "Ouro" in gold_row["Score Lead"]
+    assert "Sem website" in gold_row["Oportunidade Comercial"]
+    assert "wa.me/5511999997777?text=" in gold_row["WhatsApp Abordagem"]
+
+
+def test_search_cache_storage() -> None:
+    from src.auth import get_cached_search, save_search_cache
+
+    test_data = [{"Nome": "Loja Teste", "Telefone": "11999998888"}]
+    save_search_cache("Moda Feminina", "Florianópolis - SC", test_data)
+
+    cached = get_cached_search("Moda Feminina", "Florianópolis - SC")
+    assert cached is not None
+    assert len(cached) == 1
+    assert cached[0]["Nome"] == "Loja Teste"
