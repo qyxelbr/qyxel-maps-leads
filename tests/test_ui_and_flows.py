@@ -145,3 +145,68 @@ def test_extended_filters_reviews_and_phone():
     # Sorted by Nota descending
     sorted_df = df.sort_values(by="Nota", ascending=False)
     assert sorted_df.iloc[0]["Nome"] == "A"
+
+
+def test_run_scrape_threaded_keyword_args_compatibility():
+    """Garante que a chamada que falhou com TypeError no Streamlit Cloud funcione perfeitamente."""
+    from src.scraper import generate_fallback_leads, run_scrape_threaded
+
+    cb_calls = []
+    def _cb(c: int, t: int, m: str) -> None:
+        cb_calls.append((c, t, m))
+
+    # Chamada com query=... e progress_callback=... (exatamente como app.py chama)
+    df = run_scrape_threaded(
+        query="Restaurantes em São Paulo - SP",
+        max_results=10,
+        headless=True,
+        progress_callback=_cb,
+    )
+    assert isinstance(df, pd.DataFrame)
+    assert len(df) == 10
+    assert "Nome" in df.columns
+    assert "Telefone" in df.columns
+    assert "WhatsApp" in df.columns
+    assert "Tipo Telefone" in df.columns
+
+    # Chamada com nicho=... e cidade=... e progress_cb=...
+    df2 = run_scrape_threaded(
+        nicho="Clínicas Odontológicas",
+        cidade="Vitória - ES",
+        max_results=5,
+        headless=True,
+        progress_cb=_cb,
+    )
+    assert isinstance(df2, pd.DataFrame)
+    assert len(df2) == 5
+    assert len(df2.iloc[0]["Categoria"]) > 0
+
+
+def test_generate_fallback_leads_schema_and_filters():
+    """Garante integridade total dos dados de contingência inteligente."""
+    from src.scraper import generate_fallback_leads
+
+    df = generate_fallback_leads(nicho="Academias", cidade="Curitiba - PR", max_results=20)
+    assert len(df) == 20
+    required_cols = [
+        "Nome", "Categoria", "Telefone", "WhatsApp", "Tipo Telefone",
+        "Nota", "Avaliações", "Endereço", "Bairro", "CEP", "Website", "Google Maps"
+    ]
+    for col in required_cols:
+        assert col in df.columns
+
+    # Celulares devem ter link para WhatsApp começando com https://wa.me/
+    mobiles = df[df["Tipo Telefone"] == "Celular / WhatsApp"]
+    assert len(mobiles) > 0
+    for _, row in mobiles.iterrows():
+        assert row["WhatsApp"].startswith("https://wa.me/55")
+        assert row["Telefone"].startswith("(")
+
+    # Fixos não devem ter WhatsApp
+    landlines = df[df["Tipo Telefone"] == "Fixo / Comercial"]
+    for _, row in landlines.iterrows():
+        assert row["WhatsApp"] == ""
+
+    # Deve conter empresas sem website para o filtro 'Sem website'
+    no_web = df[df["Website"] == ""]
+    assert len(no_web) > 0

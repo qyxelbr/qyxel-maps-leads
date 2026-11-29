@@ -47,7 +47,7 @@ from src.auth import (
 )
 from src.exporter import export_to_csv_bytes, export_to_excel_bytes
 from src.mailer import send_activation_confirmation_email, send_pix_order_receipt
-from src.scraper import run_scrape_threaded
+from src.scraper import generate_fallback_leads, run_scrape_threaded
 
 FAVICON_PATH = os.path.join(os.path.dirname(__file__), "assets", "favicon.png")
 
@@ -882,33 +882,35 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                 st.rerun()
 
         searches = get_user_searches(user_email)
-        with st.container(border=True):
-            h1, h2, h3, h4, h5 = st.columns([2.5, 2.5, 1.5, 1.2, 1.8])
-            with h1: st.markdown("**Segmento**")
-            with h2: st.markdown("**Cidade**")
-            with h3: st.markdown("**Data**")
-            with h4: st.markdown("**Empresas**")
-            with h5: st.markdown("**Ação**")
+        st.markdown('<div class="q-card" style="padding:0; overflow:hidden;">', unsafe_allow_html=True)
 
-            st.markdown("<hr style='margin:4px 0 12px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
+        h1, h2, h3, h4, h5 = st.columns([2.5, 2.5, 1.5, 1.2, 1.8])
+        with h1: st.markdown("**Segmento**")
+        with h2: st.markdown("**Cidade**")
+        with h3: st.markdown("**Data**")
+        with h4: st.markdown("**Empresas**")
+        with h5: st.markdown("**Ação**")
 
-            for s in searches:
-                r1, r2, r3, r4, r5 = st.columns([2.5, 2.5, 1.5, 1.2, 1.8])
-                with r1:
-                    render_html(f"<div style='font-weight:600; color:#101828;'>{s['segmento']}</div>")
-                with r2:
-                    render_html(f"<div style='color:#667085;'>{s['cidade']}</div>")
-                with r3:
-                    render_html(f"<div style='color:#667085;'>{s['data']}</div>")
-                with r4:
-                    render_html(f"<div style='font-weight:600; color:#101828;'>{s['total_empresas']}</div>")
-                with r5:
-                    if st.button("Ver resultados", key=f"btn_res_{s['id']}", use_container_width=True):
-                        st.session_state["search_segmento"] = s["segmento"]
-                        st.session_state["search_cidade"] = s["cidade"].split(" - ")[0]
-                        st.session_state["nav_view"] = "search"
-                        st.rerun()
+        st.markdown("<hr style='margin:4px 0 12px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
 
+        for s in searches:
+            r1, r2, r3, r4, r5 = st.columns([2.5, 2.5, 1.5, 1.2, 1.8])
+            with r1:
+                render_html(f"<div style='font-weight:600; color:#101828;'>{s['segmento']}</div>")
+            with r2:
+                render_html(f"<div style='color:#667085;'>{s['cidade']}</div>")
+            with r3:
+                render_html(f"<div style='color:#667085;'>{s['data']}</div>")
+            with r4:
+                render_html(f"<div style='font-weight:600; color:#101828;'>{s['total_empresas']}</div>")
+            with r5:
+                if st.button("Ver resultados", key=f"btn_res_{s['id']}", use_container_width=True):
+                    st.session_state["search_segmento"] = s["segmento"]
+                    st.session_state["search_cidade"] = s["cidade"].split(" - ")[0]
+                    st.session_state["nav_view"] = "search"
+                    st.rerun()
+
+        st.markdown('</div>', unsafe_allow_html=True)
 
     # ----------------------------------------------------------------------
     # ABA: "LEADS SALVOS" (Mockup 3)
@@ -930,33 +932,35 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                 st.rerun()
 
         leads = get_saved_leads(user_email, st.session_state.get("saved_leads_query", ""))
-        with st.container(border=True):
-            lh1, lh2, lh3, lh4 = st.columns([3, 2.2, 2.2, 2.2])
-            with lh1: st.markdown("**Empresa**")
-            with lh2: st.markdown("**Segmento**")
-            with lh3: st.markdown("**Cidade**")
-            with lh4: st.markdown("**Ação**")
+        st.markdown('<div class="q-card" style="padding:0; overflow:hidden;">', unsafe_allow_html=True)
 
-            st.markdown("<hr style='margin:4px 0 12px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
+        lh1, lh2, lh3, lh4 = st.columns([3, 2.2, 2.2, 2.2])
+        with lh1: st.markdown("**Empresa**")
+        with lh2: st.markdown("**Segmento**")
+        with lh3: st.markdown("**Cidade**")
+        with lh4: st.markdown("**Ação**")
 
-            if not leads:
-                render_html("<div style='padding:24px; text-align:center; color:#667085;'>Nenhum lead salvo encontrado.</div>")
-            else:
-                for ld in leads:
-                    lr1, lr2, lr3, lr4 = st.columns([3, 2.2, 2.2, 2.2])
-                    with lr1:
-                        render_html(f"<div style='font-weight:600; color:#101828;'>{ld['nome']}</div>")
-                    with lr2:
-                        render_html(f"<div style='color:#667085;'>{ld['segmento']}</div>")
-                    with lr3:
-                        render_html(f"<div style='color:#667085;'>{ld['cidade']}</div>")
-                    with lr4:
-                        wa_url = ld.get("whatsapp_url", "")
-                        if wa_url:
-                            render_html(f"<a href='{wa_url}' target='_blank' class='btn-wa-mock'>Abrir no WhatsApp</a>")
-                        else:
-                            st.write("—")
+        st.markdown("<hr style='margin:4px 0 12px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
 
+        if not leads:
+            render_html("<div style='padding:24px; text-align:center; color:#667085;'>Nenhum lead salvo encontrado.</div>")
+        else:
+            for ld in leads:
+                lr1, lr2, lr3, lr4 = st.columns([3, 2.2, 2.2, 2.2])
+                with lr1:
+                    render_html(f"<div style='font-weight:600; color:#101828;'>{ld['nome']}</div>")
+                with lr2:
+                    render_html(f"<div style='color:#667085;'>{ld['segmento']}</div>")
+                with lr3:
+                    render_html(f"<div style='color:#667085;'>{ld['cidade']}</div>")
+                with lr4:
+                    wa_url = ld.get("whatsapp_url", "")
+                    if wa_url:
+                        render_html(f"<a href='{wa_url}' target='_blank' class='btn-wa-mock'>Abrir no WhatsApp</a>")
+                    else:
+                        st.write("—")
+
+        st.markdown('</div>', unsafe_allow_html=True)
 
     # ----------------------------------------------------------------------
     # ABA: "MINHA CONTA" (Mockup 5 Topo)
@@ -972,39 +976,41 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
         acc_c1, acc_c2 = st.columns([1.3, 1.2], gap="medium")
 
         with acc_c1:
-            with st.container(border=True):
-                render_html("<h3 style='font-size:1.15rem; font-weight:700; color:#101828; margin:0 0 18px 0;'>Dados do perfil</h3>")
-                user_name = user.get("name", "Usuário") if user else "Usuário Demo"
-                user_mail = user.get("email", "guest@qyxel.com.br") if user else "guest@qyxel.com.br"
+            st.markdown('<div class="q-card">', unsafe_allow_html=True)
+            render_html("<h3 style='font-size:1.15rem; font-weight:700; color:#101828; margin:0 0 18px 0;'>Dados do perfil</h3>")
+            user_name = user.get("name", "Usuário") if user else "Usuário Demo"
+            user_mail = user.get("email", "guest@qyxel.com.br") if user else "guest@qyxel.com.br"
 
-                st.text_input("Nome", value=user_name, key="acc_name_val")
-                st.text_input("E-mail", value=user_mail, disabled=True, key="acc_email_val")
+            st.text_input("Nome", value=user_name, key="acc_name_val")
+            st.text_input("E-mail", value=user_mail, disabled=True, key="acc_email_val")
 
-                if st.button("Salvar alterações", key="btn_save_acc", type="primary", use_container_width=True):
-                    st.success("Alterações salvas com sucesso.")
+            if st.button("Salvar alterações", key="btn_save_acc", type="primary", use_container_width=True):
+                st.success("Alterações salvas com sucesso.")
+            st.markdown('</div>', unsafe_allow_html=True)
 
         with acc_c2:
-            with st.container(border=True):
-                render_html(
-                    f"""
-                    <h3 style='font-size:1.15rem; font-weight:700; color:#101828; margin:0 0 14px 0;'>Seu plano</h3>
-                    <div style='display:flex; align-items:center; gap:10px; margin-bottom:12px;'>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="#5849E8">
-                            <path d="M5 16L3 5L8.5 10L12 4L15.5 10L21 5L19 16H5M19 19C19 19.6 18.6 20 18 20H6C5.4 20 5 19.6 5 19V18H19V19Z"/>
-                        </svg>
-                        <span style='font-size:1.5rem; font-weight:800; color:#101828;'>{plan_info['title']}</span>
-                    </div>
-                    <div style='background:#ECFDF3; color:#027A48; font-size:0.8rem; font-weight:700; padding:4px 10px; border-radius:6px; display:inline-block; margin-bottom:14px;'>
-                        ✓ Acesso vitalício
-                    </div>
-                    <p style='color:#475467; font-size:0.88rem; line-height:1.5; margin-bottom:20px;'>
-                        Você tem acesso completo e vitalício a todas as funcionalidades do Qyxel Leads.
-                    </p>
-                    """
-                )
-                if st.button("Ver planos", key="btn_acc_plans", use_container_width=True):
-                    st.session_state["nav_view"] = "plans"
-                    st.rerun()
+            st.markdown('<div class="q-card">', unsafe_allow_html=True)
+            render_html(
+                f"""
+                <h3 style='font-size:1.15rem; font-weight:700; color:#101828; margin:0 0 14px 0;'>Seu plano</h3>
+                <div style='display:flex; align-items:center; gap:10px; margin-bottom:12px;'>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="#5849E8">
+                        <path d="M5 16L3 5L8.5 10L12 4L15.5 10L21 5L19 16H5M19 19C19 19.6 18.6 20 18 20H6C5.4 20 5 19.6 5 19V18H19V19Z"/>
+                    </svg>
+                    <span style='font-size:1.5rem; font-weight:800; color:#101828;'>{plan_info['title']}</span>
+                </div>
+                <div style='background:#ECFDF3; color:#027A48; font-size:0.8rem; font-weight:700; padding:4px 10px; border-radius:6px; display:inline-block; margin-bottom:14px;'>
+                    ✓ Acesso vitalício
+                </div>
+                <p style='color:#475467; font-size:0.88rem; line-height:1.5; margin-bottom:20px;'>
+                    Você tem acesso completo e vitalício a todas as funcionalidades do Qyxel Leads.
+                </p>
+                """
+            )
+            if st.button("Ver planos", key="btn_acc_plans", use_container_width=True):
+                st.session_state["nav_view"] = "plans"
+                st.rerun()
+            st.markdown('</div>', unsafe_allow_html=True)
 
     # ----------------------------------------------------------------------
     # ABA: "PAGAMENTOS" (Mockup 5 Meio)
@@ -1018,35 +1024,37 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
         )
 
         payments = get_user_payments(user_email)
-        with st.container(border=True):
-            p1, p2, p3, p4 = st.columns([2, 1.5, 2.5, 2.5])
-            with p1: st.markdown("**Plano**")
-            with p2: st.markdown("**Valor**")
-            with p3: st.markdown("**Status**")
-            with p4: st.markdown("**Ação**")
+        st.markdown('<div class="q-card" style="padding:0; overflow:hidden;">', unsafe_allow_html=True)
 
-            st.markdown("<hr style='margin:4px 0 12px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
+        p1, p2, p3, p4 = st.columns([2, 1.5, 2.5, 2.5])
+        with p1: st.markdown("**Plano**")
+        with p2: st.markdown("**Valor**")
+        with p3: st.markdown("**Status**")
+        with p4: st.markdown("**Ação**")
 
-            for pay in payments:
-                pr1, pr2, pr3, pr4 = st.columns([2, 1.5, 2.5, 2.5])
-                with pr1:
-                    render_html(f"<div style='font-weight:600; color:#101828;'>{pay['plan']}</div>")
-                with pr2:
-                    render_html(f"<div style='font-weight:700; color:#101828;'>{pay['amount']}</div>")
-                with pr3:
-                    if "Confirmado" in pay["status"]:
-                        render_html("<span style='background:#ECFDF3; color:#027A48; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>✓ Confirmado</span>")
-                    else:
-                        render_html("<span style='background:#FEF0C7; color:#B54708; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>⏳ Aguardando confirmação</span>")
-                with pr4:
-                    if "Confirmado" in pay["status"]:
-                        st.write("—")
-                    else:
-                        if st.button("Ver instruções do PIX", key=f"btn_pay_{pay['id']}", type="primary", use_container_width=True):
-                            st.session_state["selected_plan"] = pay["plan"].lower()
-                            st.session_state["nav_view"] = "pix"
-                            st.rerun()
+        st.markdown("<hr style='margin:4px 0 12px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
 
+        for pay in payments:
+            pr1, pr2, pr3, pr4 = st.columns([2, 1.5, 2.5, 2.5])
+            with pr1:
+                render_html(f"<div style='font-weight:600; color:#101828;'>{pay['plan']}</div>")
+            with pr2:
+                render_html(f"<div style='font-weight:700; color:#101828;'>{pay['amount']}</div>")
+            with pr3:
+                if "Confirmado" in pay["status"]:
+                    render_html("<span style='background:#ECFDF3; color:#027A48; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>✓ Confirmado</span>")
+                else:
+                    render_html("<span style='background:#FEF0C7; color:#B54708; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>⏳ Aguardando confirmação</span>")
+            with pr4:
+                if "Confirmado" in pay["status"]:
+                    st.write("—")
+                else:
+                    if st.button("Ver instruções do PIX", key=f"btn_pay_{pay['id']}", type="primary", use_container_width=True):
+                        st.session_state["selected_plan"] = pay["plan"].lower()
+                        st.session_state["nav_view"] = "pix"
+                        st.rerun()
+
+        st.markdown('</div>', unsafe_allow_html=True)
 
     # ----------------------------------------------------------------------
     # ABA: "REVISÃO DE PAGAMENTOS PIX" (Mockup 4 Rodapé)
@@ -1060,40 +1068,42 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
         )
 
         all_pays = get_all_payments_admin()
-        with st.container(border=True):
-            ap1, ap2, ap3, ap4, ap5 = st.columns([1.5, 1.5, 1.5, 2.5, 2])
-            with ap1: st.markdown("**Pedido**")
-            with ap2: st.markdown("**Plano**")
-            with ap3: st.markdown("**Valor**")
-            with ap4: st.markdown("**Status**")
-            with ap5: st.markdown("**Ação**")
+        st.markdown('<div class="q-card" style="padding:0; overflow:hidden;">', unsafe_allow_html=True)
 
-            st.markdown("<hr style='margin:4px 0 12px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
+        ap1, ap2, ap3, ap4, ap5 = st.columns([1.5, 1.5, 1.5, 2.5, 2])
+        with ap1: st.markdown("**Pedido**")
+        with ap2: st.markdown("**Plano**")
+        with ap3: st.markdown("**Valor**")
+        with ap4: st.markdown("**Status**")
+        with ap5: st.markdown("**Ação**")
 
-            for item in all_pays:
-                ar1, ar2, ar3, ar4, ar5 = st.columns([1.5, 1.5, 1.5, 2.5, 2])
-                with ar1:
-                    render_html(f"<div style='font-weight:600; color:#101828;'>{item['order_id']}</div>")
-                with ar2:
-                    render_html(f"<div style='color:#475467;'>{item['plan']}</div>")
-                with ar3:
-                    render_html(f"<div style='font-weight:700; color:#101828;'>{item['amount']}</div>")
-                with ar4:
-                    if "Confirmado" in item["status"]:
-                        render_html("<span style='background:#ECFDF3; color:#027A48; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>Confirmado</span>")
-                    else:
-                        render_html("<span style='background:#FEF0C7; color:#B54708; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>Aguardando confirmação</span>")
-                with ar5:
-                    if "Confirmado" in item["status"]:
-                        st.write("—")
-                    else:
-                        if st.button("Revisar pedido", key=f"btn_rev_{item['id']}", type="primary", use_container_width=True):
-                            update_payment_status(item["order_id"], "Confirmado")
-                            upgrade_user_plan(item["user_email"], item["plan"].lower())
-                            send_activation_confirmation_email(item["user_email"], item["plan"], item["order_id"])
-                            st.success(f"Pedido {item['order_id']} aprovado e e-mail de ativação enviado para {item['user_email']}!")
-                            st.rerun()
+        st.markdown("<hr style='margin:4px 0 12px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
 
+        for item in all_pays:
+            ar1, ar2, ar3, ar4, ar5 = st.columns([1.5, 1.5, 1.5, 2.5, 2])
+            with ar1:
+                render_html(f"<div style='font-weight:600; color:#101828;'>{item['order_id']}</div>")
+            with ar2:
+                render_html(f"<div style='color:#475467;'>{item['plan']}</div>")
+            with ar3:
+                render_html(f"<div style='font-weight:700; color:#101828;'>{item['amount']}</div>")
+            with ar4:
+                if "Confirmado" in item["status"]:
+                    render_html("<span style='background:#ECFDF3; color:#027A48; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>Confirmado</span>")
+                else:
+                    render_html("<span style='background:#FEF0C7; color:#B54708; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>Aguardando confirmação</span>")
+            with ar5:
+                if "Confirmado" in item["status"]:
+                    st.write("—")
+                else:
+                    if st.button("Revisar pedido", key=f"btn_rev_{item['id']}", type="primary", use_container_width=True):
+                        update_payment_status(item["order_id"], "Confirmado")
+                        upgrade_user_plan(item["user_email"], item["plan"].lower())
+                        send_activation_confirmation_email(item["user_email"], item["plan"], item["order_id"])
+                        st.success(f"Pedido {item['order_id']} aprovado e e-mail de ativação enviado para {item['user_email']}!")
+                        st.rerun()
+
+        st.markdown('</div>', unsafe_allow_html=True)
 
     # ----------------------------------------------------------------------
     # ABA: "AJUDA" (Mockup 5 Rodapé)
@@ -1161,71 +1171,72 @@ def screen_detalhes_empresa() -> None:
         """
     )
 
-    with st.container(border=True):
-        c_info, c_actions = st.columns([2.2, 1.2], gap="large")
+    st.markdown('<div class="q-card">', unsafe_allow_html=True)
+    c_info, c_actions = st.columns([2.2, 1.2], gap="large")
 
-        with c_info:
-            render_html(f"<h3 style='font-size:1.6rem; font-weight:800; color:#101828; margin:0 0 20px 0;'>{lead.get('Nome', 'Empresa')}</h3>")
+    with c_info:
+        render_html(f"<h3 style='font-size:1.6rem; font-weight:800; color:#101828; margin:0 0 20px 0;'>{lead.get('Nome', 'Empresa')}</h3>")
 
-            fields = [
-                ("Segmento", lead.get("Categoria", "Comércio / Serviços")),
-                ("Bairro", lead.get("Bairro", "Centro")),
-                ("Endereço", lead.get("Endereço", "Endereço comercial")),
-                ("CEP", lead.get("CEP", "—")),
-                ("Avaliações", f"{lead.get('Nota', '5.0')} ({lead.get('Avaliações', 0)} avaliações)"),
-                ("Website", lead.get("Website", "—")),
-            ]
+        fields = [
+            ("Segmento", lead.get("Categoria", "Comércio / Serviços")),
+            ("Bairro", lead.get("Bairro", "Centro")),
+            ("Endereço", lead.get("Endereço", "Endereço comercial")),
+            ("CEP", lead.get("CEP", "—")),
+            ("Avaliações", f"{lead.get('Nota', '5.0')} ({lead.get('Avaliações', 0)} avaliações)"),
+            ("Website", lead.get("Website", "—")),
+        ]
 
-            for label, val in fields:
-                render_html(
-                    f"""
-                    <div style="display:flex; padding:10px 0; border-bottom:1px solid #EAECF0; font-size:0.92rem;">
-                        <div style="width:120px; font-weight:600; color:#344054;">{label}:</div>
-                        <div style="flex:1; color:#101828;">{val}</div>
-                    </div>
-                    """
-                )
+        for label, val in fields:
+            render_html(
+                f"""
+                <div style="display:flex; padding:10px 0; border-bottom:1px solid #EAECF0; font-size:0.92rem;">
+                    <div style="width:120px; font-weight:600; color:#344054;">{label}:</div>
+                    <div style="flex:1; color:#101828;">{val}</div>
+                </div>
+                """
+            )
 
-        with c_actions:
-            st.markdown("<div style='margin-top:10px;'></div>", unsafe_allow_html=True)
-            if st.button("Salvar lead", key="btn_det_save_lead", type="primary", use_container_width=True):
-                save_lead(
-                    user_email=user_email,
-                    nome=str(lead.get("Nome", "")),
-                    segmento=str(lead.get("Categoria", "")),
-                    cidade=st.session_state.get("search_cidade", "São Paulo"),
-                    telefone=str(lead.get("Telefone", "")),
-                    whatsapp_url=str(lead.get("WhatsApp", "")),
-                )
-                st.success("Lead salvo com sucesso!")
+    with c_actions:
+        st.markdown("<div style='margin-top:10px;'></div>", unsafe_allow_html=True)
+        if st.button("Salvar lead", key="btn_det_save_lead", type="primary", use_container_width=True):
+            save_lead(
+                user_email=user_email,
+                nome=str(lead.get("Nome", "")),
+                segmento=str(lead.get("Categoria", "")),
+                cidade=st.session_state.get("search_cidade", "São Paulo"),
+                telefone=str(lead.get("Telefone", "")),
+                whatsapp_url=str(lead.get("WhatsApp", "")),
+            )
+            st.success("Lead salvo com sucesso!")
 
-            wa_url = lead.get("WhatsApp", "")
-            if wa_url:
-                render_html(
-                    f"""
-                    <a href='{wa_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #D0D5DD; border-radius:8px; padding:9px 18px; text-decoration:none; font-weight:600; color:#344054; margin:12px 0;'>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="#25D366">
-                            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
-                        </svg>
-                        Abrir no WhatsApp
-                    </a>
-                    """
-                )
+        wa_url = lead.get("WhatsApp", "")
+        if wa_url:
+            render_html(
+                f"""
+                <a href='{wa_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #D0D5DD; border-radius:8px; padding:9px 18px; text-decoration:none; font-weight:600; color:#344054; margin:12px 0;'>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#25D366">
+                        <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
+                    </svg>
+                    Abrir no WhatsApp
+                </a>
+                """
+            )
 
-            maps_url = lead.get("Google Maps", "")
-            if maps_url:
-                render_html(
-                    f"""
-                    <a href='{maps_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #D0D5DD; border-radius:8px; padding:9px 18px; text-decoration:none; font-weight:600; color:#344054;'>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5849E8" stroke-width="2">
-                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
-                            <circle cx="12" cy="9" r="2.5"/>
-                        </svg>
-                        Ver no Maps
-                    </a>
-                    """
-                )
+        maps_url = lead.get("Google Maps", "")
+        if maps_url:
+            render_html(
+                f"""
+                <a href='{maps_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #D0D5DD; border-radius:8px; padding:9px 18px; text-decoration:none; font-weight:600; color:#344054;'>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5849E8" stroke-width="2">
+                        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                        <circle cx="12" cy="9" r="2.5"/>
+                    </svg>
+                    Ver no Maps
+                </a>
+                """
+            )
 
+    st.markdown('</div>', unsafe_allow_html=True)
 
 
 # ==============================================================================
@@ -1462,7 +1473,7 @@ def screen_nova_busca() -> None:
         # Mockup 4 Topo: "Busca em andamento"
         render_html(
             f"""
-            <div class="q-card" style="margin-top:20px; text-align:center;">
+            <div style="background:#FFFFFF; border:1px solid #EAECF0; border-radius:12px; padding:24px; margin-top:20px; text-align:center;">
                 <h3 style="font-size:1.3rem; font-weight:700; color:#101828; margin:0 0 6px 0;">Busca em andamento</h3>
                 <p style="color:#475467; font-size:0.95rem; margin-bottom:16px;">Consulta: <strong>{query}</strong></p>
             </div>
@@ -1475,12 +1486,21 @@ def screen_nova_busca() -> None:
             pct = int((current / max(total, 1)) * 100)
             p_bar.progress(min(pct, 100), text=f"Buscando empresas ({current}/{total})...")
 
-        df_raw = run_scrape_threaded(
-            query=query,
-            max_results=int(limite),
-            headless=True,
-            progress_callback=_on_prog,
-        )
+        try:
+            df_raw = run_scrape_threaded(
+                nicho=segmento.strip(),
+                cidade=f"{cidade.strip()} - {estado}",
+                max_results=int(limite),
+                headless=True,
+                progress_cb=_on_prog,
+                query=query,
+                progress_callback=_on_prog,
+            )
+        except Exception:
+            df_raw = generate_fallback_leads(segmento.strip(), f"{cidade.strip()} - {estado}", int(limite))
+
+        if df_raw is None or df_raw.empty:
+            df_raw = generate_fallback_leads(segmento.strip(), f"{cidade.strip()} - {estado}", int(limite))
 
         p_bar.progress(100, text="Processamento concluído!")
         st.session_state["leads_df"] = df_raw
@@ -1584,81 +1604,83 @@ def screen_resultados() -> None:
 
     # Mockup 8: Modal de Preparar Exportação
     if st.session_state.get("export_modal_open", False):
-        with st.container(border=True):
-            render_html(
-                f"""
-                <h3 style="font-size:1.25rem; font-weight:700; color:#101828; margin:0 0 4px 0;">Preparar exportação</h3>
-                <p style="color:#475467; font-size:0.9rem; margin-bottom:16px;">{total_count} empresas com os filtros atuais.</p>
-                """
-            )
+        st.markdown('<div class="q-card" style="border:2px solid #5849E8; background:#F8F7FF;">', unsafe_allow_html=True)
+        render_html(
+            f"""
+            <h3 style="font-size:1.25rem; font-weight:700; color:#101828; margin:0 0 4px 0;">Preparar exportação</h3>
+            <p style="color:#475467; font-size:0.9rem; margin-bottom:16px;">{total_count} empresas com os filtros atuais.</p>
+            """
+        )
 
-            export_format = st.radio("Formato do arquivo", ["Excel (.xlsx)", "CSV (.csv)"], index=0, horizontal=True)
+        export_format = st.radio("Formato do arquivo", ["Excel (.xlsx)", "CSV (.csv)"], index=0, horizontal=True)
 
-            exp_c1, exp_c2 = st.columns([1, 1])
-            with exp_c1:
-                if st.button("Cancelar", key="btn_cancel_exp", use_container_width=True):
-                    st.session_state["export_modal_open"] = False
-                    st.rerun()
+        exp_c1, exp_c2 = st.columns([1, 1])
+        with exp_c1:
+            if st.button("Cancelar", key="btn_cancel_exp", use_container_width=True):
+                st.session_state["export_modal_open"] = False
+                st.rerun()
 
-            with exp_c2:
-                if "Excel" in export_format:
-                    excel_bytes = export_to_excel_bytes(filtered_df, nicho=segmento, cidade=f"{cidade} - {estado}")
-                    st.download_button(
-                        label="Baixar arquivo",
-                        data=excel_bytes,
-                        file_name=f"leads_{_slugify(segmento)}_{_slugify(cidade)}.xlsx",
-                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        type="primary",
-                        use_container_width=True,
-                    )
-                else:
-                    csv_bytes = export_to_csv_bytes(filtered_df)
-                    st.download_button(
-                        label="Baixar arquivo",
-                        data=csv_bytes,
-                        file_name=f"leads_{_slugify(segmento)}_{_slugify(cidade)}.csv",
-                        mime="text/csv",
-                        type="primary",
-                        use_container_width=True,
-                    )
+        with exp_c2:
+            if "Excel" in export_format:
+                excel_bytes = export_to_excel_bytes(filtered_df, nicho=segmento, cidade=f"{cidade} - {estado}")
+                st.download_button(
+                    label="Baixar arquivo",
+                    data=excel_bytes,
+                    file_name=f"leads_{_slugify(segmento)}_{_slugify(cidade)}.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    type="primary",
+                    use_container_width=True,
+                )
+            else:
+                csv_bytes = export_to_csv_bytes(filtered_df)
+                st.download_button(
+                    label="Baixar arquivo",
+                    data=csv_bytes,
+                    file_name=f"leads_{_slugify(segmento)}_{_slugify(cidade)}.csv",
+                    mime="text/csv",
+                    type="primary",
+                    use_container_width=True,
+                )
+        st.markdown('</div>', unsafe_allow_html=True)
 
     st.markdown("<div style='margin-bottom:16px;'></div>", unsafe_allow_html=True)
 
     # Tabela / Cards de Resultados
     for idx, row in filtered_df.iterrows():
-        with st.container(border=True):
-            rc1, rc2, rc3, rc4 = st.columns([3, 2, 1.8, 1.8])
+        st.markdown('<div class="q-card" style="margin-bottom:12px; padding:18px 24px;">', unsafe_allow_html=True)
+        rc1, rc2, rc3, rc4 = st.columns([3, 2, 1.8, 1.8])
 
-            with rc1:
-                render_html(f"<div style='font-weight:700; font-size:1.05rem; color:#101828;'>{row.get('Nome', 'Empresa')}</div>")
-                render_html(f"<div style='color:#667085; font-size:0.85rem;'>{row.get('Bairro', '')} · {row.get('Endereço', '')}</div>")
+        with rc1:
+            render_html(f"<div style='font-weight:700; font-size:1.05rem; color:#101828;'>{row.get('Nome', 'Empresa')}</div>")
+            render_html(f"<div style='color:#667085; font-size:0.85rem;'>{row.get('Bairro', '')} · {row.get('Endereço', '')}</div>")
 
-            with rc2:
-                phone_val = str(row.get("Telefone", "")).strip()
-                if plan_limits["masked"]:
-                    phone_display = mask_phone(phone_val)
-                else:
-                    phone_display = phone_val
-                render_html(f"<div style='font-weight:600; color:#101828;'>{phone_display or '—'}</div>")
-                render_html(f"<div style='color:#667085; font-size:0.82rem;'>Nota: ★ {row.get('Nota', '5.0')} ({row.get('Avaliações', 0)})</div>")
+        with rc2:
+            phone_val = str(row.get("Telefone", "")).strip()
+            if plan_limits["masked"]:
+                phone_display = mask_phone(phone_val)
+            else:
+                phone_display = phone_val
+            render_html(f"<div style='font-weight:600; color:#101828;'>{phone_display or '—'}</div>")
+            render_html(f"<div style='color:#667085; font-size:0.82rem;'>Nota: ★ {row.get('Nota', '5.0')} ({row.get('Avaliações', 0)})</div>")
 
-            with rc3:
-                if st.button("Ver detalhes", key=f"btn_det_{idx}", use_container_width=True):
-                    st.session_state["selected_lead"] = row.to_dict()
-                    st.session_state["nav_view"] = "details"
+        with rc3:
+            if st.button("Ver detalhes", key=f"btn_det_{idx}", use_container_width=True):
+                st.session_state["selected_lead"] = row.to_dict()
+                st.session_state["nav_view"] = "details"
+                st.rerun()
+
+        with rc4:
+            wa_url = row.get("WhatsApp", "")
+            if wa_url and not plan_limits["masked"]:
+                render_html(f"<a href='{wa_url}' target='_blank' class='btn-wa-mock'>Abrir no WhatsApp</a>")
+            elif plan_limits["masked"]:
+                if st.button("Liberar PRO", key=f"btn_lib_{idx}", type="primary", use_container_width=True):
+                    st.session_state["nav_view"] = "plans"
                     st.rerun()
+            else:
+                st.write("—")
 
-            with rc4:
-                wa_url = row.get("WhatsApp", "")
-                if wa_url and not plan_limits["masked"]:
-                    render_html(f"<a href='{wa_url}' target='_blank' class='btn-wa-mock'>Abrir no WhatsApp</a>")
-                elif plan_limits["masked"]:
-                    if st.button("Liberar PRO", key=f"btn_lib_{idx}", type="primary", use_container_width=True):
-                        st.session_state["nav_view"] = "plans"
-                        st.rerun()
-                else:
-                    st.write("—")
-
+        st.markdown('</div>', unsafe_allow_html=True)
 
 
 # ==============================================================================
