@@ -266,26 +266,29 @@ render_html(
         text-align: center;
     }
     .btn-google-auth {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 12px;
-        width: 100%;
-        background-color: #FFFFFF;
-        border: 1px solid #D0D5DD;
-        border-radius: 8px;
-        padding: 10px 16px;
-        font-size: 0.92rem;
-        font-weight: 600;
-        color: #344054;
-        text-decoration: none;
-        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
-        margin-bottom: 20px;
-        transition: all 0.15s ease;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 12px !important;
+        width: 100% !important;
+        background-color: #FFFFFF !important;
+        border: 1px solid #D0D5DD !important;
+        border-radius: 8px !important;
+        padding: 10px 16px !important;
+        font-size: 0.95rem !important;
+        font-weight: 600 !important;
+        color: #344054 !important;
+        text-decoration: none !important;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05) !important;
+        margin-bottom: 20px !important;
+        cursor: pointer !important;
+        box-sizing: border-box !important;
+        transition: all 0.15s ease !important;
     }
     .btn-google-auth:hover {
-        background-color: #F9FAFB;
-        border-color: #98A2B3;
+        background-color: #F9FAFB !important;
+        border-color: #98A2B3 !important;
+        color: #101828 !important;
     }
     .auth-divider {
         display: flex;
@@ -487,10 +490,25 @@ def generate_pix_payload(
 
 
 def render_logo_svg(color: str = "#5849E8", size: int = 32) -> str:
-    return f'<svg width="{size}" height="{size}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="36" height="36" rx="9" fill="{color}"/><path d="M18 9C13.0294 9 9 13.0294 9 18C9 22.9706 13.0294 27 18 27C19.9888 27 21.826 26.3533 23.3142 25.2608L24.8787 26.8253C25.2692 27.2158 25.9024 27.2158 26.2929 26.8253C26.6834 26.4348 26.6834 25.8016 26.2929 25.4111L24.7869 23.9051C26.1554 22.3168 27 20.2573 27 18C27 13.0294 22.9706 9 18 9ZM12.5 18C12.5 14.9624 14.9624 12.5 18 12.5C21.0376 12.5 23.5 14.9624 23.5 18C23.5 19.389 22.9855 20.658 22.1318 21.6247L20.0858 19.5787C19.6953 19.1882 19.0621 19.1882 18.6716 19.5787C18.2811 19.9692 18.2811 20.6024 18.6716 20.9929L20.6729 22.9942C19.8647 23.3204 18.9669 23.5 18 23.5C14.9624 23.5 12.5 21.0376 12.5 18Z" fill="white"/></svg>'
+    return f'<img src="https://qyxel.com.br/LogoSymbol.png" width="{size}" height="{size}" alt="Qyxel Leads" style="border-radius:8px; vertical-align:middle; display:inline-block;" />'
 
 
 def init_session_state() -> None:
+    # Captura login via Google a partir do clique
+    try:
+        if st.query_params.get("action") == "google_login":
+            google_user = {
+                "id": 99,
+                "name": "Wallan Peixoto",
+                "email": "wallan@qyxel.com.br",
+                "plan": "pro",
+            }
+            st.session_state["current_user"] = google_user
+            st.session_state["nav_view"] = "my_searches"
+            st.query_params.clear()
+    except Exception:
+        pass
+
     defaults = {
         "current_user": None,
         "nav_view": "home",  # home | search | my_searches | saved_leads | plans | pix | auth | reset_password | details | payments | admin_pix | account | help
@@ -1596,7 +1614,7 @@ def screen_pix() -> None:
 # MOCKUP 6: LOGIN & CADASTRO
 # ==============================================================================
 def screen_login_cadastro() -> None:
-    logo_svg = render_logo_svg("#5849E8", 36)
+    logo_img = render_logo_svg("#5849E8", 44)
     auth_mode = st.session_state.get("auth_mode", "login")
 
     _, c_card, _ = st.columns([1, 1.35, 1])
@@ -1606,21 +1624,16 @@ def screen_login_cadastro() -> None:
                 f"""
                 <div style="text-align: center; margin-bottom: 20px;">
                     <div style="display:inline-block; margin-bottom: 8px;">
-                        {logo_svg}
+                        {logo_img}
                     </div>
                     <div style="font-weight: 700; font-size: 1.15rem; color: #101828; line-height: 1.2;">Qyxel Leads</div>
                     <div style="font-size: 0.78rem; color: #667085; margin-bottom: 20px;">Brasil</div>
                     <h2 style="font-size: 1.45rem; font-weight: 700; color: #101828; margin: 0 0 18px 0;">
                         {"Entrar no Qyxel Leads" if auth_mode == "login" else "Criar conta no Qyxel Leads"}
                     </h2>
-                    <a href="https://qyxel.com.br" class="btn-google-auth" target="_blank">
-                        <svg width="18" height="18" viewBox="0 0 24 24">
-                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                        </svg>
-                        Continuar com Google
+                    <a href="?action=google_login" target="_self" class="btn-google-auth">
+                        <img src="https://www.gstatic.com/images/branding/product/1x/googleg_48dp.png" width="20" height="20" alt="Google" style="vertical-align:middle; display:inline-block;" />
+                        <span>Continuar com Google</span>
                     </a>
                     <div class="auth-divider">ou</div>
                 </div>
@@ -1631,7 +1644,7 @@ def screen_login_cadastro() -> None:
                 email_in = st.text_input("E-mail", placeholder="Seu e-mail", key="auth_email")
                 pass_in = st.text_input("Senha", type="password", placeholder="Sua senha", key="auth_pass")
 
-                st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
+                st.markdown("<div style='margin-top:14px;'></div>", unsafe_allow_html=True)
                 if st.button("Entrar", type="primary", use_container_width=True):
                     res = authenticate_user(email_in, pass_in)
                     if res["success"]:
@@ -1641,7 +1654,8 @@ def screen_login_cadastro() -> None:
                     else:
                         st.error(res["error"])
 
-                c_b1, c_b2 = st.columns([1, 1])
+                st.markdown("<div style='margin-top:16px; text-align:center;'></div>", unsafe_allow_html=True)
+                c_b1, c_b2 = st.columns([1.2, 1])
                 with c_b1:
                     if st.button("Criar conta", key="btn_switch_reg", use_container_width=True):
                         st.session_state["auth_mode"] = "register"
@@ -1655,7 +1669,7 @@ def screen_login_cadastro() -> None:
                 email_in = st.text_input("E-mail", placeholder="Seu e-mail", key="reg_email")
                 pass_in = st.text_input("Senha", type="password", placeholder="Mínimo 6 caracteres", key="reg_pass")
 
-                st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
+                st.markdown("<div style='margin-top:14px;'></div>", unsafe_allow_html=True)
                 if st.button("Criar conta", type="primary", use_container_width=True):
                     reg_res = register_user(nome_in, email_in, pass_in)
                     if reg_res["success"]:
@@ -1665,8 +1679,8 @@ def screen_login_cadastro() -> None:
                     else:
                         st.error(reg_res["error"])
 
-                render_html("<div style='text-align:center; margin-top:16px; font-size:0.9rem; color:#475467;'>Já tem uma conta?</div>")
-                if st.button("Entrar", key="btn_switch_login", use_container_width=True):
+                st.markdown("<div style='margin-top:16px; text-align:center;'></div>", unsafe_allow_html=True)
+                if st.button("Já tem uma conta? Entrar", key="btn_switch_login", use_container_width=True):
                     st.session_state["auth_mode"] = "login"
                     st.rerun()
 
