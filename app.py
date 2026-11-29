@@ -20,6 +20,7 @@ Implementação visual e funcional baseada nos mockups oficiais:
 
 from __future__ import annotations
 
+import base64
 from datetime import datetime
 import os
 import re
@@ -46,9 +47,11 @@ from src.auth import (
 from src.exporter import export_to_csv_bytes, export_to_excel_bytes
 from src.scraper import run_scrape_threaded
 
+FAVICON_PATH = os.path.join(os.path.dirname(__file__), "assets", "favicon.png")
+
 st.set_page_config(
     page_title="Qyxel Leads",
-    page_icon="https://qyxel.com.br/LogoSymbol.png",
+    page_icon=FAVICON_PATH if os.path.exists(FAVICON_PATH) else "https://qyxel.com.br/LogoSymbol.png",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -489,8 +492,37 @@ def generate_pix_payload(
     return payload + crc16_ccitt(payload)
 
 
+def _load_asset_b64(filename: str) -> str:
+    path = os.path.join(os.path.dirname(__file__), "assets", filename)
+    try:
+        with open(path, "rb") as f:
+            return base64.b64encode(f.read()).decode("utf-8")
+    except Exception:
+        return ""
+
+
+LOGO_B64 = _load_asset_b64("logo.png")
+LOGO_WHITE_B64 = _load_asset_b64("logo_white.png")
+FAVICON_B64 = _load_asset_b64("favicon.png")
+
+
+def render_logo_full(height: int = 34, dark: bool = False) -> str:
+    """Renderiza a logo horizontal completa oficial com o símbolo e a tipografia."""
+    b64 = LOGO_WHITE_B64 if dark else LOGO_B64
+    if b64:
+        return f'<img src="data:image/png;base64,{b64}" height="{height}" alt="Qyxel Leads" style="vertical-align:middle; display:inline-block;" />'
+    return '<span style="font-weight:800; font-size:1.2rem; color:' + ('#FFFFFF' if dark else '#101828') + ';">Qyxel Leads</span>'
+
+
+def render_logo_mark(size: int = 36) -> str:
+    """Renderiza apenas o símbolo Q roxo oficial."""
+    if FAVICON_B64:
+        return f'<img src="data:image/png;base64,{FAVICON_B64}" width="{size}" height="{size}" alt="Qyxel" style="vertical-align:middle; display:inline-block;" />'
+    return f'<img src="https://qyxel.com.br/LogoSymbol.png" width="{size}" height="{size}" alt="Qyxel" style="vertical-align:middle; display:inline-block;" />'
+
+
 def render_logo_svg(color: str = "#5849E8", size: int = 32) -> str:
-    return f'<img src="https://qyxel.com.br/LogoSymbol.png" width="{size}" height="{size}" alt="Qyxel Leads" style="border-radius:8px; vertical-align:middle; display:inline-block;" />'
+    return render_logo_mark(size)
 
 
 def init_session_state() -> None:
@@ -537,7 +569,6 @@ def init_session_state() -> None:
 # MOCKUP 1: Landing Page / Hero (Topo do anexo)
 # ==============================================================================
 def screen_home_hero() -> None:
-    logo_svg = render_logo_svg("#5849E8", 32)
     user = st.session_state.get("current_user")
 
     # Header Limpo (Mockup 1)
@@ -545,9 +576,8 @@ def screen_home_hero() -> None:
     with col_nav_l:
         render_html(
             f"""
-            <div style="display:flex; align-items:center; gap:10px;">
-                {logo_svg}
-                <span style="font-size:1.18rem; font-weight:800; color:#101828;">Qyxel Leads</span>
+            <div style="display:flex; align-items:center;">
+                {render_logo_full(36)}
             </div>
             """
         )
@@ -654,8 +684,6 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
     user_plan = user.get("plan", "free") if user else "free"
     plan_info = get_plan_limits(user_plan)
 
-    logo_svg = render_logo_svg("#5849E8", 30)
-
     # Layout de 2 colunas: Menu Lateral Dark (25%) + Conteúdo Principal (75%)
     s_col, m_col = st.columns([1, 3.2], gap="large")
 
@@ -664,8 +692,7 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
             f"""
             <div class="dark-sidebar-container">
                 <div class="sidebar-brand">
-                    {logo_svg}
-                    <span>Qyxel Leads</span>
+                    {render_logo_full(32, dark=True)}
                 </div>
             </div>
             """
@@ -1089,8 +1116,6 @@ def screen_detalhes_empresa() -> None:
 # MOCKUP 9: TELA REDEFINIR SENHA
 # ==============================================================================
 def screen_redefinir_senha() -> None:
-    logo_svg = render_logo_svg("#5849E8", 36)
-
     _, c_card, _ = st.columns([1, 1.35, 1])
     with c_card:
         with st.container(border=True):
@@ -1098,7 +1123,7 @@ def screen_redefinir_senha() -> None:
                 f"""
                 <div style="text-align:center; margin-bottom:20px;">
                     <div style="display:inline-block; margin-bottom: 8px;">
-                        {logo_svg}
+                        {render_logo_mark(54)}
                     </div>
                     <div style="font-weight: 700; font-size: 1.15rem; color: #101828; line-height: 1.2;">Qyxel Leads</div>
                     <div style="font-size: 0.78rem; color: #667085; margin-bottom: 20px;">Brasil</div>
@@ -1126,7 +1151,6 @@ def screen_redefinir_senha() -> None:
 # MOCKUP 1: NOVA BUSCA & FILTROS AVANÇADOS
 # ==============================================================================
 def screen_nova_busca() -> None:
-    logo_svg = render_logo_svg("#5849E8", 32)
     user = st.session_state.get("current_user")
     user_plan = user.get("plan", "free") if user else "free"
     plan_limits = get_plan_limits(user_plan)
@@ -1135,9 +1159,8 @@ def screen_nova_busca() -> None:
     render_html(
         f"""
         <div class="top-navbar-clean">
-            <div style="display:flex; align-items:center; gap:10px;">
-                {logo_svg}
-                <span style="font-size:1.18rem; font-weight:800; color:#101828;">Qyxel Leads</span>
+            <div style="display:flex; align-items:center;">
+                {render_logo_full(32)}
             </div>
             <div style="display:flex; align-items:center; gap:16px;">
                 <span style="font-size:0.85rem; color:#475467;">Plano: <strong>{plan_limits['title']}</strong></span>
@@ -1423,16 +1446,12 @@ def screen_resultados() -> None:
 # MOCKUP 4: ESCOLHA SEU PLANO (Starter R$ 37, PRO R$ 97, Enterprise R$ 197)
 # ==============================================================================
 def screen_planos() -> None:
-    logo_svg = render_logo_svg("#5849E8", 32)
-
     # Top Navbar Clean
     render_html(
         f"""
         <div class="top-navbar-clean">
-            <div style="display:flex; align-items:center; gap:10px;">
-                {logo_svg}
-                <span style="font-size:1.18rem; font-weight:800; color:#101828;">Qyxel Leads</span>
-                <span style="font-size:0.82rem; color:#667085; margin-left:4px;">Brasil</span>
+            <div style="display:flex; align-items:center;">
+                {render_logo_full(32)}
             </div>
         </div>
         """
@@ -1532,7 +1551,6 @@ def screen_planos() -> None:
 # MOCKUP 5: PAGAR COM PIX (Modal Fiel ao Anexo)
 # ==============================================================================
 def screen_pix() -> None:
-    logo_svg = render_logo_svg("#5849E8", 32)
     selected_plan = st.session_state.get("selected_plan", "pro")
 
     if selected_plan == "starter":
@@ -1557,12 +1575,8 @@ def screen_pix() -> None:
             f"""
             <div class="pix-card-wrapper">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        {logo_svg}
-                        <div style="text-align:left;">
-                            <div style="font-weight:700; font-size:0.95rem; color:#101828;">Qyxel Leads</div>
-                            <div style="font-size:0.75rem; color:#667085;">Brasil</div>
-                        </div>
+                    <div style="display:flex; align-items:center;">
+                        {render_logo_full(28)}
                     </div>
                 </div>
 
