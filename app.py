@@ -55,8 +55,13 @@ st.set_page_config(
 
 
 def render_html(html_str: str) -> None:
-    """Renderiza HTML puro removendo qualquer indentação para evitar blocos <pre><code> no Markdown."""
-    st.markdown(textwrap.dedent(html_str).strip(), unsafe_allow_html=True)
+    """Renderiza HTML nativo garantindo zero indentação e zero quebras que acionem blocos de código do Markdown."""
+    clean_lines = [line.strip() for line in html_str.splitlines() if line.strip()]
+    cleaned = "\n".join(clean_lines)
+    if hasattr(st, "html"):
+        st.html(cleaned)
+    else:
+        st.markdown(cleaned, unsafe_allow_html=True)
 
 
 # ==============================================================================
@@ -462,12 +467,7 @@ def generate_pix_payload(
 
 
 def render_logo_svg(color: str = "#5849E8", size: int = 32) -> str:
-    return f"""
-    <svg width="{size}" height="{size}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect width="36" height="36" rx="9" fill="{color}"/>
-        <path d="M18 9C13.0294 9 9 13.0294 9 18C9 22.9706 13.0294 27 18 27C19.9888 27 21.826 26.3533 23.3142 25.2608L24.8787 26.8253C25.2692 27.2158 25.9024 27.2158 26.2929 26.8253C26.6834 26.4348 26.6834 25.8016 26.2929 25.4111L24.7869 23.9051C26.1554 22.3168 27 20.2573 27 18C27 13.0294 22.9706 9 18 9ZM12.5 18C12.5 14.9624 14.9624 12.5 18 12.5C21.0376 12.5 23.5 14.9624 23.5 18C23.5 19.389 22.9855 20.658 22.1318 21.6247L20.0858 19.5787C19.6953 19.1882 19.0621 19.1882 18.6716 19.5787C18.2811 19.9692 18.2811 20.6024 18.6716 20.9929L20.6729 22.9942C19.8647 23.3204 18.9669 23.5 18 23.5C14.9624 23.5 12.5 21.0376 12.5 18Z" fill="white"/>
-    </svg>
-    """
+    return f'<svg width="{size}" height="{size}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="36" height="36" rx="9" fill="{color}"/><path d="M18 9C13.0294 9 9 13.0294 9 18C9 22.9706 13.0294 27 18 27C19.9888 27 21.826 26.3533 23.3142 25.2608L24.8787 26.8253C25.2692 27.2158 25.9024 27.2158 26.2929 26.8253C26.6834 26.4348 26.6834 25.8016 26.2929 25.4111L24.7869 23.9051C26.1554 22.3168 27 20.2573 27 18C27 13.0294 22.9706 9 18 9ZM12.5 18C12.5 14.9624 14.9624 12.5 18 12.5C21.0376 12.5 23.5 14.9624 23.5 18C23.5 19.389 22.9855 20.658 22.1318 21.6247L20.0858 19.5787C19.6953 19.1882 19.0621 19.1882 18.6716 19.5787C18.2811 19.9692 18.2811 20.6024 18.6716 20.9929L20.6729 22.9942C19.8647 23.3204 18.9669 23.5 18 23.5C14.9624 23.5 12.5 21.0376 12.5 18Z" fill="white"/></svg>'
 
 
 def init_session_state() -> None:
