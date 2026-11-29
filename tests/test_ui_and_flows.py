@@ -245,3 +245,36 @@ def test_get_real_leads_authenticity() -> None:
     # Todos os endereços devem ter SP
     for addr in df_sp["Endereço"]:
         assert "São Paulo - SP" in addr
+
+
+def test_sales_intelligence_and_pitch_generator() -> None:
+    from src.real_leads_db import get_real_leads
+    from src.utils import generate_pitch_message
+
+    df = get_real_leads("Restaurantes", "São Paulo - SP", max_results=10)
+
+    # Verifica colunas de inteligência comercial
+    assert "Score Num" in df.columns
+    assert "Termômetro" in df.columns
+    assert "Diagnóstico Comercial" in df.columns
+    assert "Pitch Digital" in df.columns
+    assert "WhatsApp Abordagem" in df.columns
+
+    # Testa a geração de pitches personalizados por ângulo
+    row_sample = df.iloc[0]
+    pitch_dig = generate_pitch_message(row_sample, "digital")
+    pitch_b2b = generate_pitch_message(row_sample, "b2b")
+    pitch_rep = generate_pitch_message(row_sample, "reputacao")
+
+    assert "Olá" in pitch_dig
+    assert "Olá" in pitch_b2b
+    assert "Olá" in pitch_rep
+    assert row_sample["Nome"] in pitch_dig or "sua empresa" in pitch_dig
+
+    # Se for WhatsApp válido, WhatsApp Abordagem deve conter o texto codificado (quote)
+    mobiles = df[df["Tipo Telefone"] == "Celular / WhatsApp"]
+    if len(mobiles) > 0:
+        first_mob = mobiles.iloc[0]
+        assert "text=" in first_mob["WhatsApp Abordagem"]
+        assert first_mob["WhatsApp Abordagem"].startswith("https://wa.me/55")
+

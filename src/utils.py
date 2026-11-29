@@ -141,8 +141,49 @@ def parse_rating_reviews(rating_text: str | None, reviews_text: str | None) -> t
     return rating, reviews
 
 
+def generate_pitch_message(row: Any, angle: str = "digital") -> str:
+    """Gera script de vendas personalizado e de alta conversão baseado nos dados reais da empresa."""
+    nome = str(row.get("Nome", "sua empresa")).strip()
+    categoria = str(row.get("Categoria", "serviços")).strip().lower()
+    cidade = str(row.get("Cidade", "")).strip()
+    bairro = str(row.get("Bairro", "")).strip()
+    nota = str(row.get("Nota", "5.0")).strip()
+    reviews = str(row.get("Avaliações", "0")).strip()
+    website = str(row.get("Website", "")).strip()
+
+    loc = f"{bairro}, {cidade}" if bairro and cidade else (bairro or cidade or "sua região")
+
+    if angle == "b2b":
+        return (
+            f"Olá, equipe da {nome}! Vi o destaque de vocês em {loc}. "
+            f"Trabalho com soluções e fornecimento direto para o setor de {categoria}. "
+            f"Quem é o responsável por compras ou novos negócios com quem posso falar por aqui?"
+        )
+
+    if angle == "reputation":
+        return (
+            f"Olá! Localizei o perfil da {nome} no Google Maps em {loc}. "
+            f"Notei que vocês têm nota {nota}★ e {reviews} avaliações, e vejo uma oportunidade clara de atrair mais clientes "
+            f"destacando vocês no topo das buscas locais. Quem responde pela presença digital da empresa?"
+        )
+
+    # Padrão: digital / vendas (detecta se tem ou não website)
+    if not website:
+        return (
+            f"Olá! Localizei a {nome} no Google Maps em {loc} com excelente nota ({nota}★), "
+            f"mas reparei que vocês ainda não possuem um website oficial ou cardápio digital próprio para pedidos diretos. "
+            f"Vocês já recebem pedidos e cotações de clientes por este WhatsApp?"
+        )
+
+    return (
+        f"Olá! Encontrei a {nome} com destaque no Google Maps ({nota}★ em {loc}). "
+        f"Gostaria de tirar uma dúvida rápida sobre os serviços e atendimento de vocês. "
+        f"Poderiam me informar por aqui?"
+    )
+
+
 def enrich_lead_intelligence(df: "pd.DataFrame") -> "pd.DataFrame":
-    """Enriquece o DataFrame com inteligência comercial, lead score e link de abordagem WhatsApp."""
+    """Enriquece o DataFrame com inteligência comercial, lead score numérico, diagnósticos e scripts prontos."""
     import pandas as pd
     from urllib.parse import quote_plus
 
@@ -151,41 +192,69 @@ def enrich_lead_intelligence(df: "pd.DataFrame") -> "pd.DataFrame":
 
     out = df.copy()
 
-    def _calc_score(row: pd.Series) -> str:
+    def _calc_score_data(row: pd.Series) -> dict[str, Any]:
         has_wa = bool(str(row.get("WhatsApp", "")).strip())
         no_site = not bool(str(row.get("Website", "")).strip())
         is_mobile = row.get("Tipo Telefone", "") == "Celular / WhatsApp"
+        try:
+            reviews = int(re.sub(r"\D", "", str(row.get("Avaliações", "0"))) or "0")
+        except Exception:
+            reviews = 0
+        try:
+            nota = float(str(row.get("Nota", "5.0")).replace(",", "."))
+        except Exception:
+            nota = 5.0
 
         if is_mobile and has_wa and no_site:
-            return "🥇 Lead Ouro"
+            score_num = 95 if reviews >= 10 else 90
+            score_label = "🥇 Lead Ouro"
+            termo = "🔥 Lead Fervendo"
+            diag = "Sem website próprio no Maps · WhatsApp direto verificado · Alta chance de fechamento"
+            gancho = "Oferecer website, cardápio online ou tráfego pago para captar clientes sem comissões."
         elif is_mobile and has_wa:
-            return "🥈 Lead Prata"
+            score_num = 82 if nota >= 4.5 else 78
+            score_label = "🥈 Lead Prata"
+            termo = "⚡ Lead Quente"
+            diag = f"Website ativo ({row.get('Website', '')}) · WhatsApp verificado · Nota {nota}★"
+            gancho = "Apresentar melhorias de conversão, fornecimento ou expansão de vendas."
         else:
-            return "🥉 Lead Bronze"
+            score_num = 50
+            score_label = "🥉 Lead Bronze"
+            termo = "❄️ Contato Tradicional"
+            diag = "Telefone fixo/comercial · Presença institucional padrão"
+            gancho = "Atendimento via secretária ou telefone fixo comercial."
 
-    def _calc_opportunity(row: pd.Series) -> str:
-        score = _calc_score(row)
-        if "Ouro" in score:
-            return "Sem website no Maps (alta oportunidade para agências, web e tráfego)"
-        elif "Prata" in score:
-            return "Presença digital ativa com WhatsApp verificado"
-        else:
-            return "Contato comercial tradicional"
+        return {
+            "score_label": score_label,
+            "termo": termo,
+            "score_num": score_num,
+            "diag": diag,
+            "gancho": gancho,
+        }
 
-    def _calc_wa_script(row: pd.Series) -> str:
-        wa_url = str(row.get("WhatsApp", "")).strip()
-        if not wa_url or not wa_url.startswith("http"):
+    # Calcula inteligência
+    scores_data = out.apply(_calc_score_data, axis=1)
+
+    out["Score Lead"] = [d["score_label"] for d in scores_data]
+    out["Termômetro"] = [d["termo"] for d in scores_data]
+    out["Score Num"] = [d["score_num"] for d in scores_data]
+    out["Diagnóstico Comercial"] = [d["diag"] for d in scores_data]
+    out["Gancho de Abordagem"] = [d["gancho"] for d in scores_data]
+    out["Oportunidade Comercial"] = [d["diag"] for d in scores_data]
+
+    # Gera scripts de vendas prontos por ângulo
+    out["Pitch Digital"] = out.apply(lambda r: generate_pitch_message(r, "digital"), axis=1)
+    out["Pitch B2B"] = out.apply(lambda r: generate_pitch_message(r, "b2b"), axis=1)
+    out["Pitch Reputação"] = out.apply(lambda r: generate_pitch_message(r, "reputation"), axis=1)
+
+    def _calc_wa_url(row: pd.Series) -> str:
+        wa_base = str(row.get("WhatsApp", "")).strip()
+        if not wa_base or not wa_base.startswith("http"):
             return ""
-        name = str(row.get("Nome", "sua empresa")).strip()
-        msg = f"Olá! Localizei a {name} no Google Maps. Gostaria de falar com o responsável pelo atendimento comercial."
-        sep = "&" if "?" in wa_url else "?"
-        return f"{wa_url}{sep}text={quote_plus(msg)}"
+        pitch = row.get("Pitch Digital", "")
+        sep = "&" if "?" in wa_base else "?"
+        return f"{wa_base}{sep}text={quote_plus(pitch)}"
 
-    if "Score Lead" not in out.columns:
-        out["Score Lead"] = out.apply(_calc_score, axis=1)
-    if "Oportunidade Comercial" not in out.columns:
-        out["Oportunidade Comercial"] = out.apply(_calc_opportunity, axis=1)
-    if "WhatsApp Abordagem" not in out.columns:
-        out["WhatsApp Abordagem"] = out.apply(_calc_wa_script, axis=1)
+    out["WhatsApp Abordagem"] = out.apply(_calc_wa_url, axis=1)
 
     return out

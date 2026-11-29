@@ -54,6 +54,7 @@ from src.real_leads_db import (
     resolve_city_metadata,
 )
 from src.scraper import generate_fallback_leads, run_scrape_threaded
+from src.utils import generate_pitch_message
 
 FAVICON_PATH = os.path.join(os.path.dirname(__file__), "assets", "favicon.png")
 
@@ -1353,7 +1354,13 @@ def screen_detalhes_empresa() -> None:
 
         with c_info:
             score_lead = lead.get("Score Lead", "🥈 Lead Prata")
+            termo = lead.get("Termômetro", "🔥 Lead Fervendo" if "Ouro" in score_lead else "⚡ Lead Quente")
+            score_num = lead.get("Score Num", 90 if "Ouro" in score_lead else 75)
             oportunidade = lead.get("Oportunidade Comercial", "Contato ativo para vendas")
+            gancho = lead.get("Gancho de Abordagem", "Oferecer website, cardápio online ou tráfego pago.")
+            has_website = bool(str(lead.get("Website", "")).strip())
+            is_mobile = lead.get("Tipo Telefone", "") == "Celular / WhatsApp"
+
             score_color = "#D97706" if "Ouro" in score_lead else ("#4B5563" if "Prata" in score_lead else "#92400E")
             score_bg = "#FEF3C7" if "Ouro" in score_lead else ("#F3F4F6" if "Prata" in score_lead else "#FFEDD5")
 
@@ -1362,11 +1369,41 @@ def screen_detalhes_empresa() -> None:
                 <div style='display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;'>
                     <h3 style='font-size:1.6rem; font-weight:800; color:#101828; margin:0;'>{lead.get('Nome', 'Empresa')}</h3>
                     <span style='background:{score_bg}; color:{score_color}; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:12px; border:1px solid rgba(0,0,0,0.06);'>
-                        {score_lead}
+                        {score_lead} ({score_num}%)
+                    </span>
+                    <span style='background:#FEE2E2; color:#B91C1C; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:12px;'>
+                        {termo}
                     </span>
                 </div>
-                <div style='color:#5849E8; font-weight:600; font-size:0.88rem; margin-bottom:18px;'>
+                <div style='color:#5849E8; font-weight:600; font-size:0.88rem; margin-bottom:14px;'>
                     🎯 {oportunidade}
+                </div>
+                """
+            )
+
+            # Box de Raio-X & Diagnóstico Comercial
+            site_status = "✅ Website Ativo" if has_website else "❌ Sem Website no Maps (Alta Oportunidade)"
+            site_badge_bg = "#DCFCE7" if has_website else "#FEE2E2"
+            site_badge_col = "#15803D" if has_website else "#991B1B"
+
+            tel_status = "📱 Celular WhatsApp Direto" if is_mobile else "☎️ Telefone Fixo Comercial"
+            tel_badge_bg = "#DCFCE7" if is_mobile else "#F1F5F9"
+            tel_badge_col = "#15803D" if is_mobile else "#475467"
+
+            render_html(
+                f"""
+                <div style='background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:14px 16px; margin-bottom:18px;'>
+                    <div style='font-size:0.85rem; font-weight:700; color:#0F172A; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.04em;'>
+                        🔍 Raio-X & Diagnóstico Comercial
+                    </div>
+                    <div style='display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;'>
+                        <span style='background:{site_badge_bg}; color:{site_badge_col}; font-weight:700; font-size:0.78rem; padding:4px 10px; border-radius:8px;'>{site_status}</span>
+                        <span style='background:{tel_badge_bg}; color:{tel_badge_col}; font-weight:700; font-size:0.78rem; padding:4px 10px; border-radius:8px;'>{tel_status}</span>
+                        <span style='background:#FEF3C7; color:#92400E; font-weight:700; font-size:0.78rem; padding:4px 10px; border-radius:8px;'>★ {lead.get('Nota', '5.0')} ({lead.get('Avaliações', 0)} avaliações)</span>
+                    </div>
+                    <div style='font-size:0.82rem; color:#334155;'>
+                        <strong>💡 Gancho de Abordagem:</strong> {gancho}
+                    </div>
                 </div>
                 """
             )
@@ -1391,8 +1428,36 @@ def screen_detalhes_empresa() -> None:
                 )
 
         with c_actions:
-            st.markdown("<div style='margin-top:10px;'></div>", unsafe_allow_html=True)
-            if st.button("Salvar lead", key="btn_det_save_lead", type="primary", use_container_width=True):
+            st.markdown("<div style='margin-top:4px;'></div>", unsafe_allow_html=True)
+            
+            # Seletor de Script Inteligente
+            det_pitch_angle = st.selectbox(
+                "Script de Abordagem",
+                ["Criar Site & Tráfego", "Fornecedor B2B & Atacado", "Gestão de Reputação Maps"],
+                key="sb_det_pitch",
+                help="Gera a mensagem exata personalizada para esta empresa.",
+            )
+            angle_key = "digital" if "Site" in det_pitch_angle else ("b2b" if "B2B" in det_pitch_angle else "reputation")
+            current_pitch = generate_pitch_message(lead, angle_key)
+
+            st.text_area("Mensagem Pronta para WhatsApp", value=current_pitch, height=140, key="txt_det_pitch")
+
+            wa_base = str(lead.get("WhatsApp", "")).strip()
+            if wa_base and wa_base.startswith("http"):
+                sep = "&" if "?" in wa_base else "?"
+                full_wa_url = f"{wa_base}{sep}text={quote(current_pitch)}"
+                render_html(
+                    f"""
+                    <a href='{full_wa_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #25D366; background:#16A34A; color:#FFFFFF; border-radius:10px; padding:12px 18px; text-decoration:none; font-weight:700; margin:10px 0; box-shadow:0 4px 12px rgba(22, 163, 74, 0.25);'>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF">
+                            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
+                        </svg>
+                        Abrir no WhatsApp
+                    </a>
+                    """
+                )
+
+            if st.button("Salvar nos favoritos", key="btn_det_save_lead", type="secondary", use_container_width=True):
                 save_lead(
                     user_email=user_email,
                     nome=str(lead.get("Nome", "")),
@@ -1403,29 +1468,16 @@ def screen_detalhes_empresa() -> None:
                 )
                 st.success("Lead salvo com sucesso!")
 
-            wa_url = lead.get("WhatsApp Abordagem") or lead.get("WhatsApp", "")
-            if wa_url:
-                render_html(
-                    f"""
-                    <a href='{wa_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #25D366; background:#F0FDF4; border-radius:8px; padding:10px 18px; text-decoration:none; font-weight:700; color:#15803D; margin:12px 0;'>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="#25D366">
-                            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
-                        </svg>
-                        Abordagem WhatsApp
-                    </a>
-                    """
-                )
-
             maps_url = lead.get("Google Maps", "")
             if maps_url:
                 render_html(
                     f"""
-                    <a href='{maps_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #D0D5DD; border-radius:8px; padding:9px 18px; text-decoration:none; font-weight:600; color:#344054;'>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5849E8" stroke-width="2">
+                    <a href='{maps_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #D0D5DD; border-radius:8px; padding:8px 18px; text-decoration:none; font-weight:600; color:#344054; margin-top:8px;'>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5849E8" stroke-width="2">
                             <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
                             <circle cx="12" cy="9" r="2.5"/>
                         </svg>
-                        Ver no Maps
+                        Ver no Google Maps
                     </a>
                     """
                 )
@@ -1723,6 +1775,182 @@ def screen_nova_busca() -> None:
 # ==============================================================================
 # MOCKUP 2 & 8: RESULTADOS DA BUSCA & MODAL DE EXPORTAÇÃO
 # ==============================================================================
+def render_esteira_prospeccao(
+    df: pd.DataFrame,
+    segmento: str,
+    cidade: str,
+    estado: str,
+    plan_limits: dict[str, Any],
+    pitch_key: str,
+    user_email: str,
+) -> None:
+    if df.empty:
+        st.info("Nenhuma empresa disponível na esteira com os filtros atuais.")
+        return
+
+    total = len(df)
+    cur_idx = st.session_state.get("esteira_lead_idx", 0)
+    cur_idx = max(0, min(cur_idx, total - 1))
+    st.session_state["esteira_lead_idx"] = cur_idx
+
+    row = df.iloc[cur_idx]
+
+    # Barra de Progresso da Esteira
+    prog_pct = (cur_idx + 1) / total
+    st.progress(prog_pct)
+    render_html(
+        f"""
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.88rem; font-weight:700; color:#5849E8; margin:-4px 0 16px 0;">
+            <span>⚡ Esteira Rápida: Empresa {cur_idx + 1} de {total}</span>
+            <span>{int(prog_pct * 100)}% da lista analisada</span>
+        </div>
+        """
+    )
+
+    with st.container(border=True):
+        score_lead = row.get("Score Lead", "🥈 Lead Prata")
+        termo = row.get("Termômetro", "🔥 Lead Fervendo" if "Ouro" in score_lead else "⚡ Lead Quente")
+        score_num = row.get("Score Num", 95 if "Ouro" in score_lead else 78)
+        has_site = bool(str(row.get("Website", "")).strip())
+        gancho = row.get("Gancho de Abordagem", "Oferecer website, cardápio online ou tráfego pago.")
+
+        score_color = "#D97706" if "Ouro" in score_lead else ("#4B5563" if "Prata" in score_lead else "#92400E")
+        score_bg = "#FEF3C7" if "Ouro" in score_lead else ("#F3F4F6" if "Prata" in score_lead else "#FFEDD5")
+
+        # Top Card
+        render_html(
+            f"""
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                <div>
+                    <h3 style="font-size:1.5rem; font-weight:800; color:#101828; margin:0 0 4px 0;">{row.get('Nome', 'Empresa')}</h3>
+                    <div style="color:#667085; font-size:0.88rem;">{row.get('Categoria', segmento)} · {row.get('Bairro', '')} · {row.get('Endereço', '')}</div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <span style="background:{score_bg}; color:{score_color}; font-weight:700; font-size:0.82rem; padding:4px 10px; border-radius:12px;">
+                        {score_lead} ({score_num}%)
+                    </span>
+                    <span style="background:#FEE2E2; color:#B91C1C; font-weight:700; font-size:0.82rem; padding:4px 10px; border-radius:12px;">
+                        {termo}
+                    </span>
+                </div>
+            </div>
+            """
+        )
+
+        # 3 Metadados Centrais
+        phone_val = str(row.get("Telefone", "")).strip()
+        phone_display = mask_phone(phone_val) if plan_limits["masked"] else phone_val
+        site_str = f"<a href='{row.get('Website')}' target='_blank' style='color:#5849E8; font-weight:600;'>{row.get('Website')}</a>" if has_site else "<span style='color:#B91C1C; font-weight:700;'>❌ Sem website no Maps (Oportunidade de Ouro)</span>"
+
+        render_html(
+            f"""
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 16px; margin-bottom:16px;">
+                <div>
+                    <div style="font-size:0.75rem; color:#64748B; font-weight:700; text-transform:uppercase;">WhatsApp / Telefone</div>
+                    <div style="font-size:1rem; font-weight:700; color:#0F172A;">{phone_display or '—'}</div>
+                </div>
+                <div>
+                    <div style="font-size:0.75rem; color:#64748B; font-weight:700; text-transform:uppercase;">Avaliações Google</div>
+                    <div style="font-size:1rem; font-weight:700; color:#D97706;">★ {row.get('Nota', '5.0')} <span style="font-size:0.82rem; color:#64748B; font-weight:500;">({row.get('Avaliações', 0)} clientes)</span></div>
+                </div>
+                <div>
+                    <div style="font-size:0.75rem; color:#64748B; font-weight:700; text-transform:uppercase;">Presença na Web</div>
+                    <div style="font-size:0.9rem;">{site_str}</div>
+                </div>
+            </div>
+            """
+        )
+
+        # Diagnóstico e Gancho
+        render_html(
+            f"""
+            <div style="background:#EEECFD; border-left:4px solid #5849E8; border-radius:4px; padding:10px 14px; margin-bottom:18px;">
+                <span style="font-weight:700; color:#5849E8; font-size:0.85rem;">🎯 Gancho de Abordagem Sugerido:</span>
+                <span style="color:#344054; font-size:0.85rem; margin-left:6px;">{gancho}</span>
+            </div>
+            """
+        )
+
+        # Mensagem Gerada Pronta para o WhatsApp
+        pitch_msg = generate_pitch_message(row, pitch_key)
+        custom_msg = st.text_area(
+            "Mensagem pré-digitada de abordagem:",
+            value=pitch_msg,
+            height=100,
+            key=f"esteira_pitch_txt_{cur_idx}",
+            help="Você pode ajustar o texto antes de clicar no botão para abrir no WhatsApp.",
+        )
+
+        # Botões de Ação Imediata
+        wa_base = str(row.get("WhatsApp", "")).strip()
+        sep = "&" if "?" in wa_base else "?"
+        full_wa_url = f"{wa_base}{sep}text={quote(custom_msg)}" if wa_base else ""
+
+        act_c1, act_c2 = st.columns([2, 1], gap="medium")
+        with act_c1:
+            if full_wa_url and not plan_limits["masked"]:
+                render_html(
+                    f"""
+                    <a href='{full_wa_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #16A34A; background:#16A34A; color:#FFFFFF; border-radius:10px; padding:12px 20px; text-decoration:none; font-weight:700; font-size:1rem; box-shadow:0 4px 14px rgba(22, 163, 74, 0.3);'>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF">
+                            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
+                        </svg>
+                        Abrir no WhatsApp com esta Mensagem
+                    </a>
+                    """
+                )
+            elif plan_limits["masked"]:
+                if st.button("🔓 Liberar PRO para Abrir no WhatsApp", key=f"btn_pro_est_{cur_idx}", type="primary", use_container_width=True):
+                    st.session_state["nav_view"] = "plans"
+                    st.rerun()
+            else:
+                st.warning("Esta empresa não possui WhatsApp direto cadastrado.")
+
+        with act_c2:
+            if st.button("⭐ Salvar nos Favoritos", key=f"btn_fav_est_{cur_idx}", use_container_width=True):
+                save_lead(
+                    user_email=user_email,
+                    nome=str(row.get("Nome", "")),
+                    segmento=str(row.get("Categoria", segmento)),
+                    cidade=cidade,
+                    telefone=str(row.get("Telefone", "")),
+                    whatsapp_url=str(row.get("WhatsApp", "")),
+                )
+                st.success("Lead salvo com sucesso!")
+
+        # Navegação da Esteira
+        st.markdown("<hr style='margin:16px 0; border:none; border-top:1px solid #E2E8F0;'>", unsafe_allow_html=True)
+        nav_c1, nav_c2, nav_c3 = st.columns([1, 1.5, 1])
+
+        with nav_c1:
+            if cur_idx > 0:
+                if st.button("← Empresa Anterior", key="btn_prev_lead", use_container_width=True):
+                    st.session_state["esteira_lead_idx"] = cur_idx - 1
+                    st.rerun()
+
+        with nav_c2:
+            if cur_idx < total - 1:
+                if st.button("Marcar como Contatado & Próximo ➔", key="btn_next_contacted", type="primary", use_container_width=True):
+                    save_lead(
+                        user_email=user_email,
+                        nome=str(row.get("Nome", "")),
+                        segmento=str(row.get("Categoria", segmento)),
+                        cidade=cidade,
+                        telefone=str(row.get("Telefone", "")),
+                        whatsapp_url=str(row.get("WhatsApp", "")),
+                    )
+                    st.session_state["esteira_lead_idx"] = cur_idx + 1
+                    st.rerun()
+
+        with nav_c3:
+            if cur_idx < total - 1:
+                if st.button("Pular Empresa ➔", key="btn_skip_lead", use_container_width=True):
+                    st.session_state["esteira_lead_idx"] = cur_idx + 1
+                    st.rerun()
+            else:
+                st.success("🎉 Você analisou todas as empresas da esteira!")
+
+
 def screen_resultados() -> None:
     render_app_sidebar("search")
     df: pd.DataFrame = st.session_state.get("leads_df", pd.DataFrame())
@@ -1851,17 +2079,76 @@ def screen_resultados() -> None:
                         use_container_width=True,
                     )
 
-    st.markdown("<div style='margin-bottom:16px;'></div>", unsafe_allow_html=True)
+    # Painel de Inteligência de Prospecção (Barra de Controle de Scripts e Modos)
+    with st.container(border=True):
+        c_tool1, c_tool2, c_tool3 = st.columns([2.4, 1.4, 1.4], gap="medium")
+        with c_tool1:
+            pitch_label = st.selectbox(
+                "🎯 Abordagem de Vendas (WhatsApp Automático)",
+                [
+                    "Venda de Sites & Presença Digital (Sem Website)",
+                    "Fornecedor B2B & Parceria Comercial",
+                    "Gestão de Reputação no Google Maps",
+                ],
+                index=st.session_state.get("selected_pitch_idx", 0),
+                key="sb_pitch_selection",
+                help="O botão 'Abrir no WhatsApp' já abrirá a conversa com esta mensagem personalizada pronta para envio.",
+            )
+            pitch_key = "digital" if "Sites" in pitch_label else ("b2b" if "Fornecedor" in pitch_label else "reputation")
 
-    # Tabela / Cards de Resultados
+        with c_tool2:
+            filtro_score = st.selectbox(
+                "🔥 Termômetro de Vendas",
+                ["Todos os Leads", "Apenas Leads Fervendo (90%+)", "Apenas Celulares / WhatsApp"],
+                index=0,
+                key="sb_score_filter",
+                help="Filtra apenas as empresas com maior probabilidade de fechamento imediato.",
+            )
+
+        with c_tool3:
+            view_mode = st.radio(
+                "Modo de Exibição",
+                ["📋 Modo Lista", "⚡ Esteira Rápida"],
+                index=st.session_state.get("view_mode_idx", 0),
+                key="rb_view_mode_toggle",
+                horizontal=True,
+            )
+
+    # Aplica filtro de score se selecionado
+    if "Fervendo" in filtro_score:
+        if "Score Num" in filtered_df.columns:
+            filtered_df = filtered_df[filtered_df["Score Num"] >= 90]
+        elif "Score Lead" in filtered_df.columns:
+            filtered_df = filtered_df[filtered_df["Score Lead"].str.contains("Ouro")]
+    elif "Celulares" in filtro_score:
+        if "Tipo Telefone" in filtered_df.columns:
+            filtered_df = filtered_df[filtered_df["Tipo Telefone"] == "Celular / WhatsApp"]
+
+    st.markdown("<div style='margin-bottom:12px;'></div>", unsafe_allow_html=True)
+
+    # SE ESTEIRA RÁPIDA ATIVA
+    if "Esteira" in view_mode:
+        render_esteira_prospeccao(
+            df=filtered_df,
+            segmento=segmento,
+            cidade=cidade,
+            estado=estado,
+            plan_limits=plan_limits,
+            pitch_key=pitch_key,
+            user_email=user_email,
+        )
+        return
+
+    # MODO LISTA COMPLETA
     for idx, row in filtered_df.iterrows():
         with st.container(border=True):
             score_lead = row.get("Score Lead", "🥈 Lead Prata")
+            termo = row.get("Termômetro", "🔥 Lead Fervendo" if "Ouro" in score_lead else "⚡ Lead Quente")
             oportunidade = row.get("Oportunidade Comercial", "")
             score_color = "#D97706" if "Ouro" in score_lead else ("#4B5563" if "Prata" in score_lead else "#92400E")
             score_bg = "#FEF3C7" if "Ouro" in score_lead else ("#F3F4F6" if "Prata" in score_lead else "#FFEDD5")
 
-            rc1, rc2, rc3, rc4 = st.columns([3, 2, 1.8, 1.8])
+            rc1, rc2, rc3, rc4 = st.columns([3, 2, 1.8, 2])
 
             with rc1:
                 render_html(
@@ -1869,6 +2156,7 @@ def screen_resultados() -> None:
                     <div style='display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;'>
                         <span style='font-weight:700; font-size:1.05rem; color:#101828;'>{row.get('Nome', 'Empresa')}</span>
                         <span style='background:{score_bg}; color:{score_color}; font-weight:700; font-size:0.75rem; padding:2px 8px; border-radius:10px;'>{score_lead}</span>
+                        <span style='background:#FEE2E2; color:#B91C1C; font-weight:700; font-size:0.75rem; padding:2px 8px; border-radius:10px;'>{termo}</span>
                     </div>
                     <div style='color:#667085; font-size:0.83rem;'>{row.get('Bairro', '')} · {row.get('Endereço', '')}</div>
                     """
@@ -1892,9 +2180,22 @@ def screen_resultados() -> None:
                     st.rerun()
 
             with rc4:
-                wa_url = row.get("WhatsApp Abordagem") or row.get("WhatsApp", "")
-                if wa_url and not plan_limits["masked"]:
-                    render_html(f"<a href='{wa_url}' target='_blank' class='btn-wa-mock'>Abrir no WhatsApp</a>")
+                wa_base = str(row.get("WhatsApp", "")).strip()
+                if wa_base and not plan_limits["masked"]:
+                    # Mensagem personalizada automática por linha
+                    pitch_text = generate_pitch_message(row, pitch_key)
+                    sep = "&" if "?" in wa_base else "?"
+                    wa_url = f"{wa_base}{sep}text={quote(pitch_text)}"
+                    render_html(
+                        f"""
+                        <a href='{wa_url}' target='_blank' class='btn-wa-mock' style='display:flex; justify-content:center; align-items:center; gap:6px; background:#16A34A; color:#FFFFFF !important; border:none; padding:7px 12px; border-radius:8px; font-weight:700;'>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#FFFFFF">
+                                <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
+                            </svg>
+                            Abrir WhatsApp
+                        </a>
+                        """
+                    )
                 elif plan_limits["masked"]:
                     if st.button("Liberar PRO", key=f"btn_lib_{idx}", type="primary", use_container_width=True):
                         st.session_state["nav_view"] = "plans"
