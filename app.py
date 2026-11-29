@@ -234,6 +234,26 @@ render_html(
         margin: 14px 0 20px 0;
     }
 
+    /* Containers com Borda (Login, PIX, Modais) */
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid #EAECF0 !important;
+        border-radius: 18px !important;
+        padding: 32px 28px !important;
+        box-shadow: 0 4px 24px -2px rgba(16, 24, 40, 0.08) !important;
+        margin: 20px auto !important;
+    }
+
+    div[data-baseweb="input"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid #D0D5DD !important;
+        border-radius: 8px !important;
+    }
+    div[data-baseweb="input"]:focus-within {
+        border-color: #5849E8 !important;
+        box-shadow: 0 0 0 4px rgba(88, 73, 232, 0.12) !important;
+    }
+
     /* Card de Login / Cadastro */
     .auth-card-wrapper {
         background-color: #FFFFFF;
@@ -1053,33 +1073,35 @@ def screen_detalhes_empresa() -> None:
 def screen_redefinir_senha() -> None:
     logo_svg = render_logo_svg("#5849E8", 36)
 
-    render_html(
-        f"""
-        <div class="auth-card-wrapper">
-            <div style="display:inline-block; margin-bottom: 8px;">
-                {logo_svg}
-            </div>
-            <div style="font-weight: 700; font-size: 1.15rem; color: #101828;">Qyxel Leads</div>
-            <div style="font-size: 0.8rem; color: #667085; margin-bottom: 24px;">Brasil</div>
-            <h2 style="font-size: 1.5rem; font-weight: 700; color: #101828; margin: 0 0 8px 0;">Redefinir senha</h2>
-            <p style="color: #667085; font-size: 0.9rem; margin-bottom: 24px;">Informe seu e-mail para receber um link de recuperação de senha.</p>
-        </div>
-        """
-    )
+    _, c_card, _ = st.columns([1, 1.35, 1])
+    with c_card:
+        with st.container(border=True):
+            render_html(
+                f"""
+                <div style="text-align:center; margin-bottom:20px;">
+                    <div style="display:inline-block; margin-bottom: 8px;">
+                        {logo_svg}
+                    </div>
+                    <div style="font-weight: 700; font-size: 1.15rem; color: #101828; line-height: 1.2;">Qyxel Leads</div>
+                    <div style="font-size: 0.78rem; color: #667085; margin-bottom: 20px;">Brasil</div>
+                    <h2 style="font-size: 1.45rem; font-weight: 700; color: #101828; margin: 0 0 8px 0;">Redefinir senha</h2>
+                    <p style="color: #667085; font-size: 0.9rem; margin-bottom: 20px;">Informe seu e-mail para receber um link de recuperação de senha.</p>
+                </div>
+                """
+            )
 
-    _, c_form, _ = st.columns([1, 1.4, 1])
-    with c_form:
-        email_reset = st.text_input("E-mail", placeholder="Seu e-mail", key="reset_mail_input")
-        if st.button("Enviar link de recuperação", type="primary", use_container_width=True):
-            if "@" in email_reset and "." in email_reset:
-                st.success("Se o e-mail estiver cadastrado, um link de recuperação foi enviado.")
-            else:
-                st.error("Informe um e-mail válido.")
+            email_reset = st.text_input("E-mail", placeholder="Seu e-mail", key="reset_mail_input")
+            st.markdown("<div style='margin-top:10px;'></div>", unsafe_allow_html=True)
+            if st.button("Enviar link de recuperação", type="primary", use_container_width=True):
+                if "@" in email_reset and "." in email_reset:
+                    st.success("Se o e-mail estiver cadastrado, um link de recuperação foi enviado.")
+                else:
+                    st.error("Informe um e-mail válido.")
 
-        st.markdown("<div style='text-align:center; margin-top:16px;'></div>", unsafe_allow_html=True)
-        if st.button("Voltar para entrar", use_container_width=True):
-            st.session_state["nav_view"] = "auth"
-            st.rerun()
+            render_html("<div style='text-align:center; margin-top:20px;'></div>")
+            if st.button("Voltar para entrar", use_container_width=True):
+                st.session_state["nav_view"] = "auth"
+                st.rerun()
 
 
 # ==============================================================================
@@ -1577,75 +1599,76 @@ def screen_login_cadastro() -> None:
     logo_svg = render_logo_svg("#5849E8", 36)
     auth_mode = st.session_state.get("auth_mode", "login")
 
-    render_html(
-        f"""
-        <div class="auth-card-wrapper">
-            <div style="display:inline-block; margin-bottom: 8px;">
-                {logo_svg}
-            </div>
-            <div style="font-weight: 700; font-size: 1.15rem; color: #101828;">Qyxel Leads</div>
-            <div style="font-size: 0.8rem; color: #667085; margin-bottom: 24px;">Brasil</div>
-            <h2 style="font-size: 1.5rem; font-weight: 700; color: #101828; margin: 0 0 20px 0;">
-                {"Entrar no Qyxel Leads" if auth_mode == "login" else "Criar conta no Qyxel Leads"}
-            </h2>
-            <a href="https://qyxel.com.br" class="btn-google-auth" target="_blank">
-                <svg width="18" height="18" viewBox="0 0 24 24">
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                </svg>
-                Continuar com Google
-            </a>
-            <div class="auth-divider">ou</div>
-        </div>
-        """
-    )
+    _, c_card, _ = st.columns([1, 1.35, 1])
+    with c_card:
+        with st.container(border=True):
+            render_html(
+                f"""
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <div style="display:inline-block; margin-bottom: 8px;">
+                        {logo_svg}
+                    </div>
+                    <div style="font-weight: 700; font-size: 1.15rem; color: #101828; line-height: 1.2;">Qyxel Leads</div>
+                    <div style="font-size: 0.78rem; color: #667085; margin-bottom: 20px;">Brasil</div>
+                    <h2 style="font-size: 1.45rem; font-weight: 700; color: #101828; margin: 0 0 18px 0;">
+                        {"Entrar no Qyxel Leads" if auth_mode == "login" else "Criar conta no Qyxel Leads"}
+                    </h2>
+                    <a href="https://qyxel.com.br" class="btn-google-auth" target="_blank">
+                        <svg width="18" height="18" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                        </svg>
+                        Continuar com Google
+                    </a>
+                    <div class="auth-divider">ou</div>
+                </div>
+                """
+            )
 
-    _, c_form, _ = st.columns([1, 1.4, 1])
-    with c_form:
-        if auth_mode == "login":
-            email_in = st.text_input("E-mail", placeholder="Seu e-mail", key="auth_email")
-            show_pass = st.checkbox("Visualizar senha", key="show_pass_login")
-            pass_in = st.text_input("Senha", type="default" if show_pass else "password", placeholder="Sua senha", key="auth_pass")
+            if auth_mode == "login":
+                email_in = st.text_input("E-mail", placeholder="Seu e-mail", key="auth_email")
+                pass_in = st.text_input("Senha", type="password", placeholder="Sua senha", key="auth_pass")
 
-            if st.button("Entrar", type="primary", use_container_width=True):
-                res = authenticate_user(email_in, pass_in)
-                if res["success"]:
-                    st.session_state["current_user"] = res["user"]
-                    st.session_state["nav_view"] = "my_searches"
+                st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
+                if st.button("Entrar", type="primary", use_container_width=True):
+                    res = authenticate_user(email_in, pass_in)
+                    if res["success"]:
+                        st.session_state["current_user"] = res["user"]
+                        st.session_state["nav_view"] = "my_searches"
+                        st.rerun()
+                    else:
+                        st.error(res["error"])
+
+                c_b1, c_b2 = st.columns([1, 1])
+                with c_b1:
+                    if st.button("Criar conta", key="btn_switch_reg", use_container_width=True):
+                        st.session_state["auth_mode"] = "register"
+                        st.rerun()
+                with c_b2:
+                    if st.button("Esqueceu a senha?", key="btn_forgot_pass", use_container_width=True):
+                        st.session_state["nav_view"] = "reset_password"
+                        st.rerun()
+            else:
+                nome_in = st.text_input("Nome", placeholder="Seu nome", key="reg_nome")
+                email_in = st.text_input("E-mail", placeholder="Seu e-mail", key="reg_email")
+                pass_in = st.text_input("Senha", type="password", placeholder="Mínimo 6 caracteres", key="reg_pass")
+
+                st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
+                if st.button("Criar conta", type="primary", use_container_width=True):
+                    reg_res = register_user(nome_in, email_in, pass_in)
+                    if reg_res["success"]:
+                        st.session_state["current_user"] = reg_res["user"]
+                        st.session_state["nav_view"] = "my_searches"
+                        st.rerun()
+                    else:
+                        st.error(reg_res["error"])
+
+                render_html("<div style='text-align:center; margin-top:16px; font-size:0.9rem; color:#475467;'>Já tem uma conta?</div>")
+                if st.button("Entrar", key="btn_switch_login", use_container_width=True):
+                    st.session_state["auth_mode"] = "login"
                     st.rerun()
-                else:
-                    st.error(res["error"])
-
-            c_lnk1, c_lnk2 = st.columns([1, 1])
-            with c_lnk1:
-                if st.button("Esqueceu a senha?", key="btn_forgot_pass", use_container_width=True):
-                    st.session_state["nav_view"] = "reset_password"
-                    st.rerun()
-            with c_lnk2:
-                if st.button("Criar conta", key="btn_switch_reg", use_container_width=True):
-                    st.session_state["auth_mode"] = "register"
-                    st.rerun()
-        else:
-            nome_in = st.text_input("Nome", placeholder="Seu nome", key="reg_nome")
-            email_in = st.text_input("E-mail", placeholder="Seu e-mail", key="reg_email")
-            show_pass = st.checkbox("Visualizar senha", key="show_pass_reg")
-            pass_in = st.text_input("Senha", type="default" if show_pass else "password", placeholder="Mínimo 6 caracteres", key="reg_pass")
-
-            if st.button("Criar conta", type="primary", use_container_width=True):
-                reg_res = register_user(nome_in, email_in, pass_in)
-                if reg_res["success"]:
-                    st.session_state["current_user"] = reg_res["user"]
-                    st.session_state["nav_view"] = "my_searches"
-                    st.rerun()
-                else:
-                    st.error(reg_res["error"])
-
-            st.markdown("<div style='text-align:center; margin-top:14px; font-size:0.9rem;'>Já tem uma conta?</div>", unsafe_allow_html=True)
-            if st.button("Entrar", use_container_width=True):
-                st.session_state["auth_mode"] = "login"
-                st.rerun()
 
 
 # ==============================================================================
