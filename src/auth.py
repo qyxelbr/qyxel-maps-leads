@@ -1,4 +1,4 @@
-"""Sistema de Autenticação e Gestão de Usuários do Qyxel LeadEngine."""
+"""Sistema de Autenticação e Gestão de Usuários do Qyxel Leads."""
 
 from __future__ import annotations
 
@@ -7,25 +7,28 @@ import os
 import sqlite3
 from typing import Any
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "..", "users.db")
+DB_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "users.db"))
 
 
-def _get_connection() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            email TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL,
-            plan TEXT NOT NULL DEFAULT 'free',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+def _init_db() -> None:
+    with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                email TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                plan TEXT NOT NULL DEFAULT 'free',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
         )
-        """
-    )
-    conn.commit()
-    return conn
+        conn.commit()
+
+
+_init_db()
 
 
 def _hash_password(password: str) -> str:
@@ -50,23 +53,23 @@ def register_user(name: str, email: str, password: str) -> dict[str, Any]:
     pwd_hash = _hash_password(password)
 
     try:
-        conn = _get_connection()
-        cursor = conn.cursor()
-        cursor.execute(
-            "INSERT INTO users (name, email, password_hash, plan) VALUES (?, ?, ?, ?)",
-            (name_clean, email_clean, pwd_hash, "free"),
-        )
-        conn.commit()
-        user_id = cursor.lastrowid
-        return {
-            "success": True,
-            "user": {
-                "id": user_id,
-                "name": name_clean,
-                "email": email_clean,
-                "plan": "free",
-            },
-        }
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "INSERT INTO users (name, email, password_hash, plan) VALUES (?, ?, ?, ?)",
+                (name_clean, email_clean, pwd_hash, "free"),
+            )
+            conn.commit()
+            user_id = cursor.lastrowid
+            return {
+                "success": True,
+                "user": {
+                    "id": user_id,
+                    "name": name_clean,
+                    "email": email_clean,
+                    "plan": "free",
+                },
+            }
     except sqlite3.IntegrityError:
         return {"success": False, "error": "Este e-mail já está cadastrado no sistema."}
     except Exception as exc:
@@ -78,37 +81,94 @@ def authenticate_user(email: str, password: str) -> dict[str, Any]:
     email_clean = email.strip().lower()
     pwd_hash = _hash_password(password)
 
-    conn = _get_connection()
-    cursor = conn.cursor()
-    cursor.execute(
-        "SELECT id, name, email, plan FROM users WHERE email = ? AND password_hash = ?",
-        (email_clean, pwd_hash),
-    )
-    row = cursor.fetchone()
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT id, name, email, plan FROM users WHERE email = ? AND password_hash = ?",
+                (email_clean, pwd_hash),
+            )
+            row = cursor.fetchone()
 
-    if not row:
-        return {"success": False, "error": "E-mail ou senha incorretos."}
+            if not row:
+                return {"success": False, "error": "E-mail ou senha incorretos."}
 
-    return {
-        "success": True,
-        "user": {
-            "id": row[0],
-            "name": row[1],
-            "email": row[2],
-            "plan": row[3],
-        },
-    }
+            return {
+                "success": True,
+                "user": {
+                    "id": row[0],
+                    "name": row[1],
+                    "email": row[2],
+                    "plan": row[3],
+                },
+            }
+    except Exception as exc:
+        return {"success": False, "error": f"Erro de conexão: {exc}"}
+
+
+def get_user_by_email(email: str) -> dict[str, Any] | None:
+    """Busca os dados de um usuário pelo e-mail."""
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT id, name, email, plan FROM users WHERE email = ?",
+                (email.strip().lower(),),
+            )
+            row = cursor.fetchone()
+            if not row:
+                return None
+            return {"id": row[0], "name": row[1], "email": row[2], "plan": row[3]}
+    except Exception:
+        return None
 
 
 def upgrade_user_plan(email: str, plan: str = "pro") -> bool:
-    """Atualiza o plano do usuário para PRO ou ENTERPRISE."""
+    """Atualiza o plano do usuário para starter, pro ou enterprise."""
     try:
-        conn = _get_connection()
-        conn.execute(
-            "UPDATE users SET plan = ? WHERE email = ?",
-            (plan, email.strip().lower()),
-        )
-        conn.commit()
-        return True
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cur = conn.cursor()
+            cur.execute(
+                "UPDATE users SET plan = ? WHERE email = ?",
+                (plan.lower().strip(), email.strip().lower()),
+            )
+            conn.commit()
+            return cur.rowcount > 0
     except Exception:
         return False
+
+
+def get_plan_limits(plan: str) -> dict[str, Any]:
+    """Retorna os limites operacionais de cada plano."""
+    plan_clean = (plan or "free").lower().strip()
+    if plan_clean == "starter":
+        return {
+            "max_leads": 100,
+            "allow_export": True,
+            "masked": False,
+            "title": "Starter",
+            "price": "R$ 37",
+        }
+    elif plan_clean == "enterprise":
+        return {
+            "max_leads": 200,
+            "allow_export": True,
+            "masked": False,
+            "title": "Enterprise",
+            "price": "R$ 197",
+        }
+    elif plan_clean == "pro":
+        return {
+            "max_leads": 200,
+            "allow_export": True,
+            "masked": False,
+            "title": "PRO",
+            "price": "R$ 97",
+        }
+    return {
+        "max_leads": 10,
+        "allow_export": False,
+        "masked": True,
+        "title": "Gratuito",
+        "price": "R$ 0",
+    }
