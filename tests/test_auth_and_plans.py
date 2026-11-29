@@ -79,3 +79,19 @@ def test_pix_generation_and_checksum():
     assert len(pix_payload) > 100
     crc = pix_payload[-4:]
     assert len(crc) == 4
+
+
+def test_payments_and_admin_validation():
+    from src.auth import get_all_payments_admin, get_user_payments, update_payment_status
+
+    user_email = "guest@qyxel.com.br"
+    user_pays = get_user_payments(user_email)
+    assert len(user_pays) >= 2
+    assert any(p["order_id"] == "QL-1042" for p in user_pays)
+
+    # Test status update
+    assert update_payment_status("QL-1042", "Confirmado") is True
+    updated = get_user_payments(user_email)
+    p1042 = next(p for p in updated if p["order_id"] == "QL-1042")
+    assert p1042["status"] == "Confirmado"
+

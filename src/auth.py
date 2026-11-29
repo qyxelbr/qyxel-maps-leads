@@ -79,6 +79,20 @@ def _init_db() -> None:
                 )
                 """
             )
+            # Tabela de Pagamentos e Pedidos (Mockups: Pagamentos & Revisão PIX)
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS payments (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    order_id TEXT UNIQUE NOT NULL,
+                    user_email TEXT NOT NULL,
+                    plan TEXT NOT NULL,
+                    amount TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
             conn.commit()
     except Exception:
         pass
@@ -116,6 +130,19 @@ def seed_demo_data(user_email: str = "guest@qyxel.com.br") -> None:
                 cursor.executemany(
                     "INSERT OR IGNORE INTO saved_leads (user_email, nome, segmento, cidade, telefone, whatsapp_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     demo_leads,
+                )
+
+            cursor.execute("SELECT COUNT(*) FROM payments WHERE user_email = ?", (user_email,))
+            if cursor.fetchone()[0] == 0:
+                id_pro = "QL-1042" if user_email == "guest@qyxel.com.br" else f"QL-{abs(hash(user_email + 'pro')) % 8000 + 1000}"
+                id_starter = "QL-1041" if user_email == "guest@qyxel.com.br" else f"QL-{abs(hash(user_email + 'starter')) % 8000 + 1000}"
+                demo_payments = [
+                    (id_pro, user_email, "PRO", "R$ 97,00", "Aguardando confirmação", "28/11/2026"),
+                    (id_starter, user_email, "Starter", "R$ 37,00", "Confirmado", "15/11/2026"),
+                ]
+                cursor.executemany(
+                    "INSERT OR REPLACE INTO payments (order_id, user_email, plan, amount, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    demo_payments,
                 )
             conn.commit()
     except Exception:
@@ -314,6 +341,83 @@ def get_user_searches(user_email: str) -> list[dict[str, Any]]:
         return []
 
 
+def get_user_payments(user_email: str) -> list[dict[str, Any]]:
+    """Recupera os pedidos de pagamento do usuário."""
+    seed_demo_data(user_email)
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT id, order_id, plan, amount, status, created_at
+                FROM payments
+                WHERE user_email = ?
+                ORDER BY id DESC
+                """,
+                (user_email.strip().lower(),),
+            )
+            rows = cursor.fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "order_id": r[1],
+                    "plan": r[2],
+                    "amount": r[3],
+                    "status": r[4],
+                    "created_at": r[5],
+                }
+                for r in rows
+            ]
+    except Exception:
+        return []
+
+
+def get_all_payments_admin() -> list[dict[str, Any]]:
+    """Recupera todos os pagamentos para a tela administrativa de revisão."""
+    seed_demo_data()
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT id, order_id, user_email, plan, amount, status, created_at
+                FROM payments
+                ORDER BY id DESC
+                """
+            )
+            rows = cursor.fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "order_id": r[1],
+                    "user_email": r[2],
+                    "plan": r[3],
+                    "amount": r[4],
+                    "status": r[5],
+                    "created_at": r[6],
+                }
+                for r in rows
+            ]
+    except Exception:
+        return []
+
+
+def update_payment_status(order_id: str, new_status: str) -> bool:
+    """Atualiza o status de um pedido no banco."""
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cur = conn.cursor()
+            cur.execute(
+                "UPDATE payments SET status = ? WHERE order_id = ?",
+                (new_status, order_id.strip()),
+            )
+            conn.commit()
+            return cur.rowcount > 0
+    except Exception:
+        return False
+
+
+
 def save_lead(user_email: str, nome: str, segmento: str, cidade: str, telefone: str, whatsapp_url: str) -> bool:
     """Salva um lead na base do usuário."""
     now_str = datetime.now().strftime("%d/%m/%Y")
@@ -374,3 +478,80 @@ def get_saved_leads(user_email: str, query: str = "") -> list[dict[str, Any]]:
             ]
     except Exception:
         return []
+
+
+def get_user_payments(user_email: str) -> list[dict[str, Any]]:
+    """Recupera os pedidos de pagamento do usuário."""
+    seed_demo_data(user_email)
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT id, order_id, plan, amount, status, created_at
+                FROM payments
+                WHERE user_email = ?
+                ORDER BY id DESC
+                """,
+                (user_email.strip().lower(),),
+            )
+            rows = cursor.fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "order_id": r[1],
+                    "plan": r[2],
+                    "amount": r[3],
+                    "status": r[4],
+                    "created_at": r[5],
+                }
+                for r in rows
+            ]
+    except Exception:
+        return []
+
+
+def get_all_payments_admin() -> list[dict[str, Any]]:
+    """Recupera todos os pagamentos para a tela administrativa de revisão."""
+    seed_demo_data()
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT id, order_id, user_email, plan, amount, status, created_at
+                FROM payments
+                ORDER BY id DESC
+                """
+            )
+            rows = cursor.fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "order_id": r[1],
+                    "user_email": r[2],
+                    "plan": r[3],
+                    "amount": r[4],
+                    "status": r[5],
+                    "created_at": r[6],
+                }
+                for r in rows
+            ]
+    except Exception:
+        return []
+
+
+def update_payment_status(order_id: str, new_status: str) -> bool:
+    """Atualiza o status de um pedido no banco."""
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cur = conn.cursor()
+            cur.execute(
+                "UPDATE payments SET status = ? WHERE order_id = ?",
+                (new_status, order_id.strip()),
+            )
+            conn.commit()
+            return cur.rowcount > 0
+    except Exception:
+        return False
+
