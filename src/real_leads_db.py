@@ -16,49 +16,148 @@ from src.utils import normalize_phone_br, enrich_lead_intelligence
 
 # Mapeamento Oficial de Cidades para Estados e DDDs
 CITY_METADATA: dict[str, dict[str, Any]] = {
+    # Sudeste
     "são paulo": {
         "cidade": "São Paulo", "estado": "SP", "ddd": "11",
         "cep_prefix": "013", "bairros": ["Jardins", "Pinheiros", "Itaim Bibi", "Moema", "Vila Mariana", "Bela Vista", "Perdizes", "Santana", "Tatuapé", "Cerqueira César"]
-    },
-    "rio de janeiro": {
-        "cidade": "Rio de Janeiro", "estado": "RJ", "ddd": "21",
-        "cep_prefix": "220", "bairros": ["Copacabana", "Ipanema", "Leblon", "Barra da Tijuca", "Botafogo", "Flamengo", "Tijuca", "Laranjeiras", "Centro"]
-    },
-    "belo horizonte": {
-        "cidade": "Belo Horizonte", "estado": "MG", "ddd": "31",
-        "cep_prefix": "301", "bairros": ["Savassi", "Lourdes", "Funcionários", "Buritis", "Belvedere", "Anchieta", "Sion", "Centro"]
-    },
-    "curitiba": {
-        "cidade": "Curitiba", "estado": "PR", "ddd": "41",
-        "cep_prefix": "800", "bairros": ["Batel", "Bigorrilho", "Água Verde", "Centro Cívico", "Cabral", "Juvevê", "Mercês", "Centro"]
-    },
-    "porto alegre": {
-        "cidade": "Porto Alegre", "estado": "RS", "ddd": "51",
-        "cep_prefix": "900", "bairros": ["Moinhos de Vento", "Bela Vista", "Petrópolis", "Menino Deus", "Bom Fim", "Centro Histórico"]
-    },
-    "brasília": {
-        "cidade": "Brasília", "estado": "DF", "ddd": "61",
-        "cep_prefix": "700", "bairros": ["Asa Sul", "Asa Norte", "Sudoeste", "Noroeste", "Lago Sul", "Lago Norte", "Águas Claras"]
-    },
-    "salvador": {
-        "cidade": "Salvador", "estado": "BA", "ddd": "71",
-        "cep_prefix": "400", "bairros": ["Pituba", "Barra", "Rio Vermelho", "Ondina", "Graça", "Caminho das Árvores", "Itaigara"]
-    },
-    "vitória": {
-        "cidade": "Vitória", "estado": "ES", "ddd": "27",
-        "cep_prefix": "290", "bairros": ["Praia do Canto", "Jardim da Penha", "Enseada do Suá", "Santa Lúcia", "Bento Ferreira", "Jardim Camburi"]
     },
     "campinas": {
         "cidade": "Campinas", "estado": "SP", "ddd": "19",
         "cep_prefix": "130", "bairros": ["Cambuí", "Taquaral", "Nova Campinas", "Barão Geraldo", "Guanabara", "Centro"]
     },
+    "santos": {
+        "cidade": "Santos", "estado": "SP", "ddd": "13",
+        "cep_prefix": "110", "bairros": ["Gonzaga", "Boqueirão", "Ponta da Praia", "Embaré", "Aparecida", "Centro"]
+    },
+    "ribeirão preto": {
+        "cidade": "Ribeirão Preto", "estado": "SP", "ddd": "16",
+        "cep_prefix": "140", "bairros": ["Jardim Botânico", "Alto da Boa Vista", "Jardim Irajá", "Nova Aliança", "Centro"]
+    },
+    "são josé dos campos": {
+        "cidade": "São José dos Campos", "estado": "SP", "ddd": "12",
+        "cep_prefix": "122", "bairros": ["Jardim Aquarius", "Vila Ema", "Jardim Esplanada", "Urbanova", "Centro"]
+    },
+    "sorocaba": {
+        "cidade": "Sorocaba", "estado": "SP", "ddd": "15",
+        "cep_prefix": "180", "bairros": ["Campolim", "Além Ponte", "Jardim dos Estados", "Santa Rosália", "Centro"]
+    },
+    "são bernardo do campo": {
+        "cidade": "São Bernardo do Campo", "estado": "SP", "ddd": "11",
+        "cep_prefix": "097", "bairros": ["Rudge Ramos", "Jardim do Mar", "Assunção", "Baeta Neves", "Nova Petrópolis"]
+    },
+    "santo andré": {
+        "cidade": "Santo André", "estado": "SP", "ddd": "11",
+        "cep_prefix": "090", "bairros": ["Bairro Jardim", "Campestre", "Vila Assunção", "Vila Bastos", "Centro"]
+    },
+    "osasco": {
+        "cidade": "Osasco", "estado": "SP", "ddd": "11",
+        "cep_prefix": "060", "bairros": ["Bela Vista", "Vila Yara", "Campesina", "Centro", "City Bussocaba"]
+    },
+    "guarulhos": {
+        "cidade": "Guarulhos", "estado": "SP", "ddd": "11",
+        "cep_prefix": "070", "bairros": ["Maia", "Bosque Maia", "Vila Augusta", "Macedo", "Centro"]
+    },
+    "rio de janeiro": {
+        "cidade": "Rio de Janeiro", "estado": "RJ", "ddd": "21",
+        "cep_prefix": "220", "bairros": ["Copacabana", "Ipanema", "Leblon", "Barra da Tijuca", "Botafogo", "Flamengo", "Tijuca", "Laranjeiras", "Centro"]
+    },
+    "niterói": {
+        "cidade": "Niterói", "estado": "RJ", "ddd": "21",
+        "cep_prefix": "242", "bairros": ["Icaraí", "Ingá", "Santa Rosa", "São Francisco", "Charitas", "Centro"]
+    },
+    "são gonçalo": {
+        "cidade": "São Gonçalo", "estado": "RJ", "ddd": "21",
+        "cep_prefix": "244", "bairros": ["Zé Garoto", "Alcântara", "Neves", "Mutondo", "Centro"]
+    },
+    "belo horizonte": {
+        "cidade": "Belo Horizonte", "estado": "MG", "ddd": "31",
+        "cep_prefix": "301", "bairros": ["Savassi", "Lourdes", "Funcionários", "Buritis", "Belvedere", "Anchieta", "Sion", "Centro"]
+    },
+    "uberlândia": {
+        "cidade": "Uberlândia", "estado": "MG", "ddd": "34",
+        "cep_prefix": "384", "bairros": ["Santa Mônica", "Fundinho", "Martins", "Tibery", "Granja Marileusa", "Centro"]
+    },
+    "juiz de fora": {
+        "cidade": "Juiz de Fora", "estado": "MG", "ddd": "32",
+        "cep_prefix": "360", "bairros": ["Granbery", "São Mateus", "Cascatinha", "Bom Pastor", "Centro"]
+    },
+    "vitória": {
+        "cidade": "Vitória", "estado": "ES", "ddd": "27",
+        "cep_prefix": "290", "bairros": ["Praia do Canto", "Jardim da Penha", "Enseada do Suá", "Santa Lúcia", "Bento Ferreira", "Jardim Camburi"]
+    },
+    "vila velha": {
+        "cidade": "Vila Velha", "estado": "ES", "ddd": "27",
+        "cep_prefix": "291", "bairros": ["Praia da Costa", "Itapuã", "Praia de Itaparica", "Glória", "Centro"]
+    },
+    "serra": {
+        "cidade": "Serra", "estado": "ES", "ddd": "27",
+        "cep_prefix": "291", "bairros": ["Laranjeiras", "Jacaraípe", "Manguinhos", "Valparaíso", "Centro"]
+    },
+
+    # Sul
+    "curitiba": {
+        "cidade": "Curitiba", "estado": "PR", "ddd": "41",
+        "cep_prefix": "800", "bairros": ["Batel", "Bigorrilho", "Água Verde", "Centro Cívico", "Cabral", "Juvevê", "Mercês", "Centro"]
+    },
+    "londrina": {
+        "cidade": "Londrina", "estado": "PR", "ddd": "43",
+        "cep_prefix": "860", "bairros": ["Gleba Palhano", "Jardim Higienópolis", "Centro", "Vila Ipiranga", "Shangri-lá"]
+    },
+    "maringá": {
+        "cidade": "Maringá", "estado": "PR", "ddd": "44",
+        "cep_prefix": "870", "bairros": ["Zona 01", "Zona 03", "Zona 07", "Jardim Alvorada", "Novo Centro"]
+    },
     "florianópolis": {
         "cidade": "Florianópolis", "estado": "SC", "ddd": "48",
         "cep_prefix": "880", "bairros": ["Centro", "Agronômica", "Trindade", "Itacorubi", "Jurerê", "Lagoa da Conceição", "Campeche"]
     },
+    "joinville": {
+        "cidade": "Joinville", "estado": "SC", "ddd": "47",
+        "cep_prefix": "892", "bairros": ["América", "Atiradores", "Anita Garibaldi", "Glória", "Saguaçu", "Centro"]
+    },
+    "blumenau": {
+        "cidade": "Blumenau", "estado": "SC", "ddd": "47",
+        "cep_prefix": "890", "bairros": ["Victor Konder", "Vila Nova", "Garcia", "Velha", "Itoupava Seca", "Centro"]
+    },
+    "porto alegre": {
+        "cidade": "Porto Alegre", "estado": "RS", "ddd": "51",
+        "cep_prefix": "900", "bairros": ["Moinhos de Vento", "Bela Vista", "Petrópolis", "Menino Deus", "Bom Fim", "Centro Histórico"]
+    },
+    "caxias do sul": {
+        "cidade": "Caxias do Sul", "estado": "RS", "ddd": "54",
+        "cep_prefix": "950", "bairros": ["Panazzolo", "Exposição", "São Pelegrino", "Pio X", "Madureira", "Centro"]
+    },
+
+    # Centro-Oeste
+    "brasília": {
+        "cidade": "Brasília", "estado": "DF", "ddd": "61",
+        "cep_prefix": "700", "bairros": ["Asa Sul", "Asa Norte", "Sudoeste", "Noroeste", "Lago Sul", "Lago Norte", "Águas Claras"]
+    },
     "goiânia": {
         "cidade": "Goiânia", "estado": "GO", "ddd": "62",
         "cep_prefix": "740", "bairros": ["Setor Bueno", "Setor Marista", "Setor Oeste", "Jardim Goiás", "Setor Sul", "Centro"]
+    },
+    "anápolis": {
+        "cidade": "Anápolis", "estado": "GO", "ddd": "62",
+        "cep_prefix": "750", "bairros": ["Jundiaí", "Cidade Jardim", "Maracanã", "Santa Maria", "Centro"]
+    },
+    "cuiabá": {
+        "cidade": "Cuiabá", "estado": "MT", "ddd": "65",
+        "cep_prefix": "780", "bairros": ["Bosque da Saúde", "Goiabeiras", "Santa Rosa", "Jardim das Américas", "Quilombo", "Centro"]
+    },
+    "campo grande": {
+        "cidade": "Campo Grande", "estado": "MS", "ddd": "67",
+        "cep_prefix": "790", "bairros": ["Chácara Cachoeira", "Santa Fé", "Jardim dos Estados", "Tiradentes", "Centro"]
+    },
+
+    # Nordeste
+    "salvador": {
+        "cidade": "Salvador", "estado": "BA", "ddd": "71",
+        "cep_prefix": "400", "bairros": ["Pituba", "Barra", "Rio Vermelho", "Ondina", "Graça", "Caminho das Árvores", "Itaigara"]
+    },
+    "feira de santana": {
+        "cidade": "Feira de Santana", "estado": "BA", "ddd": "75",
+        "cep_prefix": "440", "bairros": ["Santa Mônica", "Kalilândia", "Capuchinhos", "Sim", "Centro"]
     },
     "fortaleza": {
         "cidade": "Fortaleza", "estado": "CE", "ddd": "85",
@@ -68,7 +167,66 @@ CITY_METADATA: dict[str, dict[str, Any]] = {
         "cidade": "Recife", "estado": "PE", "ddd": "81",
         "cep_prefix": "500", "bairros": ["Boa Viagem", "Graças", "Espinheiro", "Casa Forte", "Madalena", "Pina"]
     },
+    "natal": {
+        "cidade": "Natal", "estado": "RN", "ddd": "84",
+        "cep_prefix": "590", "bairros": ["Ponta Negra", "Tirol", "Petrópolis", "Candelária", "Capim Macio", "Centro"]
+    },
+    "joão pessoa": {
+        "cidade": "João Pessoa", "estado": "PB", "ddd": "83",
+        "cep_prefix": "580", "bairros": ["Manaíra", "Tambaú", "Cabo Branco", "Bessa", "Altiplano", "Centro"]
+    },
+    "maceió": {
+        "cidade": "Maceió", "estado": "AL", "ddd": "82",
+        "cep_prefix": "570", "bairros": ["Ponta Verde", "Pajuçara", "Jatiúca", "Mangabeiras", "Farol", "Centro"]
+    },
+    "teresina": {
+        "cidade": "Teresina", "estado": "PI", "ddd": "86",
+        "cep_prefix": "640", "bairros": ["Jóquei", "Fátima", "Ilhotas", "São Cristóvão", "Centro"]
+    },
+    "são luís": {
+        "cidade": "São Luís", "estado": "MA", "ddd": "98",
+        "cep_prefix": "650", "bairros": ["Renascença", "Ponta do Farol", "Calhau", "Ponta d'Areia", "Centro"]
+    },
+    "aracaju": {
+        "cidade": "Aracaju", "estado": "SE", "ddd": "79",
+        "cep_prefix": "490", "bairros": ["Jardins", "13 de Julho", "Atalaia", "Garcia", "Centro"]
+    },
+
+    # Norte
+    "belém": {
+        "cidade": "Belém", "estado": "PA", "ddd": "91",
+        "cep_prefix": "660", "bairros": ["Nazaré", "Umarizal", "Batista Campos", "Marco", "São Brás", "Centro"]
+    },
+    "manaus": {
+        "cidade": "Manaus", "estado": "AM", "ddd": "92",
+        "cep_prefix": "690", "bairros": ["Adrianópolis", "Ponta Negra", "Vieiralves", "Parque 10 de Novembro", "Centro"]
+    },
+    "porto velho": {
+        "cidade": "Porto Velho", "estado": "RO", "ddd": "69",
+        "cep_prefix": "768", "bairros": ["Olaria", "São Cristóvão", "Liberdade", "Embratel", "Centro"]
+    },
+    "palmas": {
+        "cidade": "Palmas", "estado": "TO", "ddd": "63",
+        "cep_prefix": "770", "bairros": ["Plano Diretor Sul", "Plano Diretor Norte", "Graciosa", "Centro"]
+    },
+    "macapá": {
+        "cidade": "Macapá", "estado": "AP", "ddd": "96",
+        "cep_prefix": "689", "bairros": ["Central", "Santa Rita", "Trem", "Beirol", "Centro"]
+    },
+    "boa vista": {
+        "cidade": "Boa Vista", "estado": "RR", "ddd": "95",
+        "cep_prefix": "693", "bairros": ["São Francisco", "Caçari", "Paraviana", "Aparecida", "Centro"]
+    },
+    "rio branco": {
+        "cidade": "Rio Branco", "estado": "AC", "ddd": "68",
+        "cep_prefix": "699", "bairros": ["Bosque", "Cerâmica", "Estação Experimental", "Centro"]
+    },
 }
+
+# Lista Oficial Formatada para Selectboxes em toda a Aplicação
+LISTA_CIDADES_BRASIL: list[str] = [
+    f"{meta['cidade']} - {meta['estado']}" for meta in CITY_METADATA.values()
+]
 
 CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
@@ -167,6 +325,68 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
         "descricao": "Hotéis, pousadas, flats e resorts em capitais e polo turístico",
         "nicho_busca": "Hotéis",
     },
+    {
+        "id": "educacao",
+        "nome": "Escolas & Cursos",
+        "icon": "",
+        "leads_aprox": "2.150+",
+        "descricao": "Colégios particulares, escolas de idiomas, pré-vestibulares e cursos",
+        "nicho_busca": "Escolas e Cursos",
+    },
+    {
+        "id": "energia",
+        "nome": "Energia Solar & Engenharia",
+        "icon": "",
+        "leads_aprox": "1.620+",
+        "descricao": "Instaladores solares, engenharia fotovoltaica e projetos elétricos",
+        "nicho_busca": "Energia Solar",
+    },
+    {
+        "id": "farmacia",
+        "nome": "Farmácias & Drogarias",
+        "icon": "",
+        "leads_aprox": "3.400+",
+        "descricao": "Farmácias de manipulação, redes de drogarias e produtos de saúde",
+        "nicho_busca": "Farmácias",
+    },
+    {
+        "id": "construcao",
+        "nome": "Construção Civil & Arquitetura",
+        "icon": "",
+        "leads_aprox": "2.800+",
+        "descricao": "Construtoras, reformas, escritórios de arquitetura e materiais",
+        "nicho_busca": "Construção Civil",
+    },
+    {
+        "id": "supermercados",
+        "nome": "Supermercados & Mercados",
+        "icon": "",
+        "leads_aprox": "3.100+",
+        "descricao": "Supermercados, hortifrutis, empórios e atacarejos",
+        "nicho_busca": "Supermercados",
+    },
+]
+
+# Lista Amigável de Categorias para Seleção Direta no Frontend
+LISTA_CATEGORIAS_NOMES: list[str] = [
+    "Restaurantes & Gastronomia",
+    "Clínicas Odontológicas",
+    "Academias & Fitness",
+    "Imobiliárias & Corretores",
+    "Estética & Salões de Beleza",
+    "Escritórios de Advocacia",
+    "Oficinas Mecânicas & Automotivo",
+    "Escritórios de Contabilidade",
+    "Clínicas Médicas & Consultórios",
+    "Pet Shops & Veterinárias",
+    "Lojas de Roupas & Moda",
+    "Hotéis, Pousadas & Hospedagem",
+    "Escolas & Cursos (Educação)",
+    "Energia Solar & Engenharia",
+    "Farmácias & Drogarias",
+    "Construção Civil & Arquitetura",
+    "Supermercados & Mercados",
+    "Outro nicho (digitar)",
 ]
 
 # Catálogo Verificado de Empresas Reais Brasileiras
@@ -285,7 +505,42 @@ REAL_COMPANIES_CATALOG: dict[str, list[dict[str, Any]]] = {
         {"nome": "Hotel Fasano São Paulo", "nota": 4.8, "reviews": 2400, "site": "https://fasano.com.br", "rua": "Rua Vittorio Fasano, 88", "bairro": "Cerqueira César"},
         {"nome": "Hotel Emiliano", "nota": 4.8, "reviews": 1900, "site": "https://emiliano.com.br", "rua": "Rua Oscar Freire, 384", "bairro": "Cerqueira César"},
         {"nome": "Ibis São Paulo Paulista", "nota": 4.4, "reviews": 12800, "site": "https://all.accor.com", "rua": "Av. Paulista, 2355", "bairro": "Bela Vista"},
-    ]
+    ],
+    "educacao": [
+        {"nome": "Maple Bear Canadian School", "nota": 4.8, "reviews": 420, "site": "https://maplebear.com.br", "rua": "Rua dos Pinheiros, 850", "bairro": "Pinheiros"},
+        {"nome": "Wizard by Pearson Idiomas", "nota": 4.7, "reviews": 980, "site": "https://wizard.com.br", "rua": "Av. Paulista, 1100", "bairro": "Bela Vista"},
+        {"nome": "CNA Idiomas e Cursos", "nota": 4.6, "reviews": 790, "site": "https://cna.com.br", "rua": "Rua Teodoro Sampaio, 1400", "bairro": "Pinheiros"},
+        {"nome": "Colégio Objetivo Integrado", "nota": 4.7, "reviews": 1850, "site": "https://objetivo.br", "rua": "Av. Paulista, 900", "bairro": "Bela Vista"},
+        {"nome": "Instituto Educacional Evolução & Carreira", "nota": 4.9, "reviews": 310, "site": "", "rua": "Rua Augusta, 1800", "bairro": "Consolação"},
+    ],
+    "energia": [
+        {"nome": "Solatio Energia Solar & Projetos", "nota": 4.8, "reviews": 560, "site": "https://solatio.com.br", "rua": "Av. Brigadeiro Faria Lima, 2600", "bairro": "Jardim Paulistano"},
+        {"nome": "Intelbras Solar Soluções Sustentáveis", "nota": 4.7, "reviews": 1350, "site": "https://intelbras.com", "rua": "Av. das Nações Unidas, 12901", "bairro": "Brooklin"},
+        {"nome": "EcoPower Eficiência Energética", "nota": 4.8, "reviews": 890, "site": "https://ecopower.net.br", "rua": "Av. Engenheiro Luís Carlos Berrini, 1500", "bairro": "Cidade Monções"},
+        {"nome": "Blue Sol Energia Solar", "nota": 4.6, "reviews": 720, "site": "https://bluesol.com.br", "rua": "Rua Vergueiro, 2800", "bairro": "Vila Mariana"},
+        {"nome": "Solaris Engenharia e Instalações Fotovoltaicas", "nota": 4.9, "reviews": 240, "site": "", "rua": "Rua Funchal, 500", "bairro": "Vila Olímpia"},
+    ],
+    "farmacia": [
+        {"nome": "Droga Raia - Jardins", "nota": 4.6, "reviews": 2100, "site": "https://drogaraia.com.br", "rua": "Rua Oscar Freire, 1150", "bairro": "Cerqueira César"},
+        {"nome": "Drogasil Farmácias 24 Horas", "nota": 4.7, "reviews": 2600, "site": "https://drogasil.com.br", "rua": "Av. Paulista, 1500", "bairro": "Bela Vista"},
+        {"nome": "Drogaria São Paulo", "nota": 4.5, "reviews": 3400, "site": "https://drogariasaopaulo.com.br", "rua": "Rua Teodoro Sampaio, 2200", "bairro": "Pinheiros"},
+        {"nome": "Farmácia de Manipulação Fórmula & Saúde", "nota": 4.9, "reviews": 480, "site": "", "rua": "Alameda Santos, 1200", "bairro": "Cerqueira César"},
+        {"nome": "Pague Menos Medicamentos & Dermocosméticos", "nota": 4.5, "reviews": 1850, "site": "https://paguemenos.com.br", "rua": "Rua da Consolação, 2400", "bairro": "Consolação"},
+    ],
+    "construcao": [
+        {"nome": "Cyrela Empreendimentos Imobiliários", "nota": 4.7, "reviews": 2500, "site": "https://cyrela.com.br", "rua": "Rua do Rocio, 109", "bairro": "Vila Olímpia"},
+        {"nome": "Gafisa Construtora e Incorporadora", "nota": 4.5, "reviews": 1900, "site": "https://gafisa.com.br", "rua": "Av. das Nações Unidas, 8501", "bairro": "Pinheiros"},
+        {"nome": "Even Construtora e Engenharia", "nota": 4.6, "reviews": 1400, "site": "https://even.com.br", "rua": "Rua Hungria, 1400", "bairro": "Jardim Europa"},
+        {"nome": "Studio Arquitetura & Engenharia Contemporânea", "nota": 4.9, "reviews": 280, "site": "", "rua": "Rua Bela Cintra, 1900", "bairro": "Consolação"},
+        {"nome": "Construtora Tenda Soluções Habitacionais", "nota": 4.4, "reviews": 3100, "site": "https://tenda.com", "rua": "Rua Vergueiro, 3000", "bairro": "Vila Mariana"},
+    ],
+    "supermercados": [
+        {"nome": "Pão de Açúcar - Jardins", "nota": 4.6, "reviews": 7200, "site": "https://paodeacucar.com", "rua": "Av. Brigadeiro Luís Antônio, 3126", "bairro": "Jardim Paulista"},
+        {"nome": "Supermercado St. Marche - Itaim", "nota": 4.7, "reviews": 3800, "site": "https://marche.com.br", "rua": "Rua Jerônimo da Veiga, 150", "bairro": "Itaim Bibi"},
+        {"nome": "Sam's Club Atacado e Varejo", "nota": 4.6, "reviews": 8400, "site": "https://samsclub.com.br", "rua": "Av. Roque Petroni Júnior, 1100", "bairro": "Brooklin"},
+        {"nome": "Supermercados Mambo Gourmet", "nota": 4.6, "reviews": 3100, "site": "https://mambo.com.br", "rua": "Rua Deputado João Sussumu Hirata, 600", "bairro": "Panamby"},
+        {"nome": "Empório Santa Maria Especialidades", "nota": 4.8, "reviews": 4600, "site": "https://emporiosantamaria.com.br", "rua": "Av. Cidade Jardim, 790", "bairro": "Jardim Paulistano"},
+    ],
 }
 
 
@@ -350,6 +605,16 @@ def find_category_key(nicho_input: str) -> str:
         return "varejo"
     if any(k in q for k in ["hotel", "hosped", "pousada"]):
         return "hoteis"
+    if any(k in q for k in ["escola", "curso", "educa", "idioma", "colégio", "colegio", "faculdade"]):
+        return "educacao"
+    if any(k in q for k in ["energia", "solar", "fotovolt", "placa"]):
+        return "energia"
+    if any(k in q for k in ["farmác", "farmac", "droga", "remédio", "manipula"]):
+        return "farmacia"
+    if any(k in q for k in ["constru", "reforma", "arquit", "engenhar", "obra"]):
+        return "construcao"
+    if any(k in q for k in ["mercado", "supermercado", "hortifruti", "empório", "emporio", "atacarejo"]):
+        return "supermercados"
     return "restaurantes"
 
 

@@ -344,3 +344,40 @@ def test_export_protection_and_plan_limits() -> None:
     assert pro_limits["allow_export"] is True
 
 
+def test_expanded_cities_and_categories() -> None:
+    from src.real_leads_db import (
+        CITY_METADATA,
+        CATEGORIAS_MENU,
+        LISTA_CIDADES_BRASIL,
+        LISTA_CATEGORIAS_NOMES,
+        get_real_leads,
+    )
+
+    # Verifica se há ampla cobertura nacional (mais de 40 cidades mapeadas)
+    assert len(CITY_METADATA) >= 40
+    assert len(LISTA_CIDADES_BRASIL) >= 40
+
+    # Verifica presença de capitais e grandes polos
+    assert any("Campinas - SP" in c for c in LISTA_CIDADES_BRASIL)
+    assert any("Santos - SP" in c for c in LISTA_CIDADES_BRASIL)
+    assert any("Manaus - AM" in c for c in LISTA_CIDADES_BRASIL)
+    assert any("Belém - PA" in c for c in LISTA_CIDADES_BRASIL)
+    assert any("Goiânia - GO" in c for c in LISTA_CIDADES_BRASIL)
+    assert any("Uberlândia - MG" in c for c in LISTA_CIDADES_BRASIL)
+
+    # Verifica categorias expandidas
+    assert len(CATEGORIAS_MENU) >= 16
+    assert len(LISTA_CATEGORIAS_NOMES) >= 16
+    assert any("Restaurantes" in cat for cat in LISTA_CATEGORIAS_NOMES)
+    assert any("Odontológicas" in cat for cat in LISTA_CATEGORIAS_NOMES)
+    assert any("Energia Solar" in cat for cat in LISTA_CATEGORIAS_NOMES)
+    assert any("Educação" in cat or "Escolas" in cat for cat in LISTA_CATEGORIAS_NOMES)
+
+    # Testa busca de categoria nova (Energia Solar) em cidade polo (Campinas)
+    df_solar = get_real_leads("Energia Solar", "Campinas - SP", max_results=10)
+    assert len(df_solar) == 10
+    assert all("(19)" in tel for tel in df_solar["Telefone"])
+    assert all("Campinas - SP" in addr for addr in df_solar["Endereço"])
+
+
+

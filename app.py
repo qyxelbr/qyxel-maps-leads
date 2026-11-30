@@ -56,6 +56,8 @@ from src.mailer import send_activation_confirmation_email, send_pix_order_receip
 from src.real_leads_db import (
     CATEGORIAS_MENU,
     CITY_METADATA,
+    LISTA_CIDADES_BRASIL,
+    LISTA_CATEGORIAS_NOMES,
     get_real_leads,
     resolve_city_metadata,
 )
@@ -911,11 +913,28 @@ def screen_home_hero() -> None:
             st.markdown("<div style='font-size:0.85rem; font-weight:700; color:#5849E8; margin-bottom:8px;'>Teste Demonstrativo Imediato (Sem Cadastro):</div>", unsafe_allow_html=True)
             c_h_nicho, c_h_cid = st.columns([1.2, 1.2])
             with c_h_nicho:
-                hero_nicho = st.text_input("Segmento", value="Restaurantes", label_visibility="collapsed", key="hero_input_nicho", placeholder="Ex: Restaurantes, Odonto...")
+                hero_cat_sel = st.selectbox(
+                    "Segmento",
+                    LISTA_CATEGORIAS_NOMES,
+                    index=0,
+                    label_visibility="collapsed",
+                    key="hero_select_categoria",
+                )
+                if hero_cat_sel == "Outro nicho (digitar)":
+                    hero_nicho = st.text_input(
+                        "Digite o segmento",
+                        value="Restaurantes",
+                        label_visibility="collapsed",
+                        placeholder="Ex: Marcenaria, Coworking...",
+                        key="hero_input_nicho_custom",
+                    )
+                else:
+                    hero_nicho = hero_cat_sel
+
             with c_h_cid:
                 hero_cidade = st.selectbox(
                     "Cidade",
-                    ["São Paulo - SP", "Rio de Janeiro - RJ", "Belo Horizonte - MG", "Curitiba - PR", "Vitória - ES", "Porto Alegre - RS", "Brasília - DF", "Salvador - BA", "Campinas - SP", "Goiânia - GO"],
+                    LISTA_CIDADES_BRASIL,
                     index=0,
                     label_visibility="collapsed",
                     key="hero_select_cidade",
@@ -990,6 +1009,62 @@ def screen_home_hero() -> None:
             </div>
             """
         )
+
+    # ==============================================================================
+    # SEÇÃO NA PÁGINA PRINCIPAL: CATÁLOGO DE SEGMENTOS E COBERTURA NACIONAL
+    # ==============================================================================
+    st.markdown("<div style='margin-top: 48px; border-top: 1px solid #EAECF0; padding-top: 36px;'></div>", unsafe_allow_html=True)
+
+    render_html(
+        """
+        <div style="text-align: center; margin-bottom: 28px;">
+            <span style="background: #EEECFD; color: #5849E8; font-weight: 700; font-size: 0.8rem; padding: 4px 12px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em;">
+                Cobertura Nacional de Prospecção B2B
+            </span>
+            <h2 style="font-size: 1.85rem; font-weight: 800; color: #101828; margin: 12px 0 6px 0;">
+                Segmentos em Destaque para Prospecção
+            </h2>
+            <p style="color: #667085; font-size: 0.95rem; max-width: 650px; margin: 0 auto;">
+                Selecione qualquer categoria abaixo para carregar empresas qualificadas com telefones validados, WhatsApp direto, decisores e CNPJ em mais de 50 cidades do Brasil.
+            </p>
+        </div>
+        """
+    )
+
+    # Grade de categorias comerciais interativas em 4 colunas
+    cat_items = CATEGORIAS_MENU
+    for row_idx in range(0, len(cat_items), 4):
+        row_slice = cat_items[row_idx : row_idx + 4]
+        cols = st.columns(len(row_slice), gap="small")
+        for col_idx, item in enumerate(row_slice):
+            with cols[col_idx]:
+                with st.container(border=True):
+                    render_html(
+                        f"""
+                        <div style="min-height: 85px;">
+                            <div style="font-weight: 700; font-size: 0.92rem; color: #101828; margin-bottom: 4px;">
+                                {item['nome']}
+                            </div>
+                            <div style="font-size: 0.78rem; color: #667085; line-height: 1.35; margin-bottom: 8px;">
+                                {item['descricao']}
+                            </div>
+                            <span style="background: #F4F3FF; color: #5849E8; font-weight: 700; font-size: 0.75rem; padding: 2px 8px; border-radius: 6px;">
+                                {item['leads_aprox']} leads
+                            </span>
+                        </div>
+                        """
+                    )
+                    if st.button(f"Prospectar {item['nicho_busca']}", key=f"btn_home_cat_{item['id']}", use_container_width=True):
+                        cidade_sel = st.session_state.get("hero_select_cidade", "São Paulo - SP")
+                        cid_c = cidade_sel.split(" - ")[0]
+                        est_c = cidade_sel.split(" - ")[1] if " - " in cidade_sel else "SP"
+                        df_res = get_real_leads(item["nicho_busca"], cidade_sel, est_c, max_results=30)
+                        st.session_state["search_segmento"] = item["nicho_busca"]
+                        st.session_state["search_cidade"] = cid_c
+                        st.session_state["search_estado"] = est_c
+                        st.session_state["leads_df"] = df_res
+                        st.session_state["nav_view"] = "leads"
+                        st.rerun()
 
 
 # ==============================================================================
@@ -1667,8 +1742,16 @@ def screen_nova_busca() -> None:
             ("Advocacia", "Advocacia"),
             ("Oficinas Mecânicas", "Oficinas Mecânicas"),
             ("Contabilidade", "Contabilidade"),
+            ("Clínicas Médicas", "Clínicas Médicas"),
+            ("Pet Shops", "Pet Shops"),
+            ("Lojas de Roupas", "Lojas de Roupas"),
+            ("Hotéis & Pousadas", "Hotéis"),
+            ("Escolas & Cursos", "Escolas e Cursos"),
+            ("Energia Solar", "Energia Solar"),
+            ("Farmácias", "Farmácias"),
+            ("Construção Civil", "Construção Civil"),
         ]
-        # Renderiza em 2 linhas de 4 colunas para manter legibilidade e fluidez no mobile
+        # Renderiza em 4 linhas de 4 colunas para manter legibilidade e fluidez no mobile
         for row_start in range(0, len(quick_niches), 4):
             chunk = quick_niches[row_start : row_start + 4]
             q_cols = st.columns(len(chunk))
@@ -1682,29 +1765,48 @@ def screen_nova_busca() -> None:
 
         c1, c2, c3, c4 = st.columns([2.6, 2.4, 1.2, 1.3])
         with c1:
-            segmento = st.text_input(
-                "Segmento / Nicho",
-                value=st.session_state.get("search_segmento", "Restaurantes"),
-                placeholder="Ex: Clínicas Odontológicas, Restaurantes...",
-                key="input_segmento",
+            curr_seg = st.session_state.get("search_segmento", "Restaurantes")
+            seg_match = [c for c in LISTA_CATEGORIAS_NOMES if curr_seg.lower() in c.lower() or c.lower() in curr_seg.lower()]
+            default_seg_idx = LISTA_CATEGORIAS_NOMES.index(seg_match[0]) if seg_match else 0
+            sel_segmento = st.selectbox(
+                "Segmento / Categoria",
+                options=LISTA_CATEGORIAS_NOMES,
+                index=default_seg_idx,
+                key="select_segmento_busca",
             )
-        with c2:
-            cidade = st.text_input(
-                "Cidade",
-                value=st.session_state.get("search_cidade", "São Paulo"),
-                placeholder="Ex: São Paulo, Curitiba, Vitória...",
-                key="input_cidade",
-            )
-        with c3:
-            # Auto sincroniza estado se a cidade for conhecida para evitar discrepâncias (ex: São Paulo - ES)
-            cid_clean = cidade.strip().lower()
-            meta_auto = resolve_city_metadata(cid_clean)
-            if meta_auto["cidade"].lower() in cid_clean:
-                st_idx = BRAZIL_STATES.index(meta_auto["estado"]) if meta_auto["estado"] in BRAZIL_STATES else 0
+            if sel_segmento == "Outro nicho (digitar)":
+                segmento = st.text_input("Digite o segmento", value=curr_seg, key="input_segmento_custom")
             else:
-                estado_default = st.session_state.get("search_estado", "SP")
-                st_idx = BRAZIL_STATES.index(estado_default) if estado_default in BRAZIL_STATES else 0
-            estado = st.selectbox("Estado", options=BRAZIL_STATES, index=st_idx, key="select_estado")
+                segmento = sel_segmento
+
+        with c2:
+            curr_cid = st.session_state.get("search_cidade", "São Paulo")
+            cid_match = [c for c in LISTA_CIDADES_BRASIL if curr_cid.lower() in c.lower()]
+            default_cid_idx = LISTA_CIDADES_BRASIL.index(cid_match[0]) if cid_match else 0
+            sel_cidade = st.selectbox(
+                "Cidade & Estado",
+                options=LISTA_CIDADES_BRASIL + ["Outra cidade (digitar)"],
+                index=default_cid_idx,
+                key="select_cidade_busca",
+            )
+            if sel_cidade == "Outra cidade (digitar)":
+                cidade = st.text_input("Digite a cidade", value=curr_cid, key="input_cidade_custom")
+            else:
+                cidade = sel_cidade.split(" - ")[0]
+
+        with c3:
+            if sel_cidade != "Outra cidade (digitar)" and " - " in sel_cidade:
+                estado = sel_cidade.split(" - ")[1]
+                st.text_input("Estado", value=estado, disabled=True, key="estado_auto_display")
+            else:
+                cid_clean = cidade.strip().lower()
+                meta_auto = resolve_city_metadata(cid_clean)
+                if meta_auto["cidade"].lower() in cid_clean:
+                    st_idx = BRAZIL_STATES.index(meta_auto["estado"]) if meta_auto["estado"] in BRAZIL_STATES else 0
+                else:
+                    estado_default = st.session_state.get("search_estado", "SP")
+                    st_idx = BRAZIL_STATES.index(estado_default) if estado_default in BRAZIL_STATES else 0
+                estado = st.selectbox("Estado", options=BRAZIL_STATES, index=st_idx, key="select_estado")
         with c4:
             max_allowed = plan_limits["max_leads"]
             limite = st.number_input(
