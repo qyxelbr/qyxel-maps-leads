@@ -64,8 +64,6 @@ from src.real_leads_db import (
 from src.scraper import generate_fallback_leads, run_scrape_threaded
 from src.utils import generate_pitch_message
 from src.cnpj_service import get_corporate_intelligence, enrich_df_with_corporate_intelligence
-from src.audit_service import generate_audit_html, get_audit_data_uri, generate_audit_pdf_bytes
-import streamlit.components.v1 as components
 
 FAVICON_PATH = os.path.join(os.path.dirname(__file__), "assets", "favicon.png")
 
@@ -803,45 +801,6 @@ def render_roi_calculator(total_leads: int = 50, plan_price: float = 37.0) -> No
         </div>
         """
     )
-
-
-if hasattr(st, "dialog"):
-    @st.dialog("Dossiê Comercial & Diagnóstico Digital", width="large")
-    def show_dossie_dialog(row_data: Any) -> None:
-        """Exibe o Dossiê Comercial completo em modal com download real do PDF e visualização formatada."""
-        row_dict = row_data.to_dict() if hasattr(row_data, "to_dict") else dict(row_data)
-        nome = str(row_dict.get("Nome", "Empresa")).strip()
-        slug = _slugify(nome)
-        pdf_bytes = generate_audit_pdf_bytes(row_dict)
-        html_content = generate_audit_html(row_dict)
-
-        col_d1, col_d2 = st.columns([1.6, 1])
-        with col_d1:
-            st.download_button(
-                label="Baixar Arquivo PDF (.pdf)",
-                data=pdf_bytes,
-                file_name=f"dossie_{slug}.pdf",
-                mime="application/pdf",
-                type="primary",
-                use_container_width=True,
-                key=f"dl_pdf_modal_{slug}",
-            )
-        with col_d2:
-            st.download_button(
-                label="Baixar Relatório HTML (.html)",
-                data=html_content.encode("utf-8"),
-                file_name=f"dossie_{slug}.html",
-                mime="text/html",
-                use_container_width=True,
-                key=f"dl_html_modal_{slug}",
-            )
-
-        st.markdown("<div style='margin-top:10px;'></div>", unsafe_allow_html=True)
-        components.html(html_content, height=540, scrolling=True)
-else:
-    def show_dossie_dialog(row_data: Any) -> None:
-        st.session_state["modal_dossie_row"] = row_data.to_dict() if hasattr(row_data, "to_dict") else dict(row_data)
-        st.rerun()
 
 
 def render_logo_svg(color: str = "#5849E8", size: int = 32) -> str:
@@ -1663,10 +1622,6 @@ def screen_detalhes_empresa() -> None:
                     """
                 )
 
-            # Botão de Dossiê Executivo do Cliente
-            if st.button("Dossiê de Auditoria (PDF)", key="btn_det_dossie", use_container_width=True):
-                show_dossie_dialog(lead)
-
             if st.button("Salvar nos favoritos", key="btn_det_save_lead", type="secondary", use_container_width=True):
                 save_lead(
                     user_email=user_email,
@@ -1679,18 +1634,8 @@ def screen_detalhes_empresa() -> None:
                 st.success("Lead salvo com sucesso!")
 
             maps_url = lead.get("Google Maps", "")
-            if maps_url:
-                render_html(
-                    f"""
-                    <a href='{maps_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #D0D5DD; border-radius:8px; padding:8px 18px; text-decoration:none; font-weight:600; color:#344054; margin-top:8px;'>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5849E8" stroke-width="2">
-                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
-                            <circle cx="12" cy="9" r="2.5"/>
-                        </svg>
-                        Ver no Google Maps
-                    </a>
-                    """
-                )
+            if maps_url and maps_url.startswith("http"):
+                st.link_button("Ver perfil no Google Maps", url=maps_url, use_container_width=True)
 
 
 # ==============================================================================
@@ -2152,9 +2097,6 @@ def render_esteira_prospeccao(
                 st.warning("Esta empresa não possui WhatsApp direto cadastrado.")
 
         with act_c2:
-            row_dict = row.to_dict() if hasattr(row, "to_dict") else dict(row)
-            if st.button("Dossiê PDF", key=f"btn_dossie_est_{cur_idx}", use_container_width=True):
-                show_dossie_dialog(row_dict)
             if st.button("Salvar nos Favoritos", key=f"btn_fav_est_{cur_idx}", use_container_width=True):
                 save_lead(
                     user_email=user_email,
@@ -2165,6 +2107,9 @@ def render_esteira_prospeccao(
                     whatsapp_url=str(row.get("WhatsApp", "")),
                 )
                 st.success("Lead salvo com sucesso!")
+            maps_url = str(row.get("Google Maps", "")).strip()
+            if maps_url and maps_url.startswith("http"):
+                st.link_button("Ver Perfil no Google Maps", url=maps_url, use_container_width=True)
 
         # Navegação da Esteira
         st.markdown("<hr style='margin:16px 0; border:none; border-top:1px solid #E2E8F0;'>", unsafe_allow_html=True)
@@ -2412,7 +2357,7 @@ def screen_resultados() -> None:
             <div style="background:#EEECFD; border:1px solid #C7D2FE; border-radius:10px; padding:12px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                 <div>
                     <span style="font-weight:800; color:#4338CA; font-size:0.95rem;">Amostra Demonstrativa:</span>
-                    <span style="color:#3730A3; font-size:0.9rem; margin-left:6px;">Exibindo os primeiros 5 leads completos com WhatsApp, identificação de sócios e dossiê.</span>
+                    <span style="color:#3730A3; font-size:0.9rem; margin-left:6px;">Exibindo os primeiros 5 leads completos com WhatsApp direto, decisores e CNPJ.</span>
                 </div>
                 <span style="background:#4338CA; color:#FFFFFF; font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:12px;">
                     {total_count} leads encontrados
@@ -2449,7 +2394,7 @@ def screen_resultados() -> None:
             cargo_lead = row.get("Cargo Decisor", "Decisor")
             cnpj_lead = row.get("CNPJ", "")
 
-            rc1, rc2, rc3, rc4 = st.columns([3, 1.8, 1.8, 1.8])
+            rc1, rc2, rc3, rc4 = st.columns([3.2, 1.8, 1.6, 1.8])
 
             with rc1:
                 render_html(
@@ -2482,12 +2427,13 @@ def screen_resultados() -> None:
 
             with rc3:
                 row_dict = row.to_dict() if hasattr(row, "to_dict") else dict(row)
-                if st.button("Dossiê PDF", key=f"btn_dossie_{idx}", use_container_width=True):
-                    show_dossie_dialog(row_dict)
                 if st.button("Ver detalhes", key=f"btn_det_{idx}", use_container_width=True):
                     st.session_state["selected_lead"] = row_dict
                     st.session_state["nav_view"] = "details"
                     st.rerun()
+                maps_url = str(row.get("Google Maps", "")).strip()
+                if maps_url and maps_url.startswith("http"):
+                    st.link_button("Ver no Maps", url=maps_url, use_container_width=True)
 
             with rc4:
                 wa_base = str(row.get("WhatsApp", "")).strip()
