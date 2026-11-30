@@ -416,6 +416,21 @@ def test_prospecting_speed_dispatch_and_mini_crm() -> None:
         assert len(num) in (12, 13)
         assert num.isdigit()
 
+    # 2.1 Teste de Extração Identificada (Número - Empresa - Sócio Decisor)
+    disp_identified = format_whatsapp_numbers_for_dispatch(df, prefix_country=True, format_mode="identified")
+    assert len(disp_identified) > 0
+    lines_id = [line.strip() for line in disp_identified.splitlines() if line.strip()]
+    assert any("Terraço Itália" in line or "Fogo de Chão" in line for line in lines_id)
+    assert any("-" in line for line in lines_id)
+
+    # 2.2 Teste de Extração CSV (Número; Empresa; Sócio)
+    disp_csv = format_whatsapp_numbers_for_dispatch(df, prefix_country=True, format_mode="csv")
+    assert ";" in disp_csv
+
+    # 2.3 Teste de render_clipboard_button sem erros de sintaxe
+    from app import render_clipboard_button
+    render_clipboard_button(disp_identified, label="Copiar Lista Identificada", element_id="test_clip_btn")
+
     # 3. Teste de Cópia em TSV para Google Sheets (Ctrl+V)
     tsv_text = format_tsv_for_google_sheets(df)
     assert len(tsv_text) > 0

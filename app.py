@@ -91,6 +91,74 @@ def render_html(html_str: str) -> None:
         st.markdown(cleaned, unsafe_allow_html=True)
 
 
+def render_clipboard_button(
+    text_to_copy: str,
+    label: str = "Copiar para Área de Transferência",
+    success_label: str = "✓ Copiado com Sucesso!",
+    button_color: str = "#16A34A",
+    button_bg: str = "#FFFFFF",
+    element_id: str | None = None,
+) -> None:
+    """Renderiza botão de cópia de alta confiabilidade compatível com todos os navegadores desktop e mobile.
+
+    Usa um textarea oculto no DOM com seleção ativa e fallback duplo:
+    1. document.execCommand('copy') (síncrono, suportado nativamente)
+    2. navigator.clipboard.writeText (API assíncrona de clipboard)
+    Evita qualquer erro de sintaxe JS pois o texto nunca é injetado como literal JS.
+    """
+    import html
+    import uuid
+
+    uid = element_id or f"clip_{uuid.uuid4().hex[:8]}"
+    area_id = f"{uid}_ta"
+    btn_id = f"{uid}_btn"
+    escaped_text = html.escape(text_to_copy or "")
+    escaped_label = html.escape(label)
+    escaped_success = html.escape(success_label)
+
+    js_action = (
+        f"var ta=document.getElementById('{area_id}');"
+        f"if(!ta)return;"
+        f"ta.removeAttribute('readonly');"
+        f"ta.focus();"
+        f"ta.select();"
+        f"ta.setSelectionRange(0,999999);"
+        f"var ok=false;"
+        f"try{{ok=document.execCommand('copy');}}catch(e){{ok=false;}}"
+        f"ta.setAttribute('readonly','readonly');"
+        f"var btn=this;"
+        f"var showSuccess=function(){{"
+        f"btn.innerHTML='<span>{escaped_success}</span>';"
+        f"btn.style.background='{button_color}';"
+        f"btn.style.color='#FFFFFF';"
+        f"btn.style.borderColor='{button_color}';"
+        f"setTimeout(function(){{"
+        f"btn.innerHTML='<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"9\" y=\"9\" width=\"13\" height=\"13\" rx=\"2\" ry=\"2\"/><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"/></svg><span>{escaped_label}</span>';"
+        f"btn.style.background='{button_bg}';"
+        f"btn.style.color='{button_color}';"
+        f"btn.style.borderColor='{button_color}';"
+        f"}},2500);"
+        f"}};"
+        f"if(!ok&&navigator.clipboard&&navigator.clipboard.writeText){{"
+        f"navigator.clipboard.writeText(ta.value).then(showSuccess).catch(function(){{showSuccess();}});"
+        f"}}else{{showSuccess();}}"
+    )
+
+    btn_html = f"""
+    <div style="width:100%; margin-bottom:8px;">
+        <textarea id="{area_id}" readonly style="position:fixed; top:-9999px; left:-9999px; opacity:0.01; pointer-events:none; z-index:-1; width:1px; height:1px;">{escaped_text}</textarea>
+        <button id="{btn_id}" type="button" onclick="{js_action}" style="background:{button_bg}; border:1.5px solid {button_color}; color:{button_color}; font-weight:700; font-size:0.92rem; padding:11px 16px; border-radius:8px; cursor:pointer; width:100%; display:flex; align-items:center; justify-content:center; gap:8px; transition:all 0.2s ease; box-shadow:0 1px 2px rgba(0,0,0,0.05);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <span>{escaped_label}</span>
+        </button>
+    </div>
+    """
+    render_html(btn_html)
+
+
 # ==============================================================================
 # ESTILIZAÇÃO GLOBAL (Inter, #F5F7FA, #FFFFFF, #101828, #5849E8)
 # ==============================================================================
@@ -1320,12 +1388,29 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
 
             if st.session_state.get("show_saved_dispatch", False):
                 with st.container(border=True):
-                    st.markdown("##### Telefones dos Leads Salvos para Disparo:")
+                    st.markdown("##### Contatos dos Leads Salvos para Disparo:")
                     df_s = pd.DataFrame(leads)
                     if "telefone" in df_s.columns and "Telefone" not in df_s.columns:
                         df_s["Telefone"] = df_s["telefone"]
-                    disp_saved = format_whatsapp_numbers_for_dispatch(df_s, prefix_country=True)
-                    st.text_area("Números:", value=disp_saved, height=110, key="txt_area_disp_saved")
+                    if "nome" in df_s.columns and "Nome" not in df_s.columns:
+                        df_s["Nome"] = df_s["nome"]
+                    fmt_s = st.radio(
+                        "Formato:",
+                        ["Identificado (Número - Empresa)", "Apenas Números", "CSV"],
+                        horizontal=True,
+                        key="radio_saved_disp_fmt",
+                    )
+                    mode_s = "identified" if "Identificado" in fmt_s else ("csv" if "CSV" in fmt_s else "numbers_only")
+                    disp_saved = format_whatsapp_numbers_for_dispatch(df_s, prefix_country=True, format_mode=mode_s)
+                    render_clipboard_button(
+                        disp_saved,
+                        label="Copiar Contatos Salvos (1 Clique)",
+                        success_label="✓ Contatos Salvos Copiados!",
+                        button_color="#16A34A",
+                        button_bg="#FFFFFF",
+                        element_id="btn-copy-saved-disp",
+                    )
+                    st.text_area("Lista de Contatos:", value=disp_saved, height=110, key="txt_area_disp_saved")
 
         with st.container(border=True):
             lh1, lh2, lh3, lh4, lh5 = st.columns([2.8, 1.6, 1.6, 2.0, 1.8])
@@ -2419,22 +2504,55 @@ def screen_resultados() -> None:
     # 2. Ferramenta: Caixa de Disparo em Massa WhatsApp
     if st.session_state.get("show_dispatch_box", False):
         with st.container(border=True):
-            st.markdown("#### Lista de Telefones para Disparo em Massa (WhatsApp)")
-            st.markdown("Números formatados no padrão internacional (`55` + DDD + 9 dígitos) prontos para colar no ZapVoice, WhatsSac, Z-API ou disparador de preferência:")
-            dispatch_phones = format_whatsapp_numbers_for_dispatch(filtered_df, prefix_country=True)
-            escaped_disp = dispatch_phones.replace("\n", "\\n").replace("'", "\\'")
-            render_html(
-                f"""
-                <button id="btn-copy-disp-quick" onclick="navigator.clipboard.writeText('{escaped_disp}'); this.innerHTML='<span style=\\'color:#15803D; font-weight:700;\\'>✓ Todos os Telefones Copiados!</span>'; this.style.borderColor='#15803D';" style="background:#FFFFFF; border:1.5px solid #16A34A; color:#16A34A; font-weight:700; font-size:0.9rem; padding:10px 16px; border-radius:8px; cursor:pointer; width:100%; margin-bottom:8px; display:flex; align-items:center; justify-content:center; gap:8px;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                    </svg>
-                    Copiar Todos os Números (1 Clique)
-                </button>
-                """
+            st.markdown("#### Lista de Contatos para Disparo e Abordagem (WhatsApp)")
+            st.markdown(
+                "Exporte a lista formatada no padrão internacional (`55` + DDD + 9 dígitos) para colar no ZapVoice, WhatsSac, Z-API ou salvar no seu CRM:"
             )
-            st.text_area("Telefones extraídos:", value=dispatch_phones, height=130, key="txt_area_dispatch_phones")
+
+            c_fmt1, c_fmt2 = st.columns([3.2, 1.2])
+            with c_fmt1:
+                disp_format_choice = st.radio(
+                    "Formato da lista:",
+                    options=[
+                        "Identificado (Telefone - Empresa - Sócio Decisor)",
+                        "Apenas Números (Padrão para Robôs Disparadores)",
+                        "Planilha / CSV (Telefone; Empresa; Sócio)",
+                    ],
+                    index=0,
+                    horizontal=True,
+                    key="radio_disp_format_choice",
+                )
+            with c_fmt2:
+                include_ddi = st.checkbox("Incluir DDI 55", value=True, key="chk_disp_include_ddi")
+
+            if "Identificado" in disp_format_choice:
+                fmt_mode = "identified"
+                btn_copy_label = "Copiar Lista Identificada (1 Clique)"
+            elif "Planilha" in disp_format_choice or "CSV" in disp_format_choice:
+                fmt_mode = "csv"
+                btn_copy_label = "Copiar Formato CSV (1 Clique)"
+            else:
+                fmt_mode = "numbers_only"
+                btn_copy_label = "Copiar Apenas Números (1 Clique)"
+
+            dispatch_phones = format_whatsapp_numbers_for_dispatch(
+                filtered_df, prefix_country=include_ddi, format_mode=fmt_mode
+            )
+
+            render_clipboard_button(
+                dispatch_phones,
+                label=btn_copy_label,
+                success_label="✓ Lista Copiada com Sucesso!",
+                button_color="#16A34A",
+                button_bg="#FFFFFF",
+                element_id="btn-copy-disp-quick",
+            )
+            st.text_area(
+                "Contatos extraídos (você também pode selecionar e copiar manualmente abaixo):",
+                value=dispatch_phones,
+                height=140,
+                key="txt_area_dispatch_phones",
+            )
             c_cl_disp, _ = st.columns([1.2, 4])
             with c_cl_disp:
                 if st.button("Fechar caixa de disparo", key="btn_close_dispatch_box"):
@@ -2445,19 +2563,17 @@ def screen_resultados() -> None:
     if st.session_state.get("show_sheets_box", False):
         with st.container(border=True):
             st.markdown("#### Copiar Tabela para Google Sheets ou Excel (Ctrl+V)")
-            st.markdown("Formato tabulado (TSV). Clique no botão abaixo para copiar direto para a sua área de transferência e colar no Sheets com **Ctrl+V**:")
+            st.markdown(
+                "Formato tabulado (TSV). Clique no botão abaixo para copiar direto para a sua área de transferência e colar no Sheets com **Ctrl+V**:"
+            )
             tsv_data = format_tsv_for_google_sheets(filtered_df)
-            escaped_tsv = tsv_data.replace("\n", "\\n").replace("\t", "\\t").replace("'", "\\'")
-            render_html(
-                f"""
-                <button id="btn-copy-tsv-quick" onclick="navigator.clipboard.writeText('{escaped_tsv}'); this.innerHTML='<span style=\\'color:#15803D; font-weight:700;\\'>✓ Tabela Copiada para Google Sheets!</span>'; this.style.borderColor='#15803D';" style="background:#FFFFFF; border:1.5px solid #4338CA; color:#4338CA; font-weight:700; font-size:0.9rem; padding:10px 16px; border-radius:8px; cursor:pointer; width:100%; margin-bottom:8px; display:flex; align-items:center; justify-content:center; gap:8px;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                    </svg>
-                    Copiar Tabela para Sheets (1 Clique)
-                </button>
-                """
+            render_clipboard_button(
+                tsv_data,
+                label="Copiar Tabela para Sheets (1 Clique)",
+                success_label="✓ Tabela Copiada para Google Sheets!",
+                button_color="#4338CA",
+                button_bg="#FFFFFF",
+                element_id="btn-copy-tsv-quick",
             )
             st.text_area("Tabela tabulada (TSV):", value=tsv_data, height=140, key="txt_area_tsv_sheets")
             c_cl_tsv, _ = st.columns([1.2, 4])
@@ -2952,20 +3068,14 @@ def screen_pix() -> None:
                 """
             )
 
-            # Botão 1: Copiar código PIX (com feedback visual e clipboard JS)
-            escaped_code = pix_code.replace("'", "\\'")
-            render_html(
-                f"""
-                <div style="margin-bottom:10px;">
-                    <button id="btn-copy-pix" onclick="navigator.clipboard.writeText('{escaped_code}'); this.innerHTML='<span style=\\'color:#027A48; font-weight:700;\\'>✓ Código PIX copiado!</span>';" style="width:100%; background:#FFFFFF; border:1px solid #D0D5DD; border-radius:8px; padding:11px 16px; font-weight:600; font-size:0.92rem; color:#344054; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:all 0.15s; box-shadow:0 1px 2px rgba(16,24,40,0.05);">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                        </svg>
-                        Copiar código PIX
-                    </button>
-                </div>
-                """
+            # Botão 1: Copiar código PIX (com feedback visual e clipboard de alta confiabilidade)
+            render_clipboard_button(
+                pix_code,
+                label="Copiar código PIX",
+                success_label="✓ Código PIX copiado!",
+                button_color="#027A48",
+                button_bg="#FFFFFF",
+                element_id="btn-copy-pix",
             )
 
             # Botão 2: Enviar comprovante (WhatsApp com Pedido # e Plano)

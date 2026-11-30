@@ -364,14 +364,18 @@ def calculate_search_metrics(df: "pd.DataFrame") -> dict[str, Any]:
     }
 
 
-def format_whatsapp_numbers_for_dispatch(df: "pd.DataFrame", prefix_country: bool = True) -> str:
-    """Extrai todos os números válidos de celular/WhatsApp prontos para colar em disparadores."""
+def format_whatsapp_numbers_for_dispatch(
+    df: "pd.DataFrame",
+    prefix_country: bool = True,
+    format_mode: str = "numbers_only",
+) -> str:
+    """Extrai números de WhatsApp formatados, com suporte a identificação de empresa e sócio decisor."""
     import re
 
     if df is None or df.empty or "Telefone" not in df.columns:
         return ""
 
-    numbers: list[str] = []
+    lines: list[str] = []
     seen = set()
 
     for _, row in df.iterrows():
@@ -381,14 +385,41 @@ def format_whatsapp_numbers_for_dispatch(df: "pd.DataFrame", prefix_country: boo
             if len(digits) == 10 and digits[2] in "789":
                 digits = digits[:2] + "9" + digits[2:]
             if prefix_country and not digits.startswith("55"):
-                formatted = f"55{digits}"
+                phone_num = f"55{digits}"
             else:
-                formatted = digits
-            if formatted not in seen:
-                seen.add(formatted)
-                numbers.append(formatted)
+                phone_num = digits
 
-    return "\n".join(numbers)
+            if phone_num in seen:
+                continue
+            seen.add(phone_num)
+
+            nome = str(row.get("Nome", "")).strip()
+            if nome.lower() in ("nan", "none", "null"):
+                nome = ""
+
+            socio = str(
+                row.get("Sócio Principal")
+                or row.get("Socio Principal")
+                or row.get("Sócio")
+                or ""
+            ).strip()
+            if socio.lower() in ("nan", "none", "null", "responsável", "responsavel"):
+                socio = ""
+
+            if format_mode == "numbers_only":
+                lines.append(phone_num)
+            elif format_mode == "csv":
+                lines.append(f"{phone_num};{nome};{socio}")
+            else:
+                # Padrão identificado: Número - Empresa (Sócio)
+                if socio:
+                    lines.append(f"{phone_num} - {nome} ({socio})" if nome else f"{phone_num} ({socio})")
+                elif nome:
+                    lines.append(f"{phone_num} - {nome}")
+                else:
+                    lines.append(phone_num)
+
+    return "\n".join(lines)
 
 
 def format_tsv_for_google_sheets(df: "pd.DataFrame") -> str:
