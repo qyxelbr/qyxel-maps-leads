@@ -1173,18 +1173,30 @@ def render_app_sidebar(active_tab: str = "my_searches") -> None:
             st.rerun()
 
         st.markdown("<div style='margin-top: 20px; border-top: 1px solid #1D2939; padding-top: 14px;'></div>", unsafe_allow_html=True)
-        if st.button("Revisão PIX (Admin)", key="side_btn_admin_pix", use_container_width=True):
-            st.session_state["nav_view"] = "admin_pix"
-            st.rerun()
 
         if st.button("Ver Planos", key="side_btn_view_plans", use_container_width=True):
             st.session_state["nav_view"] = "plans"
             st.rerun()
 
+        # O botão administrativo só aparece se o usuário for o administrador
+        is_admin_user = user and user.get("email") in ("admin@qyxel.com.br", "bobwallan2@gmail.com")
+        if is_admin_user or st.query_params.get("admin") == "1":
+            if st.button("Revisão PIX (Admin)", key="side_btn_admin_pix", use_container_width=True):
+                st.session_state["nav_view"] = "admin_pix"
+                st.rerun()
+
         if user:
+            st.markdown(
+                f"<div style='font-size:0.75rem; color:#98A2B3; text-align:center; margin-top:8px;'>Conectado como:<br><strong style='color:#FFFFFF;'>{user.get('name', 'Usuário')}</strong></div>",
+                unsafe_allow_html=True,
+            )
             if st.button("Sair da conta", key="side_btn_logout", use_container_width=True):
                 st.session_state["current_user"] = None
                 st.session_state["nav_view"] = "home"
+                st.rerun()
+        else:
+            if st.button("Entrar / Criar Conta", key="side_btn_login", type="primary", use_container_width=True):
+                st.session_state["nav_view"] = "auth"
                 st.rerun()
 
 

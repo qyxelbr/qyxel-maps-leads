@@ -434,7 +434,8 @@ def test_prospecting_speed_dispatch_and_mini_crm() -> None:
     assert "{Empresa}" not in rendered_msg
 
     # 5. Teste de Mini-CRM e Status de Prospecção
-    test_user = "test_crm@qyxel.com.br"
+    import time
+    test_user = f"test_crm_{int(time.time() * 1000)}@qyxel.com.br"
     save_lead(test_user, "Empresa CRM Test", "Restaurantes", "São Paulo - SP", "(11) 98888-7777", "https://wa.me/5511988887777", status="Novo")
     saved = get_saved_leads(test_user)
     lead_crm = next((l for l in saved if l["nome"] == "Empresa CRM Test"), None)
