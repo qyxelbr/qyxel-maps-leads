@@ -158,8 +158,8 @@ def seed_demo_data(user_email: str = "guest@qyxel.com.br") -> None:
                 id_pro = "QL-1042" if user_email == "guest@qyxel.com.br" else f"QL-{abs(hash(user_email + 'pro')) % 8000 + 1000}"
                 id_starter = "QL-1041" if user_email == "guest@qyxel.com.br" else f"QL-{abs(hash(user_email + 'starter')) % 8000 + 1000}"
                 demo_payments = [
-                    (id_pro, user_email, "PRO", "R$ 97,00", "Aguardando confirmação", "28/11/2026"),
-                    (id_starter, user_email, "Starter", "R$ 37,00", "Confirmado", "15/11/2026"),
+                    (id_pro, user_email, "PRO", "R$ 47,00", "Aguardando confirmação", "28/11/2026"),
+                    (id_starter, user_email, "Starter", "R$ 27,00", "Confirmado", "15/11/2026"),
                 ]
                 cursor.executemany(
                     "INSERT OR REPLACE INTO payments (order_id, user_email, plan, amount, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -288,23 +288,23 @@ def get_plan_limits(plan: str) -> dict[str, Any]:
             "allow_export": True,
             "masked": False,
             "title": "Starter",
-            "price": "R$ 37",
+            "price": "R$ 27",
         }
     elif plan_clean == "enterprise":
         return {
-            "max_leads": 200,
+            "max_leads": 500,
             "allow_export": True,
             "masked": False,
             "title": "Enterprise",
-            "price": "R$ 197",
+            "price": "R$ 97",
         }
     elif plan_clean == "pro":
         return {
-            "max_leads": 200,
+            "max_leads": 250,
             "allow_export": True,
             "masked": False,
             "title": "PRO",
-            "price": "R$ 97",
+            "price": "R$ 47",
         }
     return {
         "max_leads": 10,

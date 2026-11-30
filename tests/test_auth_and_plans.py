@@ -49,12 +49,12 @@ def test_plan_limits():
     assert starter_lim["masked"] is False
 
     pro_lim = get_plan_limits("pro")
-    assert pro_lim["max_leads"] == 200
+    assert pro_lim["max_leads"] == 250
     assert pro_lim["allow_export"] is True
     assert pro_lim["masked"] is False
 
     ent_lim = get_plan_limits("enterprise")
-    assert ent_lim["max_leads"] == 200
+    assert ent_lim["max_leads"] == 500
     assert ent_lim["allow_export"] is True
 
 

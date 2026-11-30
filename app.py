@@ -615,10 +615,14 @@ render_html(
 
         /* Botões Mobile touch-friendly de 44px */
         button[kind="primary"], div.stButton > button[kind="primary"],
-        button[kind="secondary"], div.stButton > button[kind="secondary"] {
+        button[kind="secondary"], div.stButton > button[kind="secondary"],
+        .btn-wa-mock, div[data-testid="stLinkButton"] > a {
             min-height: 44px !important;
-            font-size: 0.9rem !important;
-            padding: 8px 12px !important;
+            font-size: 0.92rem !important;
+            padding: 9px 14px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
         }
 
         /* Modal PIX em mobile */
@@ -821,9 +825,22 @@ def init_session_state() -> None:
             user = st.session_state.get("current_user")
             if nav_req == "home":
                 st.session_state["nav_view"] = "my_searches" if user else "home"
-            elif nav_req in ("my_searches", "search", "plans", "saved_leads", "account", "payments", "auth", "ready_lists"):
+            elif nav_req in ("my_searches", "search", "plans", "saved_leads", "account", "payments", "auth", "ready_lists", "leads"):
                 st.session_state["nav_view"] = nav_req
-            st.query_params.clear()
+
+        # Restauração automática de busca por URL (previne perda no F5 ou mobile reload)
+        q_nicho = st.query_params.get("nicho")
+        q_cid = st.query_params.get("cidade")
+        if q_nicho and q_cid:
+            st.session_state["search_segmento"] = q_nicho
+            cid_clean = q_cid.split(" - ")[0]
+            est_clean = q_cid.split(" - ")[1] if " - " in q_cid else "SP"
+            st.session_state["search_cidade"] = cid_clean
+            st.session_state["search_estado"] = est_clean
+            if "leads_df" not in st.session_state or st.session_state["leads_df"].empty:
+                df_auto = get_real_leads(q_nicho, q_cid, est_clean, max_results=30)
+                st.session_state["leads_df"] = df_auto
+                st.session_state["nav_view"] = "leads"
 
         # Captura login via Google a partir do clique
         if st.query_params.get("action") == "google_login":
@@ -835,7 +852,6 @@ def init_session_state() -> None:
             }
             st.session_state["current_user"] = google_user
             st.session_state["nav_view"] = "my_searches"
-            st.query_params.clear()
     except Exception:
         pass
 
@@ -960,6 +976,9 @@ def screen_home_hero() -> None:
                     st.session_state["search_estado"] = estado_clean
                     st.session_state["leads_df"] = df_leads
                     st.session_state["nav_view"] = "leads"
+                    st.query_params["nicho"] = "Restaurantes"
+                    st.query_params["cidade"] = hero_cidade
+                    st.query_params["nav"] = "leads"
                     st.rerun()
             with chip2:
                 if st.button("Dentistas", key="btn_chip_dent", use_container_width=True):
@@ -971,6 +990,9 @@ def screen_home_hero() -> None:
                     st.session_state["search_estado"] = estado_clean
                     st.session_state["leads_df"] = df_leads
                     st.session_state["nav_view"] = "leads"
+                    st.query_params["nicho"] = "Clínicas Odontológicas"
+                    st.query_params["cidade"] = hero_cidade
+                    st.query_params["nav"] = "leads"
                     st.rerun()
             with chip3:
                 if st.button("Academias", key="btn_chip_acad", use_container_width=True):
@@ -982,6 +1004,9 @@ def screen_home_hero() -> None:
                     st.session_state["search_estado"] = estado_clean
                     st.session_state["leads_df"] = df_leads
                     st.session_state["nav_view"] = "leads"
+                    st.query_params["nicho"] = "Academias"
+                    st.query_params["cidade"] = hero_cidade
+                    st.query_params["nav"] = "leads"
                     st.rerun()
             with chip4:
                 if st.button("Imobiliárias", key="btn_chip_imob", use_container_width=True):
@@ -993,6 +1018,9 @@ def screen_home_hero() -> None:
                     st.session_state["search_estado"] = estado_clean
                     st.session_state["leads_df"] = df_leads
                     st.session_state["nav_view"] = "leads"
+                    st.query_params["nicho"] = "Imobiliárias"
+                    st.query_params["cidade"] = hero_cidade
+                    st.query_params["nav"] = "leads"
                     st.rerun()
 
             st.markdown("<div style='margin-top:6px;'></div>", unsafe_allow_html=True)
@@ -1005,6 +1033,9 @@ def screen_home_hero() -> None:
                 st.session_state["search_estado"] = estado_clean
                 st.session_state["leads_df"] = df_leads
                 st.session_state["nav_view"] = "leads"
+                st.query_params["nicho"] = hero_nicho
+                st.query_params["cidade"] = hero_cidade
+                st.query_params["nav"] = "leads"
                 st.rerun()
 
         b1, b2 = st.columns([1.2, 1.1])
@@ -2389,9 +2420,21 @@ def screen_resultados() -> None:
     if st.session_state.get("show_dispatch_box", False):
         with st.container(border=True):
             st.markdown("#### Lista de Telefones para Disparo em Massa (WhatsApp)")
-            st.markdown("Números formatados no padrão internacional (`55` + DDD + 9 dígitos) prontos para copiar e colar no ZapVoice, WhatsSac, Z-API ou disparador de preferência:")
+            st.markdown("Números formatados no padrão internacional (`55` + DDD + 9 dígitos) prontos para colar no ZapVoice, WhatsSac, Z-API ou disparador de preferência:")
             dispatch_phones = format_whatsapp_numbers_for_dispatch(filtered_df, prefix_country=True)
-            st.text_area("Telefones extraídos:", value=dispatch_phones, height=140, key="txt_area_dispatch_phones")
+            escaped_disp = dispatch_phones.replace("\n", "\\n").replace("'", "\\'")
+            render_html(
+                f"""
+                <button id="btn-copy-disp-quick" onclick="navigator.clipboard.writeText('{escaped_disp}'); this.innerHTML='<span style=\\'color:#15803D; font-weight:700;\\'>✓ Todos os Telefones Copiados!</span>'; this.style.borderColor='#15803D';" style="background:#FFFFFF; border:1.5px solid #16A34A; color:#16A34A; font-weight:700; font-size:0.9rem; padding:10px 16px; border-radius:8px; cursor:pointer; width:100%; margin-bottom:8px; display:flex; align-items:center; justify-content:center; gap:8px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                    </svg>
+                    Copiar Todos os Números (1 Clique)
+                </button>
+                """
+            )
+            st.text_area("Telefones extraídos:", value=dispatch_phones, height=130, key="txt_area_dispatch_phones")
             c_cl_disp, _ = st.columns([1.2, 4])
             with c_cl_disp:
                 if st.button("Fechar caixa de disparo", key="btn_close_dispatch_box"):
@@ -2402,9 +2445,21 @@ def screen_resultados() -> None:
     if st.session_state.get("show_sheets_box", False):
         with st.container(border=True):
             st.markdown("#### Copiar Tabela para Google Sheets ou Excel (Ctrl+V)")
-            st.markdown("Formato tabulado (TSV). Clique na caixa, dê **Ctrl+A** (selecionar tudo), **Ctrl+C** (copiar) e cole com **Ctrl+V** direto na sua planilha:")
+            st.markdown("Formato tabulado (TSV). Clique no botão abaixo para copiar direto para a sua área de transferência e colar no Sheets com **Ctrl+V**:")
             tsv_data = format_tsv_for_google_sheets(filtered_df)
-            st.text_area("Tabela tabulada (TSV):", value=tsv_data, height=160, key="txt_area_tsv_sheets")
+            escaped_tsv = tsv_data.replace("\n", "\\n").replace("\t", "\\t").replace("'", "\\'")
+            render_html(
+                f"""
+                <button id="btn-copy-tsv-quick" onclick="navigator.clipboard.writeText('{escaped_tsv}'); this.innerHTML='<span style=\\'color:#15803D; font-weight:700;\\'>✓ Tabela Copiada para Google Sheets!</span>'; this.style.borderColor='#15803D';" style="background:#FFFFFF; border:1.5px solid #4338CA; color:#4338CA; font-weight:700; font-size:0.9rem; padding:10px 16px; border-radius:8px; cursor:pointer; width:100%; margin-bottom:8px; display:flex; align-items:center; justify-content:center; gap:8px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                    </svg>
+                    Copiar Tabela para Sheets (1 Clique)
+                </button>
+                """
+            )
+            st.text_area("Tabela tabulada (TSV):", value=tsv_data, height=140, key="txt_area_tsv_sheets")
             c_cl_tsv, _ = st.columns([1.2, 4])
             with c_cl_tsv:
                 if st.button("Fechar caixa de cópia", key="btn_close_sheets_box"):
@@ -2430,16 +2485,16 @@ def screen_resultados() -> None:
                             A exportação direta para planilha Excel e CSV com todos os telefones de WhatsApp, identificação de sócios e CNPJ é exclusiva para clientes ativos.
                         </p>
                         <div style="font-size:0.85rem; color:#4B5563;">
-                            Desbloqueie o acesso imediato a todas as <strong>{total_count} empresas</strong> desta busca no PIX por apenas <strong>R$ 37,00</strong>.
+                            Desbloqueie o acesso imediato a todas as <strong>{total_count} empresas</strong> desta busca no PIX por apenas <strong>R$ 27,00</strong>.
                         </div>
                     </div>
                     """
                 )
-                render_roi_calculator(total_leads=total_count, plan_price=37.0)
+                render_roi_calculator(total_leads=total_count, plan_price=27.0)
 
                 col_exp_pix1, col_exp_pix2 = st.columns([1.5, 1])
                 with col_exp_pix1:
-                    if st.button("Desbloquear Exportação no PIX (R$ 37)", key="btn_unlock_pix_export", type="primary", use_container_width=True):
+                    if st.button("Desbloquear Exportação no PIX (R$ 27)", key="btn_unlock_pix_export", type="primary", use_container_width=True):
                         st.session_state["selected_plan"] = "starter"
                         st.session_state["nav_view"] = "pix"
                         st.rerun()
@@ -2740,20 +2795,21 @@ def screen_planos() -> None:
 
     p_col1, p_col2, p_col3 = st.columns([1, 1.08, 1], gap="medium")
 
-    # STARTER (R$ 37)
+    # STARTER (R$ 27)
     with p_col1:
         with st.container(border=True):
             render_html(
                 """
                 <div>
                     <h3 style="font-size:1.25rem; font-weight:700; color:#101828; margin:0 0 12px 0;">Starter</h3>
-                    <div style="font-size:2.1rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 37</div>
+                    <div style="font-size:2.1rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 27</div>
                     <div style="color:#667085; font-size:0.85rem; margin-bottom:22px;">pagamento único</div>
                     <div style="color:#344054; font-size:0.9rem; line-height:1.8; margin-bottom:28px;">
-                        ✓ 1 extração de até 100 empresas<br>
+                        ✓ Até 100 empresas por busca<br>
                         ✓ Planilha Excel formatada (.xlsx)<br>
-                        ✓ Exportação em CSV (UTF-8)<br>
-                        ✓ Links diretos para WhatsApp
+                        ✓ Telefones & WhatsApp desmascarados<br>
+                        ✓ Identificação de sócios decisores e CNPJ<br>
+                        ✓ Cópia para Disparo e Google Sheets
                     </div>
                 </div>
                 """
@@ -2763,7 +2819,7 @@ def screen_planos() -> None:
                 st.session_state["nav_view"] = "pix"
                 st.rerun()
 
-    # PRO (R$ 97) - DESTAQUE
+    # PRO (R$ 47) - DESTAQUE
     with p_col2:
         with st.container(border=True):
             render_html(
@@ -2775,14 +2831,15 @@ def screen_planos() -> None:
                             Mais escolhido
                         </span>
                     </div>
-                    <div style="font-size:2.3rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 97</div>
+                    <div style="font-size:2.3rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 47</div>
                     <div style="color:#667085; font-size:0.85rem; margin-bottom:22px;">acesso vitalício</div>
                     <div style="color:#344054; font-size:0.9rem; line-height:1.8; margin-bottom:28px;">
-                        ✓ Buscas ilimitadas em qualquer cidade<br>
-                        ✓ Até 200 empresas por busca<br>
-                        ✓ Exportação livre e ilimitada<br>
-                        ✓ Filtros avançados e sem website<br>
-                        ✓ Suporte prioritário via WhatsApp
+                        ✓ Buscas ilimitadas em 75+ cidades<br>
+                        ✓ Até 250 empresas por busca<br>
+                        ✓ Exportação livre e ilimitada (.xlsx)<br>
+                        ✓ Esteira rápida de prospecção<br>
+                        ✓ Scripts de vendas com tags dinâmicas<br>
+                        ✓ Mini-CRM com status de prospecção
                     </div>
                 </div>
                 """
@@ -2792,20 +2849,21 @@ def screen_planos() -> None:
                 st.session_state["nav_view"] = "pix"
                 st.rerun()
 
-    # ENTERPRISE (R$ 197)
+    # ENTERPRISE (R$ 97)
     with p_col3:
         with st.container(border=True):
             render_html(
                 """
                 <div>
                     <h3 style="font-size:1.25rem; font-weight:700; color:#101828; margin:0 0 12px 0;">Enterprise</h3>
-                    <div style="font-size:2.1rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 197</div>
-                    <div style="color:#667085; font-size:0.85rem; margin-bottom:22px;">pagamento único</div>
+                    <div style="font-size:2.1rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 97</div>
+                    <div style="color:#667085; font-size:0.85rem; margin-bottom:22px;">acesso vitalício</div>
                     <div style="color:#344054; font-size:0.9rem; line-height:1.8; margin-bottom:28px;">
-                        ✓ 3 contas PRO completas<br>
-                        ✓ Base pronta de 1.000 contatos<br>
-                        ✓ Roteiros de abordagem comercial<br>
-                        ✓ Suporte e consultoria dedicada
+                        ✓ Até 500 empresas por busca<br>
+                        ✓ Exportações massivas de grandes volumes<br>
+                        ✓ Catálogo completo de cidades do Brasil<br>
+                        ✓ Roteiros avançados de vendas e B2B<br>
+                        ✓ Suporte prioritário via WhatsApp
                     </div>
                 </div>
                 """
@@ -2825,16 +2883,16 @@ def screen_pix() -> None:
     user_email = user.get("email", "") if user else ""
 
     if selected_plan == "starter":
-        val_str = "R$ 37,00"
-        val_float = 37.00
+        val_str = "R$ 27,00"
+        val_float = 27.00
         plan_title = "STARTER"
     elif selected_plan == "enterprise":
-        val_str = "R$ 197,00"
-        val_float = 197.00
-        plan_title = "ENTERPRISE"
-    else:
         val_str = "R$ 97,00"
         val_float = 97.00
+        plan_title = "ENTERPRISE"
+    else:
+        val_str = "R$ 47,00"
+        val_float = 47.00
         plan_title = "PRO"
 
     # Registra ou recupera pedido no banco de dados
@@ -2866,7 +2924,13 @@ def screen_pix() -> None:
                 f"""
                 <div style="text-align:center; margin-top:2px;">
                     <h2 style="font-size:1.55rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Pagar com PIX</h2>
-                    <div style="font-weight:700; font-size:1.05rem; color:#344054; margin-bottom:12px;">{plan_title} · {val_str}</div>
+                    <div style="font-weight:700; font-size:1.05rem; color:#344054; margin-bottom:10px;">{plan_title} · {val_str}</div>
+
+                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px 14px; margin-bottom:12px; font-size:0.83rem; color:#344054; text-align:left; line-height:1.5;">
+                        <div><strong>Beneficiário:</strong> Qyxel Soluções Digitais</div>
+                        <div><strong>Chave CNPJ:</strong> 39.903.641/0001-91</div>
+                        <div><strong>Instituição:</strong> Banco Inter</div>
+                    </div>
 
                     <div class="pix-badge-status">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -2882,7 +2946,7 @@ def screen_pix() -> None:
                         <div class="vf-corner vf-tr"></div>
                         <div class="vf-corner vf-bl"></div>
                         <div class="vf-corner vf-br"></div>
-                        <img src="{qr_url}" alt="QR Code PIX" style="width:180px; height:180px; display:block; mix-blend-mode:multiply;" />
+                        <img src="{qr_url}" alt="QR Code PIX Banco Inter" style="width:180px; height:180px; display:block; mix-blend-mode:multiply;" />
                     </div>
                 </div>
                 """
