@@ -24,8 +24,14 @@ import base64
 from datetime import datetime
 import os
 import re
+import sys
 import textwrap
 from urllib.parse import quote
+
+# Garante que o diretório raiz do projeto esteja no sys.path na nuvem (Streamlit Cloud)
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
 
 import pandas as pd
 import streamlit as st
