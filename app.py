@@ -2119,6 +2119,8 @@ def screen_resultados() -> None:
         elif sort_by == "Mais Avaliados" and "Avaliações" in filtered_df.columns:
             filtered_df = filtered_df.sort_values(by="Avaliações", ascending=False)
 
+        filtered_df = filtered_df.reset_index(drop=True)
+
     total_count = len(filtered_df)
 
     # Mockup 4 Meio: "Nenhuma empresa encontrada"
@@ -2303,6 +2305,7 @@ def screen_resultados() -> None:
 
     # MODO LISTA COMPLETA
     leads_to_show = filtered_df.iloc[:5] if is_guest_or_free else filtered_df
+    leads_to_show = leads_to_show.reset_index(drop=True)
 
     for idx, row in leads_to_show.iterrows():
         with st.container(border=True):
