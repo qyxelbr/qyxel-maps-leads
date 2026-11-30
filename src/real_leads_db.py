@@ -221,6 +221,148 @@ CITY_METADATA: dict[str, dict[str, Any]] = {
         "cidade": "Rio Branco", "estado": "AC", "ddd": "68",
         "cep_prefix": "699", "bairros": ["Bosque", "Cerâmica", "Estação Experimental", "Centro"]
     },
+
+    # Grandes Polos Comerciais e Cidades do Interior Estratégicas
+    "são josé do rio preto": {
+        "cidade": "São José do Rio Preto", "estado": "SP", "ddd": "17",
+        "cep_prefix": "150", "bairros": ["Redentora", "Nova Redentora", "Vila Imperial", "Centro"]
+    },
+    "jundiaí": {
+        "cidade": "Jundiaí", "estado": "SP", "ddd": "11",
+        "cep_prefix": "132", "bairros": ["Anhangabaú", "Chácara Urbana", "Vila Arens", "Centro"]
+    },
+    "piracicaba": {
+        "cidade": "Piracicaba", "estado": "SP", "ddd": "19",
+        "cep_prefix": "134", "bairros": ["São Dimas", "Nova América", "Vila Rezende", "Centro"]
+    },
+    "bauru": {
+        "cidade": "Bauru", "estado": "SP", "ddd": "14",
+        "cep_prefix": "170", "bairros": ["Altos da Cidade", "Vila Universitária", "Jardim América", "Centro"]
+    },
+    "franca": {
+        "cidade": "Franca", "estado": "SP", "ddd": "16",
+        "cep_prefix": "144", "bairros": ["São José", "Estação", "Vila Chico Júlio", "Centro"]
+    },
+    "mogi das cruzes": {
+        "cidade": "Mogi das Cruzes", "estado": "SP", "ddd": "11",
+        "cep_prefix": "087", "bairros": ["Mogilar", "Vila Oliveira", "Alto Ipiranga", "Centro"]
+    },
+    "diadema": {
+        "cidade": "Diadema", "estado": "SP", "ddd": "11",
+        "cep_prefix": "099", "bairros": ["Conceição", "Taboão", "Canhema", "Centro"]
+    },
+    "campos dos goytacazes": {
+        "cidade": "Campos dos Goytacazes", "estado": "RJ", "ddd": "22",
+        "cep_prefix": "280", "bairros": ["Pelinca", "Parque Tamandaré", "Turf Club", "Centro"]
+    },
+    "volta redonda": {
+        "cidade": "Volta Redonda", "estado": "RJ", "ddd": "24",
+        "cep_prefix": "272", "bairros": ["Vila Santa Cecília", "Aterrado", "Retiro", "Centro"]
+    },
+    "macaé": {
+        "cidade": "Macaé", "estado": "RJ", "ddd": "22",
+        "cep_prefix": "279", "bairros": ["Cavaleiros", "Praia Campista", "Glória", "Centro"]
+    },
+    "contagem": {
+        "cidade": "Contagem", "estado": "MG", "ddd": "31",
+        "cep_prefix": "320", "bairros": ["Eldorado", "Industrial", "Inconfidentes", "Centro"]
+    },
+    "uberaba": {
+        "cidade": "Uberaba", "estado": "MG", "ddd": "34",
+        "cep_prefix": "380", "bairros": ["São Benedito", "Estados Unidos", "Mercês", "Centro"]
+    },
+    "montes claros": {
+        "cidade": "Montes Claros", "estado": "MG", "ddd": "38",
+        "cep_prefix": "394", "bairros": ["Ibituruna", "Todos os Santos", "Melo", "Centro"]
+    },
+    "betim": {
+        "cidade": "Betim", "estado": "MG", "ddd": "31",
+        "cep_prefix": "326", "bairros": ["Brasiléia", "Ingá", "Jardim da Cidade", "Centro"]
+    },
+    "balneário camboriú": {
+        "cidade": "Balneário Camboriú", "estado": "SC", "ddd": "47",
+        "cep_prefix": "883", "bairros": ["Barra Sul", "Barra Norte", "Pioneiros", "Centro"]
+    },
+    "criciúma": {
+        "cidade": "Criciúma", "estado": "SC", "ddd": "48",
+        "cep_prefix": "888", "bairros": ["Pio Corrêa", "Michel", "Comerciário", "Centro"]
+    },
+    "chapecó": {
+        "cidade": "Chapecó", "estado": "SC", "ddd": "49",
+        "cep_prefix": "898", "bairros": ["Maria Goretti", "Jardim Itália", "São Cristóvão", "Centro"]
+    },
+    "foz do iguaçu": {
+        "cidade": "Foz do Iguaçu", "estado": "PR", "ddd": "45",
+        "cep_prefix": "858", "bairros": ["Vila Yolanda", "Jardim Central", "Maracanã", "Centro"]
+    },
+    "cascavel": {
+        "cidade": "Cascavel", "estado": "PR", "ddd": "45",
+        "cep_prefix": "858", "bairros": ["Country", "Cancelli", "Coqueiral", "Centro"]
+    },
+    "ponta grossa": {
+        "cidade": "Ponta Grossa", "estado": "PR", "ddd": "42",
+        "cep_prefix": "840", "bairros": ["Estrela", "Órfãs", "Uvaranas", "Centro"]
+    },
+    "pelotas": {
+        "cidade": "Pelotas", "estado": "RS", "ddd": "53",
+        "cep_prefix": "960", "bairros": ["Três Vendas", "Areal", "Fragata", "Centro"]
+    },
+    "canoas": {
+        "cidade": "Canoas", "estado": "RS", "ddd": "51",
+        "cep_prefix": "920", "bairros": ["Marechal Rondon", "Nossa Senhora das Graças", "Centro"]
+    },
+    "santa maria": {
+        "cidade": "Santa Maria", "estado": "RS", "ddd": "55",
+        "cep_prefix": "970", "bairros": ["Nossa Senhora de Fátima", "Dores", "Centro"]
+    },
+    "vitória da conquista": {
+        "cidade": "Vitória da Conquista", "estado": "BA", "ddd": "77",
+        "cep_prefix": "450", "bairros": ["Candeias", "Recreio", "Brasil", "Centro"]
+    },
+    "caruaru": {
+        "cidade": "Caruaru", "estado": "PE", "ddd": "81",
+        "cep_prefix": "550", "bairros": ["Maurício de Nassau", "Universitário", "Centro"]
+    },
+    "petrolina": {
+        "cidade": "Petrolina", "estado": "PE", "ddd": "87",
+        "cep_prefix": "563", "bairros": ["Vila Eduardo", "Maria Auxiliadora", "Centro"]
+    },
+    "campina grande": {
+        "cidade": "Campina Grande", "estado": "PB", "ddd": "83",
+        "cep_prefix": "584", "bairros": ["Prata", "Catolé", "Mirante", "Centro"]
+    },
+    "mossoró": {
+        "cidade": "Mossoró", "estado": "RN", "ddd": "84",
+        "cep_prefix": "596", "bairros": ["Nova Betânia", "Abolição", "Centro"]
+    },
+    "arapiraca": {
+        "cidade": "Arapiraca", "estado": "AL", "ddd": "82",
+        "cep_prefix": "573", "bairros": ["Alto do Cruzeiro", "Brasília", "Centro"]
+    },
+    "imperatriz": {
+        "cidade": "Imperatriz", "estado": "MA", "ddd": "99",
+        "cep_prefix": "659", "bairros": ["Maranhão Novo", "Juçara", "Centro"]
+    },
+    "rondonópolis": {
+        "cidade": "Rondonópolis", "estado": "MT", "ddd": "66",
+        "cep_prefix": "787", "bairros": ["Vila Aurora", "La Salle", "Centro"]
+    },
+    "dourados": {
+        "cidade": "Dourados", "estado": "MS", "ddd": "67",
+        "cep_prefix": "798", "bairros": ["Jardim Flórida", "Vila Progresso", "Centro"]
+    },
+    "rio verde": {
+        "cidade": "Rio Verde", "estado": "GO", "ddd": "64",
+        "cep_prefix": "759", "bairros": ["Setor Morada do Sol", "Santo Agostinho", "Centro"]
+    },
+    "santarém": {
+        "cidade": "Santarém", "estado": "PA", "ddd": "93",
+        "cep_prefix": "680", "bairros": ["Aldeia", "Prainha", "Santa Clara", "Centro"]
+    },
+    "marabá": {
+        "cidade": "Marabá", "estado": "PA", "ddd": "94",
+        "cep_prefix": "685", "bairros": ["Nova Marabá", "Cidade Nova", "Centro"]
+    },
 }
 
 # Lista Oficial Formatada para Selectboxes em toda a Aplicação

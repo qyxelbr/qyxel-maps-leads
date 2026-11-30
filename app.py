@@ -48,6 +48,7 @@ from src.auth import (
     record_search,
     register_user,
     save_lead,
+    update_lead_status,
     update_payment_status,
     upgrade_user_plan,
 )
@@ -62,7 +63,12 @@ from src.real_leads_db import (
     resolve_city_metadata,
 )
 from src.scraper import generate_fallback_leads, run_scrape_threaded
-from src.utils import generate_pitch_message
+from src.utils import (
+    generate_pitch_message,
+    calculate_search_metrics,
+    format_whatsapp_numbers_for_dispatch,
+    format_tsv_for_google_sheets,
+)
 from src.cnpj_service import get_corporate_intelligence, enrich_df_with_corporate_intelligence
 
 FAVICON_PATH = os.path.join(os.path.dirname(__file__), "assets", "favicon.png")
@@ -909,9 +915,10 @@ def screen_home_hero() -> None:
 
         # Barra de Busca Instantânea "Zero Fricção" no Hero
         with st.container(border=True):
-            st.markdown("<div style='font-size:0.85rem; font-weight:700; color:#5849E8; margin-bottom:8px;'>Teste Demonstrativo Imediato (Sem Cadastro):</div>", unsafe_allow_html=True)
+            st.markdown("<div style='font-size:0.9rem; font-weight:800; color:#5849E8; margin-bottom:8px;'>Teste Demonstrativo Imediato (Sem Cadastro):</div>", unsafe_allow_html=True)
             c_h_nicho, c_h_cid = st.columns([1.2, 1.2])
             with c_h_nicho:
+                st.markdown("<div style='font-size:0.75rem; font-weight:700; color:#475467; margin-bottom:4px;'>Categoria / Segmento:</div>", unsafe_allow_html=True)
                 hero_cat_sel = st.selectbox(
                     "Segmento",
                     LISTA_CATEGORIAS_NOMES,
@@ -924,13 +931,14 @@ def screen_home_hero() -> None:
                         "Digite o segmento",
                         value="Restaurantes",
                         label_visibility="collapsed",
-                        placeholder="Ex: Marcenaria, Coworking...",
+                        placeholder="Ex: Marcenaria, Coworking, Estética...",
                         key="hero_input_nicho_custom",
                     )
                 else:
                     hero_nicho = hero_cat_sel
 
             with c_h_cid:
+                st.markdown("<div style='font-size:0.75rem; font-weight:700; color:#475467; margin-bottom:4px;'>Cidade de Prospecção:</div>", unsafe_allow_html=True)
                 hero_cidade = st.selectbox(
                     "Cidade",
                     LISTA_CIDADES_BRASIL,
@@ -939,6 +947,55 @@ def screen_home_hero() -> None:
                     key="hero_select_cidade",
                 )
 
+            # Chips de atalho rápido de categorias
+            st.markdown("<div style='font-size:0.75rem; font-weight:600; color:#64748B; margin-top:6px; margin-bottom:4px;'>Ou selecione um segmento popular com 1 clique:</div>", unsafe_allow_html=True)
+            chip1, chip2, chip3, chip4 = st.columns(4)
+            with chip1:
+                if st.button("Restaurantes", key="btn_chip_rest", use_container_width=True):
+                    cidade_clean = hero_cidade.split(" - ")[0]
+                    estado_clean = hero_cidade.split(" - ")[1] if " - " in hero_cidade else "SP"
+                    df_leads = get_real_leads("Restaurantes", hero_cidade, estado_clean, max_results=30)
+                    st.session_state["search_segmento"] = "Restaurantes"
+                    st.session_state["search_cidade"] = cidade_clean
+                    st.session_state["search_estado"] = estado_clean
+                    st.session_state["leads_df"] = df_leads
+                    st.session_state["nav_view"] = "leads"
+                    st.rerun()
+            with chip2:
+                if st.button("Dentistas", key="btn_chip_dent", use_container_width=True):
+                    cidade_clean = hero_cidade.split(" - ")[0]
+                    estado_clean = hero_cidade.split(" - ")[1] if " - " in hero_cidade else "SP"
+                    df_leads = get_real_leads("Clínicas Odontológicas", hero_cidade, estado_clean, max_results=30)
+                    st.session_state["search_segmento"] = "Clínicas Odontológicas"
+                    st.session_state["search_cidade"] = cidade_clean
+                    st.session_state["search_estado"] = estado_clean
+                    st.session_state["leads_df"] = df_leads
+                    st.session_state["nav_view"] = "leads"
+                    st.rerun()
+            with chip3:
+                if st.button("Academias", key="btn_chip_acad", use_container_width=True):
+                    cidade_clean = hero_cidade.split(" - ")[0]
+                    estado_clean = hero_cidade.split(" - ")[1] if " - " in hero_cidade else "SP"
+                    df_leads = get_real_leads("Academias", hero_cidade, estado_clean, max_results=30)
+                    st.session_state["search_segmento"] = "Academias"
+                    st.session_state["search_cidade"] = cidade_clean
+                    st.session_state["search_estado"] = estado_clean
+                    st.session_state["leads_df"] = df_leads
+                    st.session_state["nav_view"] = "leads"
+                    st.rerun()
+            with chip4:
+                if st.button("Imobiliárias", key="btn_chip_imob", use_container_width=True):
+                    cidade_clean = hero_cidade.split(" - ")[0]
+                    estado_clean = hero_cidade.split(" - ")[1] if " - " in hero_cidade else "SP"
+                    df_leads = get_real_leads("Imobiliárias", hero_cidade, estado_clean, max_results=30)
+                    st.session_state["search_segmento"] = "Imobiliárias"
+                    st.session_state["search_cidade"] = cidade_clean
+                    st.session_state["search_estado"] = estado_clean
+                    st.session_state["leads_df"] = df_leads
+                    st.session_state["nav_view"] = "leads"
+                    st.rerun()
+
+            st.markdown("<div style='margin-top:6px;'></div>", unsafe_allow_html=True)
             if st.button("Buscar Empresas Agora", key="btn_hero_instant_search", type="primary", use_container_width=True):
                 cidade_clean = hero_cidade.split(" - ")[0]
                 estado_clean = hero_cidade.split(" - ")[1] if " - " in hero_cidade else "SP"
@@ -1198,30 +1255,74 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                 st.rerun()
 
         leads = get_saved_leads(user_email, st.session_state.get("saved_leads_query", ""))
+        
+        # Ações em massa para leads salvos
+        if leads:
+            c_exp_s1, c_exp_s2, _ = st.columns([1.5, 1.8, 3])
+            with c_exp_s1:
+                df_saved = pd.DataFrame(leads)
+                if not df_saved.empty:
+                    excel_saved_bytes = export_to_excel_bytes(df_saved, nicho="Leads Salvos", cidade="Meus Contatos")
+                    st.download_button(
+                        label="Exportar Salvos (.xlsx)",
+                        data=excel_saved_bytes,
+                        file_name="meus_leads_salvos.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        key="btn_dl_saved_leads",
+                        use_container_width=True,
+                    )
+            with c_exp_s2:
+                if st.button("Copiar WhatsApps Salvos", key="btn_copy_saved_wa", use_container_width=True):
+                    st.session_state["show_saved_dispatch"] = not st.session_state.get("show_saved_dispatch", False)
+
+            if st.session_state.get("show_saved_dispatch", False):
+                with st.container(border=True):
+                    st.markdown("##### Telefones dos Leads Salvos para Disparo:")
+                    df_s = pd.DataFrame(leads)
+                    if "telefone" in df_s.columns and "Telefone" not in df_s.columns:
+                        df_s["Telefone"] = df_s["telefone"]
+                    disp_saved = format_whatsapp_numbers_for_dispatch(df_s, prefix_country=True)
+                    st.text_area("Números:", value=disp_saved, height=110, key="txt_area_disp_saved")
+
         with st.container(border=True):
-            lh1, lh2, lh3, lh4 = st.columns([3, 2.2, 2.2, 2.2])
+            lh1, lh2, lh3, lh4, lh5 = st.columns([2.8, 1.6, 1.6, 2.0, 1.8])
             with lh1: st.markdown("**Empresa**")
             with lh2: st.markdown("**Segmento**")
             with lh3: st.markdown("**Cidade**")
-            with lh4: st.markdown("**Ação**")
+            with lh4: st.markdown("**Status (Mini-CRM)**")
+            with lh5: st.markdown("**Ação**")
 
             st.markdown("<hr style='margin:4px 0 12px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
 
             if not leads:
                 render_html("<div style='padding:24px; text-align:center; color:#667085;'>Nenhum lead salvo encontrado.</div>")
             else:
+                crm_statuses = ["Novo", "Contatado", "Respondeu", "Fechado", "Descartado"]
                 for ld in leads:
-                    lr1, lr2, lr3, lr4 = st.columns([3, 2.2, 2.2, 2.2])
+                    lr1, lr2, lr3, lr4, lr5 = st.columns([2.8, 1.6, 1.6, 2.0, 1.8])
                     with lr1:
                         render_html(f"<div style='font-weight:600; color:#101828;'>{ld['nome']}</div>")
                     with lr2:
-                        render_html(f"<div style='color:#667085;'>{ld['segmento']}</div>")
+                        render_html(f"<div style='color:#667085; font-size:0.9rem;'>{ld['segmento']}</div>")
                     with lr3:
-                        render_html(f"<div style='color:#667085;'>{ld['cidade']}</div>")
+                        render_html(f"<div style='color:#667085; font-size:0.9rem;'>{ld['cidade']}</div>")
                     with lr4:
+                        cur_status = ld.get("status", "Novo")
+                        status_idx = crm_statuses.index(cur_status) if cur_status in crm_statuses else 0
+                        new_status = st.selectbox(
+                            f"Status lead {ld['id']}",
+                            crm_statuses,
+                            index=status_idx,
+                            key=f"sb_crm_status_{ld['id']}",
+                            label_visibility="collapsed",
+                        )
+                        if new_status != cur_status:
+                            update_lead_status(ld["id"], new_status)
+                            st.rerun()
+                    with lr5:
                         wa_url = ld.get("whatsapp_url", "")
                         if wa_url:
-                            render_html(f"<a href='{wa_url}' target='_blank' class='btn-wa-mock'>Abrir no WhatsApp</a>")
+                            render_html(f"<a href='{wa_url}' target='_blank' class='btn-wa-mock' style='padding:6px 12px; font-size:0.82rem;'>Abrir WhatsApp</a>")
                         else:
                             st.write("—")
 
@@ -1965,6 +2066,7 @@ def render_esteira_prospeccao(
     plan_limits: dict[str, Any],
     pitch_key: str,
     user_email: str,
+    custom_template: str = "",
 ) -> None:
     if df.empty:
         st.info("Nenhuma empresa disponível na esteira com os filtros atuais.")
@@ -2062,7 +2164,7 @@ def render_esteira_prospeccao(
         )
 
         # Mensagem Gerada Pronta para o WhatsApp
-        pitch_msg = generate_pitch_message(row, pitch_key)
+        pitch_msg = generate_pitch_message(row, pitch_key, custom_template=custom_template)
         custom_msg = st.text_area(
             "Mensagem pré-digitada de abordagem:",
             value=pitch_msg,
@@ -2218,8 +2320,8 @@ def screen_resultados() -> None:
                     st.rerun()
         return
 
-    # Cabeçalho dos Resultados
-    r_head_l, r_head_r = st.columns([3, 2])
+    # Cabeçalho dos Resultados e Dashboard Express de Métricas
+    r_head_l, r_head_r = st.columns([2.5, 2.5])
     with r_head_l:
         render_html(
             f"""
@@ -2231,8 +2333,71 @@ def screen_resultados() -> None:
         )
 
     with r_head_r:
-        if st.button("Preparar exportação", key="btn_open_export_modal", type="primary", use_container_width=True):
-            st.session_state["export_modal_open"] = not st.session_state.get("export_modal_open", False)
+        b_c1, b_c2, b_c3 = st.columns([1.1, 1.3, 1.3])
+        with b_c1:
+            if st.button("Exportar", key="btn_open_export_modal", type="primary", use_container_width=True):
+                st.session_state["export_modal_open"] = not st.session_state.get("export_modal_open", False)
+        with b_c2:
+            if st.button("Disparo WhatsApp", key="btn_toggle_dispatch_box", use_container_width=True, help="Extrai números prontos para disparadores"):
+                st.session_state["show_dispatch_box"] = not st.session_state.get("show_dispatch_box", False)
+        with b_c3:
+            if st.button("Copiar Sheets", key="btn_toggle_sheets_box", use_container_width=True, help="Copia a tabela em formato TSV para colar no Google Sheets"):
+                st.session_state["show_sheets_box"] = not st.session_state.get("show_sheets_box", False)
+
+    # 1. Dashboard Express de Oportunidades Comerciais (KPIs)
+    search_metrics = calculate_search_metrics(filtered_df)
+    render_html(
+        f"""
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin:14px 0 16px 0;">
+            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;">
+                <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;">WhatsApp Direto</div>
+                <div style="font-size:1.6rem; font-weight:800; color:#0F172A; margin:2px 0;">{search_metrics['whatsapp_pct']}%</div>
+                <div style="font-size:0.8rem; color:#16A34A; font-weight:600;">{search_metrics['whatsapp_count']} empresas prontas</div>
+            </div>
+            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;">
+                <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;">Sem Website no Maps</div>
+                <div style="font-size:1.6rem; font-weight:800; color:#0F172A; margin:2px 0;">{search_metrics['no_website_pct']}%</div>
+                <div style="font-size:0.8rem; color:#D97706; font-weight:600;">{search_metrics['no_website_count']} oportunidades de venda</div>
+            </div>
+            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;">
+                <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;">Leads Ouro</div>
+                <div style="font-size:1.6rem; font-weight:800; color:#4338CA; margin:2px 0;">{search_metrics['lead_ouro_pct']}%</div>
+                <div style="font-size:0.8rem; color:#4338CA; font-weight:600;">{search_metrics['lead_ouro_count']} WhatsApp + Sem Website</div>
+            </div>
+            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;">
+                <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;">Reputação Média</div>
+                <div style="font-size:1.6rem; font-weight:800; color:#0F172A; margin:2px 0;">{search_metrics['avg_rating']} ★</div>
+                <div style="font-size:0.8rem; color:#64748B; font-weight:600;">{search_metrics['total_reviews']} avaliações no Maps</div>
+            </div>
+        </div>
+        """
+    )
+
+    # 2. Ferramenta: Caixa de Disparo em Massa WhatsApp
+    if st.session_state.get("show_dispatch_box", False):
+        with st.container(border=True):
+            st.markdown("#### Lista de Telefones para Disparo em Massa (WhatsApp)")
+            st.markdown("Números formatados no padrão internacional (`55` + DDD + 9 dígitos) prontos para copiar e colar no ZapVoice, WhatsSac, Z-API ou disparador de preferência:")
+            dispatch_phones = format_whatsapp_numbers_for_dispatch(filtered_df, prefix_country=True)
+            st.text_area("Telefones extraídos:", value=dispatch_phones, height=140, key="txt_area_dispatch_phones")
+            c_cl_disp, _ = st.columns([1.2, 4])
+            with c_cl_disp:
+                if st.button("Fechar caixa de disparo", key="btn_close_dispatch_box"):
+                    st.session_state["show_dispatch_box"] = False
+                    st.rerun()
+
+    # 3. Ferramenta: Caixa de Cópia para Google Sheets / Excel (Ctrl+V)
+    if st.session_state.get("show_sheets_box", False):
+        with st.container(border=True):
+            st.markdown("#### Copiar Tabela para Google Sheets ou Excel (Ctrl+V)")
+            st.markdown("Formato tabulado (TSV). Clique na caixa, dê **Ctrl+A** (selecionar tudo), **Ctrl+C** (copiar) e cole com **Ctrl+V** direto na sua planilha:")
+            tsv_data = format_tsv_for_google_sheets(filtered_df)
+            st.text_area("Tabela tabulada (TSV):", value=tsv_data, height=160, key="txt_area_tsv_sheets")
+            c_cl_tsv, _ = st.columns([1.2, 4])
+            with c_cl_tsv:
+                if st.button("Fechar caixa de cópia", key="btn_close_sheets_box"):
+                    st.session_state["show_sheets_box"] = False
+                    st.rerun()
 
     # Mockup 8: Modal de Preparar Exportação
     if st.session_state.get("export_modal_open", False):
@@ -2312,17 +2477,24 @@ def screen_resultados() -> None:
                     "Abordagem Direta ao Sócio / Decisor (CNPJ/QSA)",
                     "Fornecedor B2B & Parceria Comercial",
                     "Gestão de Reputação no Google Maps",
+                    "Escrever meu próprio script personalizado (Tags Dinâmicas)...",
                 ],
                 index=st.session_state.get("selected_pitch_idx", 0),
                 key="sb_pitch_selection",
                 help="O botão 'Abrir no WhatsApp' já abrirá a conversa com esta mensagem personalizada pronta para envio.",
             )
-            pitch_key = "decisor" if "Sócio" in pitch_label else ("digital" if "Sites" in pitch_label else ("b2b" if "Fornecedor" in pitch_label else "reputation"))
+            pitch_key = "custom" if "personalizado" in pitch_label.lower() else ("decisor" if "Sócio" in pitch_label else ("digital" if "Sites" in pitch_label else ("b2b" if "Fornecedor" in pitch_label else "reputation")))
 
         with c_tool2:
             filtro_score = st.selectbox(
                 "Classificação de Oportunidade",
-                ["Todos os Leads", "Apenas Alta Oportunidade (90%+)", "Apenas Celulares / WhatsApp"],
+                [
+                    "Todos os Leads",
+                    "Leads Ouro (WhatsApp Direto + Sem Website)",
+                    "Apenas Celulares / WhatsApp",
+                    "Poucas Avaliações (< 20 - Alta Oportunidade)",
+                    "Empresas Consolidadas (100+ Avaliações)",
+                ],
                 index=0,
                 key="sb_score_filter",
                 help="Filtra apenas as empresas com maior probabilidade de fechamento imediato.",
@@ -2337,15 +2509,42 @@ def screen_resultados() -> None:
                 horizontal=True,
             )
 
-    # Aplica filtro de score se selecionado
-    if "Alta Oportunidade" in filtro_score:
-        if "Score Num" in filtered_df.columns:
-            filtered_df = filtered_df[filtered_df["Score Num"] >= 90]
-        elif "Score Lead" in filtered_df.columns:
-            filtered_df = filtered_df[filtered_df["Score Lead"].str.contains("Ouro")]
+    # Editor de Script Customizado com Tags Dinâmicas
+    custom_pitch_template = ""
+    if pitch_key == "custom":
+        with st.container(border=True):
+            st.markdown("<div style='font-weight:700; color:#4338CA; font-size:0.9rem; margin-bottom:4px;'>Editor de Template WhatsApp Personalizado</div>", unsafe_allow_html=True)
+            default_template = st.session_state.get(
+                "custom_pitch_template",
+                "Olá {PrimeiroNome}, tudo bem? Localizei a {Empresa} em {Cidade} com excelente destaque (nota {Nota}). Analisei a presença digital de vocês e gostaria de apresentar uma oportunidade rápida. Poderia me confirmar quem cuida de novos negócios por aqui?"
+            )
+            custom_pitch_template = st.text_area(
+                "Template da mensagem:",
+                value=default_template,
+                height=90,
+                key="input_custom_pitch_template",
+                help="Use as tags para substituição automática em cada lead.",
+            )
+            st.session_state["custom_pitch_template"] = custom_pitch_template
+            st.caption("Tags dinâmicas suportadas: `{Empresa}`, `{Sócio}`, `{PrimeiroNome}`, `{Cargo}`, `{Bairro}`, `{Cidade}`, `{Segmento}`, `{Nota}`, `{Avaliações}`, `{Telefone}`, `{Website}`")
+
+    # Aplica filtro de oportunidade se selecionado
+    if "Leads Ouro" in filtro_score:
+        if "WhatsApp" in filtered_df.columns and "Website" in filtered_df.columns:
+            has_wa = filtered_df["WhatsApp"].astype(str).str.strip().ne("")
+            no_site = filtered_df["Website"].astype(str).str.strip().eq("")
+            filtered_df = filtered_df[has_wa & no_site]
     elif "Celulares" in filtro_score:
         if "Tipo Telefone" in filtered_df.columns:
             filtered_df = filtered_df[filtered_df["Tipo Telefone"] == "Celular / WhatsApp"]
+    elif "Poucas Avaliações" in filtro_score:
+        if "Avaliações" in filtered_df.columns:
+            rev_num = pd.to_numeric(filtered_df["Avaliações"].astype(str).str.extract(r"(\d+)", expand=False), errors="coerce").fillna(0)
+            filtered_df = filtered_df[rev_num < 20]
+    elif "Consolidadas" in filtro_score:
+        if "Avaliações" in filtered_df.columns:
+            rev_num = pd.to_numeric(filtered_df["Avaliações"].astype(str).str.extract(r"(\d+)", expand=False), errors="coerce").fillna(0)
+            filtered_df = filtered_df[rev_num >= 100]
 
     st.markdown("<div style='margin-bottom:12px;'></div>", unsafe_allow_html=True)
 
@@ -2376,6 +2575,7 @@ def screen_resultados() -> None:
             plan_limits=plan_limits,
             pitch_key=pitch_key,
             user_email=user_email,
+            custom_template=custom_pitch_template,
         )
         return
 
@@ -2439,7 +2639,7 @@ def screen_resultados() -> None:
                 wa_base = str(row.get("WhatsApp", "")).strip()
                 if wa_base:
                     # Mensagem personalizada automática por linha
-                    pitch_text = generate_pitch_message(row, pitch_key)
+                    pitch_text = generate_pitch_message(row, pitch_key, custom_template=custom_pitch_template)
                     sep = "&" if "?" in wa_base else "?"
                     wa_url = f"{wa_base}{sep}text={quote(pitch_text)}"
                     render_html(

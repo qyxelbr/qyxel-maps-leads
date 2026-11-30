@@ -146,17 +146,50 @@ def parse_rating_reviews(rating_text: str | None, reviews_text: str | None) -> t
     return rating, reviews
 
 
-def generate_pitch_message(row: Any, angle: str = "digital") -> str:
-    """Gera script de vendas personalizado e de alta conversão baseado nos dados reais da empresa."""
+def generate_pitch_message(row: Any, angle: str = "digital", custom_template: str = "") -> str:
+    """Gera script de vendas personalizado e de alta conversão baseado nos dados reais da empresa, com suporte a templates dinâmicos."""
     nome = str(row.get("Nome", "sua empresa")).strip()
     categoria = str(row.get("Categoria", "serviços")).strip().lower()
     cidade = str(row.get("Cidade", "")).strip()
     bairro = str(row.get("Bairro", "")).strip()
+    endereco = str(row.get("Endereço", "")).strip()
+    if not cidade and " - " in endereco:
+        parts = endereco.split(" - ")
+        if len(parts) >= 2:
+            cidade = parts[-1].split(",")[0].strip()
+
+    loc = f"{bairro}, {cidade}" if bairro and cidade else (bairro or cidade or "sua região")
     nota = str(row.get("Nota", "5.0")).strip()
     reviews = str(row.get("Avaliações", "0")).strip()
     website = str(row.get("Website", "")).strip()
+    socio = str(row.get("Sócio Principal", "Responsável")).strip()
+    cargo = str(row.get("Cargo Decisor", "Decisor")).strip()
+    primeiro_nome = socio.split()[0] if socio and socio != "Responsável" else "Olá"
 
-    loc = f"{bairro}, {cidade}" if bairro and cidade else (bairro or cidade or "sua região")
+    # Se template customizado com tags foi fornecido
+    if custom_template and custom_template.strip():
+        text = custom_template
+        replaces = {
+            "{Empresa}": nome,
+            "{Nome}": nome,
+            "{Sócio}": socio,
+            "{Socio}": socio,
+            "{Decisor}": socio,
+            "{PrimeiroNome}": primeiro_nome,
+            "{Cargo}": cargo,
+            "{Bairro}": bairro or "região",
+            "{Cidade}": cidade or "região",
+            "{Segmento}": categoria,
+            "{Categoria}": categoria,
+            "{Nota}": nota,
+            "{Avaliações}": reviews,
+            "{Avaliacoes}": reviews,
+            "{Website}": website or "sem website",
+            "{Telefone}": str(row.get("Telefone", "")),
+        }
+        for tag, val in replaces.items():
+            text = text.replace(tag, str(val))
+        return text.strip()
 
     if angle == "b2b":
         return (
@@ -166,13 +199,10 @@ def generate_pitch_message(row: Any, angle: str = "digital") -> str:
         )
 
     if angle == "decisor":
-        socio = str(row.get("Sócio Principal", "Responsável")).strip()
-        cargo = str(row.get("Cargo Decisor", "Diretor")).strip()
-        primeiro_nome = socio.split()[0]
         return (
             f"Olá {primeiro_nome}, tudo bem? Localizei seu contato como {cargo.lower()} da {nome}. "
-            f"Analisei a presença digital de vocês em {loc} e identifiquei 2 pontos onde estão perdendo clientes qualificados "
-            f"para a concorrência na região. Teria 3 minutos para eu lhe apresentar um breve diagnóstico?"
+            f"Analisei a presença digital de vocês em {loc} e identifiquei oportunidades claras de atrair novos clientes qualificados "
+            f"na região. Teria 3 minutos para eu lhe apresentar um breve panorama?"
         )
 
     if angle == "reputation":
@@ -281,3 +311,90 @@ def enrich_lead_intelligence(df: "pd.DataFrame") -> "pd.DataFrame":
     out["WhatsApp Abordagem"] = out.apply(_calc_wa_url, axis=1)
 
     return out
+
+
+def calculate_search_metrics(df: "pd.DataFrame") -> dict[str, Any]:
+    """Calcula estatísticas de oportunidade comercial sobre os resultados de busca."""
+    import pandas as pd
+
+    if df is None or df.empty:
+        return {
+            "total": 0,
+            "whatsapp_count": 0,
+            "whatsapp_pct": 0,
+            "no_website_count": 0,
+            "no_website_pct": 0,
+            "lead_ouro_count": 0,
+            "lead_ouro_pct": 0,
+            "avg_rating": "5.0",
+            "total_reviews": 0,
+        }
+
+    total = len(df)
+    has_wa_mask = df["WhatsApp"].astype(str).str.strip().ne("")
+    has_no_site_mask = df["Website"].astype(str).str.strip().eq("")
+    lead_ouro_mask = has_wa_mask & has_no_site_mask
+
+    wa_cnt = int(has_wa_mask.sum())
+    no_site_cnt = int(has_no_site_mask.sum())
+    ouro_cnt = int(lead_ouro_mask.sum())
+
+    try:
+        ratings = pd.to_numeric(df["Nota"].astype(str).str.replace(",", "."), errors="coerce").dropna()
+        avg_rat = f"{ratings.mean():.1f}" if not ratings.empty else "4.8"
+    except Exception:
+        avg_rat = "4.8"
+
+    try:
+        reviews_num = pd.to_numeric(df["Avaliações"].astype(str).str.extract(r"(\d+)", expand=False), errors="coerce").dropna()
+        tot_revs = int(reviews_num.sum()) if not reviews_num.empty else 0
+    except Exception:
+        tot_revs = 0
+
+    return {
+        "total": total,
+        "whatsapp_count": wa_cnt,
+        "whatsapp_pct": int(round((wa_cnt / total) * 100)) if total else 0,
+        "no_website_count": no_site_cnt,
+        "no_website_pct": int(round((no_site_cnt / total) * 100)) if total else 0,
+        "lead_ouro_count": ouro_cnt,
+        "lead_ouro_pct": int(round((ouro_cnt / total) * 100)) if total else 0,
+        "avg_rating": avg_rat,
+        "total_reviews": tot_revs,
+    }
+
+
+def format_whatsapp_numbers_for_dispatch(df: "pd.DataFrame", prefix_country: bool = True) -> str:
+    """Extrai todos os números válidos de celular/WhatsApp prontos para colar em disparadores."""
+    import re
+
+    if df is None or df.empty or "Telefone" not in df.columns:
+        return ""
+
+    numbers: list[str] = []
+    seen = set()
+
+    for _, row in df.iterrows():
+        raw = str(row.get("Telefone", "")).strip()
+        digits = re.sub(r"\D", "", raw)
+        if len(digits) in (10, 11):
+            if len(digits) == 10 and digits[2] in "789":
+                digits = digits[:2] + "9" + digits[2:]
+            if prefix_country and not digits.startswith("55"):
+                formatted = f"55{digits}"
+            else:
+                formatted = digits
+            if formatted not in seen:
+                seen.add(formatted)
+                numbers.append(formatted)
+
+    return "\n".join(numbers)
+
+
+def format_tsv_for_google_sheets(df: "pd.DataFrame") -> str:
+    """Formata o DataFrame em TSV (Tab-Separated) para Ctrl+V instantâneo no Google Sheets."""
+    if df is None or df.empty:
+        return ""
+    from src.exporter import prepare_export_dataframe
+    clean = prepare_export_dataframe(df)
+    return clean.to_csv(sep="\t", index=False)

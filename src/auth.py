@@ -75,11 +75,17 @@ def _init_db() -> None:
                     cidade TEXT NOT NULL,
                     telefone TEXT,
                     whatsapp_url TEXT,
+                    status TEXT DEFAULT 'Novo',
                     created_at TEXT NOT NULL,
                     UNIQUE(user_email, nome, telefone)
                 )
                 """
             )
+            try:
+                conn.execute("ALTER TABLE saved_leads ADD COLUMN status TEXT DEFAULT 'Novo'")
+                conn.commit()
+            except Exception:
+                pass
             # Tabela de Pagamentos e Pedidos (Mockups: Pagamentos & Revisão PIX)
             conn.execute(
                 """
@@ -478,17 +484,25 @@ def update_payment_status(order_id: str, new_status: str) -> bool:
 
 
 
-def save_lead(user_email: str, nome: str, segmento: str, cidade: str, telefone: str, whatsapp_url: str) -> bool:
-    """Salva um lead na base do usuário."""
+def save_lead(
+    user_email: str,
+    nome: str,
+    segmento: str,
+    cidade: str,
+    telefone: str,
+    whatsapp_url: str,
+    status: str = "Novo",
+) -> bool:
+    """Salva um lead na base do usuário com status inicial."""
     now_str = datetime.now().strftime("%d/%m/%Y")
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             conn.execute(
                 """
-                INSERT OR IGNORE INTO saved_leads (user_email, nome, segmento, cidade, telefone, whatsapp_url, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT OR IGNORE INTO saved_leads (user_email, nome, segmento, cidade, telefone, whatsapp_url, status, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (user_email.strip().lower(), nome.strip(), segmento.strip(), cidade.strip(), telefone.strip(), whatsapp_url.strip(), now_str),
+                (user_email.strip().lower(), nome.strip(), segmento.strip(), cidade.strip(), telefone.strip(), whatsapp_url.strip(), status.strip(), now_str),
             )
             conn.commit()
             return True
@@ -496,8 +510,23 @@ def save_lead(user_email: str, nome: str, segmento: str, cidade: str, telefone: 
         return False
 
 
+def update_lead_status(lead_id: int, new_status: str) -> bool:
+    """Atualiza o status de prospecção do lead (Mini-CRM Local)."""
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cur = conn.cursor()
+            cur.execute(
+                "UPDATE saved_leads SET status = ? WHERE id = ?",
+                (new_status.strip(), int(lead_id)),
+            )
+            conn.commit()
+            return cur.rowcount > 0
+    except Exception:
+        return False
+
+
 def get_saved_leads(user_email: str, query: str = "") -> list[dict[str, Any]]:
-    """Recupera os leads salvos do usuário, com suporte a busca textual."""
+    """Recupera os leads salvos do usuário com status do Mini-CRM e suporte a busca textual."""
     seed_demo_data(user_email)
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
@@ -506,7 +535,7 @@ def get_saved_leads(user_email: str, query: str = "") -> list[dict[str, Any]]:
                 q = f"%{query.strip().lower()}%"
                 cursor.execute(
                     """
-                    SELECT id, nome, segmento, cidade, telefone, whatsapp_url, created_at
+                    SELECT id, nome, segmento, cidade, telefone, whatsapp_url, created_at, status
                     FROM saved_leads
                     WHERE user_email = ? AND (LOWER(nome) LIKE ? OR LOWER(segmento) LIKE ? OR LOWER(cidade) LIKE ?)
                     ORDER BY id DESC
@@ -516,7 +545,7 @@ def get_saved_leads(user_email: str, query: str = "") -> list[dict[str, Any]]:
             else:
                 cursor.execute(
                     """
-                    SELECT id, nome, segmento, cidade, telefone, whatsapp_url, created_at
+                    SELECT id, nome, segmento, cidade, telefone, whatsapp_url, created_at, status
                     FROM saved_leads
                     WHERE user_email = ?
                     ORDER BY id DESC
@@ -533,6 +562,7 @@ def get_saved_leads(user_email: str, query: str = "") -> list[dict[str, Any]]:
                     "telefone": r[4],
                     "whatsapp_url": r[5],
                     "data": r[6],
+                    "status": r[7] if len(r) > 7 and r[7] else "Novo",
                 }
                 for r in rows
             ]

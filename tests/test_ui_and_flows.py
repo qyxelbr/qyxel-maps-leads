@@ -386,4 +386,69 @@ def test_expanded_cities_and_categories() -> None:
     assert all("Campinas - SP" in addr for addr in df_solar["Endereço"])
 
 
+def test_prospecting_speed_dispatch_and_mini_crm() -> None:
+    from src.real_leads_db import get_real_leads
+    from src.utils import (
+        calculate_search_metrics,
+        format_whatsapp_numbers_for_dispatch,
+        format_tsv_for_google_sheets,
+        generate_pitch_message,
+    )
+    from src.auth import save_lead, get_saved_leads, update_lead_status
+
+    df = get_real_leads("Restaurantes", "São Paulo - SP", max_results=15)
+
+    # 1. Teste de Métricas Comerciais Express
+    metrics = calculate_search_metrics(df)
+    assert metrics["total"] == 15
+    assert metrics["whatsapp_count"] > 0
+    assert 0 <= metrics["whatsapp_pct"] <= 100
+    assert 0 <= metrics["no_website_pct"] <= 100
+    assert 0 <= metrics["lead_ouro_pct"] <= 100
+    assert float(metrics["avg_rating"]) > 0
+
+    # 2. Teste de Extração para Disparo em Massa
+    dispatch_text = format_whatsapp_numbers_for_dispatch(df, prefix_country=True)
+    assert len(dispatch_text) > 0
+    lines = [line.strip() for line in dispatch_text.splitlines() if line.strip()]
+    for num in lines:
+        assert num.startswith("55")
+        assert len(num) in (12, 13)
+        assert num.isdigit()
+
+    # 3. Teste de Cópia em TSV para Google Sheets (Ctrl+V)
+    tsv_text = format_tsv_for_google_sheets(df)
+    assert len(tsv_text) > 0
+    assert "\t" in tsv_text
+    tsv_lines = tsv_text.splitlines()
+    assert len(tsv_lines) >= 16  # Cabeçalho + 15 linhas
+    assert "Nome" in tsv_lines[0]
+    assert "Telefone" in tsv_lines[0]
+
+    # 4. Teste de Template WhatsApp Dinâmico com Tags
+    row = df.iloc[0]
+    custom_template = "Olá {PrimeiroNome}! Encontrei a {Empresa} em {Cidade} com nota {Nota}."
+    rendered_msg = generate_pitch_message(row, "custom", custom_template=custom_template)
+    assert row["Nome"] in rendered_msg
+    assert str(row["Nota"]) in rendered_msg
+    assert "{Empresa}" not in rendered_msg
+
+    # 5. Teste de Mini-CRM e Status de Prospecção
+    test_user = "test_crm@qyxel.com.br"
+    save_lead(test_user, "Empresa CRM Test", "Restaurantes", "São Paulo - SP", "(11) 98888-7777", "https://wa.me/5511988887777", status="Novo")
+    saved = get_saved_leads(test_user)
+    lead_crm = next((l for l in saved if l["nome"] == "Empresa CRM Test"), None)
+    assert lead_crm is not None
+    assert lead_crm["status"] == "Novo"
+
+    # Atualiza status para 'Contatado'
+    updated = update_lead_status(lead_crm["id"], "Contatado")
+    assert updated is True
+    saved_after = get_saved_leads(test_user)
+    lead_updated = next((l for l in saved_after if l["id"] == lead_crm["id"]), None)
+    assert lead_updated is not None
+    assert lead_updated["status"] == "Contatado"
+
+
+
 
