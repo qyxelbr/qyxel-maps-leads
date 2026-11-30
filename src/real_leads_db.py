@@ -74,7 +74,7 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
         "id": "restaurantes",
         "nome": "Restaurantes & Gastronomia",
-        "icon": "🍽️",
+        "icon": "",
         "leads_aprox": "4.850+",
         "descricao": "Restaurantes, bistrôs, pizzarias, hamburguerias e cantinas",
         "nicho_busca": "Restaurantes",
@@ -82,7 +82,7 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
         "id": "odontologia",
         "nome": "Clínicas Odontológicas",
-        "icon": "🦷",
+        "icon": "",
         "leads_aprox": "3.120+",
         "descricao": "Dentistas, consultórios ortodônticos e clínicas de implantes",
         "nicho_busca": "Clínicas Odontológicas",
@@ -90,7 +90,7 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
         "id": "fitness",
         "nome": "Academias & Fitness",
-        "icon": "🏋️",
+        "icon": "",
         "leads_aprox": "2.400+",
         "descricao": "Academias de musculação, estúdios de crossfit e pilates",
         "nicho_busca": "Academias",
@@ -98,7 +98,7 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
         "id": "imobiliarias",
         "nome": "Imobiliárias & Corretores",
-        "icon": "🏢",
+        "icon": "",
         "leads_aprox": "2.890+",
         "descricao": "Imobiliárias comerciais, locação, corretores e incorporadoras",
         "nicho_busca": "Imobiliárias",
@@ -106,7 +106,7 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
         "id": "estetica",
         "nome": "Estética & Beleza",
-        "icon": "💇",
+        "icon": "",
         "leads_aprox": "3.650+",
         "descricao": "Salões de beleza, clínicas de estética, barbearias e spas",
         "nicho_busca": "Estética e Beleza",
@@ -114,7 +114,7 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
         "id": "advocacia",
         "nome": "Advocacia & Jurídico",
-        "icon": "⚖️",
+        "icon": "",
         "leads_aprox": "2.100+",
         "descricao": "Escritórios de advocacia trabalhista, tributária e cível",
         "nicho_busca": "Advocacia",
@@ -122,7 +122,7 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
         "id": "mecanica",
         "nome": "Oficinas & Automotivo",
-        "icon": "🚗",
+        "icon": "",
         "leads_aprox": "2.750+",
         "descricao": "Auto centers, mecânica geral, funilaria e autopeças",
         "nicho_busca": "Oficinas Mecânicas",
@@ -130,7 +130,7 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
         "id": "contabilidade",
         "nome": "Escritórios de Contabilidade",
-        "icon": "📊",
+        "icon": "",
         "leads_aprox": "1.950+",
         "descricao": "Contabilidades, consultorias fiscais e BPO financeiro",
         "nicho_busca": "Contabilidade",
@@ -138,7 +138,7 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
         "id": "medicina",
         "nome": "Clínicas Médicas & Saúde",
-        "icon": "🏥",
+        "icon": "",
         "leads_aprox": "2.300+",
         "descricao": "Clínicas médicas, policlínicas, dermatologia e diagnóstico",
         "nicho_busca": "Clínicas Médicas",
@@ -146,7 +146,7 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
         "id": "petshop",
         "nome": "Pet Shops & Veterinárias",
-        "icon": "🐾",
+        "icon": "",
         "leads_aprox": "2.420+",
         "descricao": "Pet shops, clínicas veterinárias, banho e tosa e hospitais pet",
         "nicho_busca": "Pet Shops",
@@ -154,7 +154,7 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
         "id": "varejo",
         "nome": "Lojas de Roupas & Moda",
-        "icon": "🛍️",
+        "icon": "",
         "leads_aprox": "3.900+",
         "descricao": "Boutiques de moda, vestuário, calçados e confecções",
         "nicho_busca": "Lojas de Roupas",
@@ -162,7 +162,7 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
     {
         "id": "hoteis",
         "nome": "Hotéis & Hospedagem",
-        "icon": "🏨",
+        "icon": "",
         "leads_aprox": "1.450+",
         "descricao": "Hotéis, pousadas, flats e resorts em capitais e polo turístico",
         "nicho_busca": "Hotéis",

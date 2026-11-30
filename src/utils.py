@@ -178,20 +178,20 @@ def generate_pitch_message(row: Any, angle: str = "digital") -> str:
     if angle == "reputation":
         return (
             f"Olá! Localizei o perfil da {nome} no Google Maps em {loc}. "
-            f"Notei que vocês têm nota {nota}★ e {reviews} avaliações, e vejo uma oportunidade clara de atrair mais clientes "
+            f"Notei que vocês têm nota {nota} e {reviews} avaliações, e vejo uma oportunidade clara de atrair mais clientes "
             f"destacando vocês no topo das buscas locais. Quem responde pela presença digital da empresa?"
         )
 
     # Padrão: digital / vendas (detecta se tem ou não website)
     if not website:
         return (
-            f"Olá! Localizei a {nome} no Google Maps em {loc} com excelente nota ({nota}★), "
+            f"Olá! Localizei a {nome} no Google Maps em {loc} com excelente nota ({nota}), "
             f"mas reparei que vocês ainda não possuem um website oficial ou cardápio digital próprio para pedidos diretos. "
             f"Vocês já recebem pedidos e cotações de clientes por este WhatsApp?"
         )
 
     return (
-        f"Olá! Encontrei a {nome} com destaque no Google Maps ({nota}★ em {loc}). "
+        f"Olá! Encontrei a {nome} com destaque no Google Maps (nota {nota} em {loc}). "
         f"Gostaria de tirar uma dúvida rápida sobre os serviços e atendimento de vocês. "
         f"Poderiam me informar por aqui?"
     )
@@ -222,20 +222,20 @@ def enrich_lead_intelligence(df: "pd.DataFrame") -> "pd.DataFrame":
 
         if is_mobile and has_wa and no_site:
             score_num = 95 if reviews >= 10 else 90
-            score_label = "🥇 Lead Ouro"
-            termo = "🔥 Lead Fervendo"
+            score_label = "Lead Ouro"
+            termo = "Alta Oportunidade"
             diag = "Sem website próprio no Maps · WhatsApp direto verificado · Alta chance de fechamento"
             gancho = "Oferecer website, cardápio online ou tráfego pago para captar clientes sem comissões."
         elif is_mobile and has_wa:
             score_num = 82 if nota >= 4.5 else 78
-            score_label = "🥈 Lead Prata"
-            termo = "⚡ Lead Quente"
-            diag = f"Website ativo ({row.get('Website', '')}) · WhatsApp verificado · Nota {nota}★"
+            score_label = "Lead Prata"
+            termo = "Oportunidade Ativa"
+            diag = f"Website ativo ({row.get('Website', '')}) · WhatsApp verificado · Nota {nota}"
             gancho = "Apresentar melhorias de conversão, fornecimento ou expansão de vendas."
         else:
             score_num = 50
-            score_label = "🥉 Lead Bronze"
-            termo = "❄️ Contato Tradicional"
+            score_label = "Lead Bronze"
+            termo = "Contato Comercial"
             diag = "Telefone fixo/comercial · Presença institucional padrão"
             gancho = "Atendimento via secretária ou telefone fixo comercial."
 

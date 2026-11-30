@@ -152,7 +152,7 @@ def generate_audit_html(row: Any, custom_agency_name: str = "Auditoria Comercial
 <body>
 
   <div class="no-print" style="text-align:center; margin-bottom:20px;">
-    <button class="btn-print" onclick="window.print()">🖨️ Imprimir / Salvar em PDF</button>
+    <button class="btn-print" onclick="window.print()">Imprimir / Salvar em PDF</button>
   </div>
 
   <div class="container">
@@ -170,7 +170,7 @@ def generate_audit_html(row: Any, custom_agency_name: str = "Auditoria Comercial
         <strong>Segmento:</strong> {categoria} &nbsp;|&nbsp; <strong>Decisor / Sócio:</strong> {socio} ({cargo})
       </div>
       <div style="color: #64748B; font-size: 0.85rem; margin-top: 6px;">
-        📍 {endereco} &nbsp;|&nbsp; 📞 {telefone} &nbsp;|&nbsp; 📋 CNPJ: {cnpj}
+        Localização: {endereco} &nbsp;|&nbsp; Tel: {telefone} &nbsp;|&nbsp; CNPJ: {cnpj}
       </div>
     </div>
 
@@ -185,17 +185,17 @@ def generate_audit_html(row: Any, custom_agency_name: str = "Auditoria Comercial
 
     <div class="grid-2">
       <div class="card">
-        <h3 style="font-size: 1.05rem; font-weight: 800; margin-top: 0; color:#0F172A;">📊 Raio-X de Presença nos Canais</h3>
+        <h3 style="font-size: 1.05rem; font-weight: 800; margin-top: 0; color:#0F172A;">Diagnóstico de Presença nos Canais</h3>
         <ul class="check-list">
           <li><strong>Website Próprio / Cardápio:</strong> {site_badge}</li>
           <li><strong>Canal WhatsApp:</strong> {wa_badge}</li>
-          <li><strong>Reputação Google Maps:</strong> ⭐ {nota}★ ({reviews} avaliações)</li>
+          <li><strong>Reputação Google Maps:</strong> Nota {nota} / 5.0 ({reviews} avaliações)</li>
           <li><strong>Porte & Estrutura:</strong> {capital} · Ativa</li>
         </ul>
       </div>
 
       <div class="card">
-        <h3 style="font-size: 1.05rem; font-weight: 800; margin-top: 0; color:#0F172A;">⚠️ Risco & Perda de Clientes</h3>
+        <h3 style="font-size: 1.05rem; font-weight: 800; margin-top: 0; color:#0F172A;">Análise de Risco & Clientes Perdidos</h3>
         <p style="font-size: 0.9rem; color: #475569; line-height: 1.5; margin: 0 0 10px 0;">
           {"O estabelecimento não possui página própria de captura, perdendo cerca de 42% dos clientes que pesquisam no Google para concorrentes diretos com site ou cardápio online." if not has_site else "O estabelecimento possui presença digital, porém pode otimizar a velocidade de resposta de leads e conversão via tráfego pago."}
         </p>
@@ -206,7 +206,7 @@ def generate_audit_html(row: Any, custom_agency_name: str = "Auditoria Comercial
     </div>
 
     <div class="card" style="margin-bottom: 24px;">
-      <h3 style="font-size: 1.05rem; font-weight: 800; margin-top: 0; color:#0F172A;">🚀 Plano de Ação Recomendado (30 Dias)</h3>
+      <h3 style="font-size: 1.05rem; font-weight: 800; margin-top: 0; color:#0F172A;">Plano de Ação Estratégico (30 Dias)</h3>
       <ol style="color: #334155; font-size: 0.92rem; line-height: 1.6; margin: 0; padding-left: 20px;">
         <li><strong>Implementação de Página / Cardápio de Alta Conversão:</strong> Reduzir atrito de compra e centralizar pedidos diretamente no WhatsApp.</li>
         <li><strong>Automação de Respostas e Captação de Avaliações 5 Estrelas:</strong> Subir o ranking de relevância no Google Maps para o topo da cidade.</li>

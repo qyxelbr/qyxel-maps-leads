@@ -768,7 +768,7 @@ def render_roi_calculator(total_leads: int = 50, plan_price: float = 37.0) -> No
         <div style="background: linear-gradient(135deg, #101828 0%, #1E1B4B 100%); border-radius: 14px; padding: 22px 24px; color: #FFFFFF; margin: 16px 0; border: 1px solid #3730A3;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:12px;">
                 <div style="font-weight:800; font-size:1.1rem; color:#A5B4FC; display:flex; align-items:center; gap:8px;">
-                    <span>🧮</span> Simulador de Retorno Comercial (ROI)
+                    Simulador de Retorno Comercial (ROI)
                 </div>
                 <span style="background:#4338CA; color:#E0E7FF; font-size:0.75rem; font-weight:700; padding:4px 10px; border-radius:20px;">
                     Base: Lista de {leads_count} Empresas
@@ -795,7 +795,7 @@ def render_roi_calculator(total_leads: int = 50, plan_price: float = 37.0) -> No
             </div>
 
             <div style="font-size:0.85rem; color:#CBD5E1; line-height:1.4;">
-                💡 <strong>Por que o investimento se paga:</strong> Ao fechar apenas <strong>1 único cliente</strong> com os telefones e sócios desta lista, você paga o acesso da ferramenta e lucra dezenas de vezes mais.
+                <strong>Análise de Retorno:</strong> Ao fechar apenas <strong>1 único cliente</strong> com os contatos e sócios desta lista, você cobre o investimento da ferramenta com margem substancial.
             </div>
         </div>
         """
@@ -908,7 +908,7 @@ def screen_home_hero() -> None:
 
         # Barra de Busca Instantânea "Zero Fricção" no Hero
         with st.container(border=True):
-            st.markdown("<div style='font-size:0.85rem; font-weight:700; color:#5849E8; margin-bottom:8px;'>⚡ Teste Gratuito Imediato (Sem Cadastro):</div>", unsafe_allow_html=True)
+            st.markdown("<div style='font-size:0.85rem; font-weight:700; color:#5849E8; margin-bottom:8px;'>Teste Demonstrativo Imediato (Sem Cadastro):</div>", unsafe_allow_html=True)
             c_h_nicho, c_h_cid = st.columns([1.2, 1.2])
             with c_h_nicho:
                 hero_nicho = st.text_input("Segmento", value="Restaurantes", label_visibility="collapsed", key="hero_input_nicho", placeholder="Ex: Restaurantes, Odonto...")
@@ -921,7 +921,7 @@ def screen_home_hero() -> None:
                     key="hero_select_cidade",
                 )
 
-            if st.button("🚀 Buscar Empresas Gratuitamente", key="btn_hero_instant_search", type="primary", use_container_width=True):
+            if st.button("Buscar Empresas Agora", key="btn_hero_instant_search", type="primary", use_container_width=True):
                 cidade_clean = hero_cidade.split(" - ")[0]
                 estado_clean = hero_cidade.split(" - ")[1] if " - " in hero_cidade else "SP"
                 df_leads = get_real_leads(hero_nicho, hero_cidade, estado_clean, max_results=30)
@@ -1228,9 +1228,9 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                     render_html(f"<div style='font-weight:700; color:#101828;'>{pay['amount']}</div>")
                 with pr3:
                     if "Confirmado" in pay["status"]:
-                        render_html("<span style='background:#ECFDF3; color:#027A48; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>✓ Confirmado</span>")
+                        render_html("<span style='background:#ECFDF3; color:#027A48; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>Confirmado</span>")
                     else:
-                        render_html("<span style='background:#FEF0C7; color:#B54708; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>⏳ Aguardando confirmação</span>")
+                        render_html("<span style='background:#FEF0C7; color:#B54708; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>Aguardando confirmação</span>")
                 with pr4:
                     if "Confirmado" in pay["status"]:
                         st.write("—")
@@ -1366,7 +1366,7 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                 )
             with rc_col3:
                 st.markdown("<div style='margin-top:28px;'></div>", unsafe_allow_html=True)
-                st.success("✅ WhatsApp & Dados Reais")
+                st.success("WhatsApp & Dados Reais")
 
         st.markdown("<div style='margin-top:16px;'></div>", unsafe_allow_html=True)
 
@@ -1436,8 +1436,8 @@ def screen_detalhes_empresa() -> None:
         c_info, c_actions = st.columns([2.2, 1.2], gap="large")
 
         with c_info:
-            score_lead = lead.get("Score Lead", "🥈 Lead Prata")
-            termo = lead.get("Termômetro", "🔥 Lead Fervendo" if "Ouro" in score_lead else "⚡ Lead Quente")
+            score_lead = lead.get("Score Lead", "Lead Prata")
+            termo = lead.get("Termômetro", "Alta Oportunidade" if "Ouro" in score_lead else "Oportunidade Ativa")
             score_num = lead.get("Score Num", 90 if "Ouro" in score_lead else 75)
             oportunidade = lead.get("Oportunidade Comercial", "Contato ativo para vendas")
             gancho = lead.get("Gancho de Abordagem", "Oferecer website, cardápio online ou tráfego pago.")
@@ -1459,17 +1459,17 @@ def screen_detalhes_empresa() -> None:
                     </span>
                 </div>
                 <div style='color:#5849E8; font-weight:600; font-size:0.88rem; margin-bottom:14px;'>
-                    🎯 {oportunidade}
+                    {oportunidade}
                 </div>
                 """
             )
 
-            # Box de Raio-X & Diagnóstico Comercial
-            site_status = "✅ Website Ativo" if has_website else "❌ Sem Website no Maps (Alta Oportunidade)"
+            # Box de Diagnóstico Comercial
+            site_status = "Website Ativo" if has_website else "Sem Website no Maps (Oportunidade)"
             site_badge_bg = "#DCFCE7" if has_website else "#FEE2E2"
             site_badge_col = "#15803D" if has_website else "#991B1B"
 
-            tel_status = "📱 Celular WhatsApp Direto" if is_mobile else "☎️ Telefone Fixo Comercial"
+            tel_status = "WhatsApp Direto" if is_mobile else "Telefone Fixo Comercial"
             tel_badge_bg = "#DCFCE7" if is_mobile else "#F1F5F9"
             tel_badge_col = "#15803D" if is_mobile else "#475467"
 
@@ -1477,15 +1477,15 @@ def screen_detalhes_empresa() -> None:
                 f"""
                 <div style='background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:14px 16px; margin-bottom:18px;'>
                     <div style='font-size:0.85rem; font-weight:700; color:#0F172A; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.04em;'>
-                        🔍 Raio-X & Diagnóstico Comercial
+                        Diagnóstico Comercial
                     </div>
                     <div style='display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;'>
                         <span style='background:{site_badge_bg}; color:{site_badge_col}; font-weight:700; font-size:0.78rem; padding:4px 10px; border-radius:8px;'>{site_status}</span>
                         <span style='background:{tel_badge_bg}; color:{tel_badge_col}; font-weight:700; font-size:0.78rem; padding:4px 10px; border-radius:8px;'>{tel_status}</span>
-                        <span style='background:#FEF3C7; color:#92400E; font-weight:700; font-size:0.78rem; padding:4px 10px; border-radius:8px;'>★ {lead.get('Nota', '5.0')} ({lead.get('Avaliações', 0)} avaliações)</span>
+                        <span style='background:#FEF3C7; color:#92400E; font-weight:700; font-size:0.78rem; padding:4px 10px; border-radius:8px;'>Nota {lead.get('Nota', '5.0')} ({lead.get('Avaliações', 0)} avaliações)</span>
                     </div>
                     <div style='font-size:0.82rem; color:#334155;'>
-                        <strong>💡 Gancho de Abordagem:</strong> {gancho}
+                        <strong>Gancho de Abordagem:</strong> {gancho}
                     </div>
                 </div>
                 """
@@ -1504,7 +1504,7 @@ def screen_detalhes_empresa() -> None:
                 ("Bairro", lead.get("Bairro", "Centro")),
                 ("Endereço", lead.get("Endereço", "Endereço comercial")),
                 ("CEP", lead.get("CEP", "—")),
-                ("Avaliações", f"{lead.get('Nota', '5.0')} ({lead.get('Avaliações', 0)} avaliações)"),
+                ("Avaliações", f"Nota {lead.get('Nota', '5.0')} ({lead.get('Avaliações', 0)} avaliações)"),
                 ("Website", lead.get("Website", "—")),
             ]
 
@@ -1553,7 +1553,7 @@ def screen_detalhes_empresa() -> None:
             render_html(
                 f"""
                 <a href='{audit_uri}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #5849E8; background:#EEECFD; color:#5849E8; border-radius:10px; padding:10px 16px; text-decoration:none; font-weight:700; margin-bottom:10px;'>
-                    📄 Abrir Dossiê de Auditoria (PDF)
+                    Dossiê de Auditoria (PDF)
                 </a>
                 """
             )
@@ -1648,7 +1648,7 @@ def screen_nova_busca() -> None:
             </div>
             """
         )
-        if st.button("📂 Ver Listas Prontas", key="btn_switch_ready_lists", use_container_width=True):
+        if st.button("Ver Listas Prontas", key="btn_switch_ready_lists", use_container_width=True):
             st.session_state["nav_view"] = "ready_lists"
             st.rerun()
 
@@ -1659,14 +1659,14 @@ def screen_nova_busca() -> None:
             unsafe_allow_html=True,
         )
         quick_niches = [
-            ("🍽️ Restaurantes", "Restaurantes"),
-            ("🦷 Odontologia", "Clínicas Odontológicas"),
-            ("🏋️ Academias", "Academias"),
-            ("🏢 Imobiliárias", "Imobiliárias"),
-            ("💇 Estética", "Estética e Beleza"),
-            ("⚖️ Advocacia", "Advocacia"),
-            ("🚗 Oficinas", "Oficinas Mecânicas"),
-            ("📊 Contabilidade", "Contabilidade"),
+            ("Restaurantes", "Restaurantes"),
+            ("Odontologia", "Clínicas Odontológicas"),
+            ("Academias", "Academias"),
+            ("Imobiliárias", "Imobiliárias"),
+            ("Estética & Beleza", "Estética e Beleza"),
+            ("Advocacia", "Advocacia"),
+            ("Oficinas Mecânicas", "Oficinas Mecânicas"),
+            ("Contabilidade", "Contabilidade"),
         ]
         # Renderiza em 2 linhas de 4 colunas para manter legibilidade e fluidez no mobile
         for row_start in range(0, len(quick_niches), 4):
@@ -1718,7 +1718,7 @@ def screen_nova_busca() -> None:
             )
 
         # Filtros Avançados de Qualificação
-        with st.expander("⚙️ Filtros Avançados de Qualificação de Leads", expanded=True):
+        with st.expander("Filtros Avançados de Qualificação de Leads", expanded=True):
             st.markdown(
                 "<span style='font-size:0.83rem; font-weight:700; color:#344054;'>Canais de Contato & Presença Digital:</span>",
                 unsafe_allow_html=True,
@@ -1902,15 +1902,15 @@ def render_esteira_prospeccao(
     render_html(
         f"""
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.88rem; font-weight:700; color:#5849E8; margin:-4px 0 16px 0;">
-            <span>⚡ Esteira Rápida: Empresa {cur_idx + 1} de {total}</span>
+            <span>Esteira de Prospecção: Empresa {cur_idx + 1} de {total}</span>
             <span>{int(prog_pct * 100)}% da lista analisada</span>
         </div>
         """
     )
 
     with st.container(border=True):
-        score_lead = row.get("Score Lead", "🥈 Lead Prata")
-        termo = row.get("Termômetro", "🔥 Lead Fervendo" if "Ouro" in score_lead else "⚡ Lead Quente")
+        score_lead = row.get("Score Lead", "Lead Prata")
+        termo = row.get("Termômetro", "Alta Oportunidade" if "Ouro" in score_lead else "Oportunidade Ativa")
         score_num = row.get("Score Num", 95 if "Ouro" in score_lead else 78)
         has_site = bool(str(row.get("Website", "")).strip())
         gancho = row.get("Gancho de Abordagem", "Oferecer website, cardápio online ou tráfego pago.")
@@ -1941,7 +1941,7 @@ def render_esteira_prospeccao(
         # Metadados Centrais e Enriquecimento Corporativo
         phone_val = str(row.get("Telefone", "")).strip()
         phone_display = mask_phone(phone_val) if plan_limits["masked"] else phone_val
-        site_str = f"<a href='{row.get('Website')}' target='_blank' style='color:#5849E8; font-weight:600;'>{row.get('Website')}</a>" if has_site else "<span style='color:#B91C1C; font-weight:700;'>❌ Sem website no Maps (Oportunidade)</span>"
+        site_str = f"<a href='{row.get('Website')}' target='_blank' style='color:#5849E8; font-weight:600;'>{row.get('Website')}</a>" if has_site else "<span style='color:#B91C1C; font-weight:700;'>Sem website no Maps (Oportunidade)</span>"
         socio_nome = row.get("Sócio Principal", "Sócio Administrador")
         socio_cargo = row.get("Cargo Decisor", "Decisor")
         cnpj_val = row.get("CNPJ", "—")
@@ -1964,7 +1964,7 @@ def render_esteira_prospeccao(
                 </div>
                 <div>
                     <div style="font-size:0.72rem; color:#64748B; font-weight:700; text-transform:uppercase;">Avaliações Google</div>
-                    <div style="font-size:0.95rem; font-weight:700; color:#D97706;">★ {row.get('Nota', '5.0')} <span style="font-size:0.78rem; color:#64748B; font-weight:500;">({row.get('Avaliações', 0)})</span></div>
+                    <div style="font-size:0.95rem; font-weight:700; color:#D97706;">Nota {row.get('Nota', '5.0')} <span style="font-size:0.78rem; color:#64748B; font-weight:500;">({row.get('Avaliações', 0)})</span></div>
                 </div>
             </div>
             """
@@ -1974,7 +1974,7 @@ def render_esteira_prospeccao(
         render_html(
             f"""
             <div style="background:#EEECFD; border-left:4px solid #5849E8; border-radius:4px; padding:10px 14px; margin-bottom:18px;">
-                <span style="font-weight:700; color:#5849E8; font-size:0.85rem;">🎯 Gancho de Abordagem Sugerido:</span>
+                <span style="font-weight:700; color:#5849E8; font-size:0.85rem;">Gancho de Abordagem:</span>
                 <span style="color:#344054; font-size:0.85rem; margin-left:6px;">{gancho}</span>
             </div>
             """
@@ -2009,7 +2009,7 @@ def render_esteira_prospeccao(
                     """
                 )
             elif plan_limits["masked"]:
-                if st.button("🔓 Liberar PRO para Abrir no WhatsApp", key=f"btn_pro_est_{cur_idx}", type="primary", use_container_width=True):
+                if st.button("Liberar Acesso para Abrir no WhatsApp", key=f"btn_pro_est_{cur_idx}", type="primary", use_container_width=True):
                     st.session_state["nav_view"] = "plans"
                     st.rerun()
             else:
@@ -2020,11 +2020,11 @@ def render_esteira_prospeccao(
             render_html(
                 f"""
                 <a href='{est_audit_uri}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:6px; border:1px solid #5849E8; background:#EEECFD; color:#5849E8; border-radius:8px; padding:10px 14px; text-decoration:none; font-weight:700; font-size:0.88rem; margin-bottom:8px;'>
-                    📄 Dossiê PDF
+                    Dossiê PDF
                 </a>
                 """
             )
-            if st.button("⭐ Salvar nos Favoritos", key=f"btn_fav_est_{cur_idx}", use_container_width=True):
+            if st.button("Salvar nos Favoritos", key=f"btn_fav_est_{cur_idx}", use_container_width=True):
                 save_lead(
                     user_email=user_email,
                     nome=str(row.get("Nome", "")),
@@ -2047,7 +2047,7 @@ def render_esteira_prospeccao(
 
         with nav_c2:
             if cur_idx < total - 1:
-                if st.button("Marcar como Contatado & Próximo ➔", key="btn_next_contacted", type="primary", use_container_width=True):
+                if st.button("Marcar como Contatado & Próximo →", key="btn_next_contacted", type="primary", use_container_width=True):
                     save_lead(
                         user_email=user_email,
                         nome=str(row.get("Nome", "")),
@@ -2061,11 +2061,11 @@ def render_esteira_prospeccao(
 
         with nav_c3:
             if cur_idx < total - 1:
-                if st.button("Pular Empresa ➔", key="btn_skip_lead", use_container_width=True):
+                if st.button("Pular Empresa →", key="btn_skip_lead", use_container_width=True):
                     st.session_state["esteira_lead_idx"] = cur_idx + 1
                     st.rerun()
             else:
-                st.success("🎉 Você analisou todas as empresas da esteira!")
+                st.success("Você analisou todas as empresas da lista.")
 
 
 def screen_resultados() -> None:
@@ -2172,7 +2172,7 @@ def screen_resultados() -> None:
                 render_html(
                     f"""
                     <div style="background:#FEF2F2; border:1px solid #FCA5A5; border-radius:10px; padding:18px; margin-bottom:16px;">
-                        <h4 style="color:#991B1B; margin:0 0 6px 0; font-size:1.1rem; font-weight:800;">🔒 Exportação Completa em Excel (.xlsx)</h4>
+                        <h4 style="color:#991B1B; margin:0 0 6px 0; font-size:1.1rem; font-weight:800;">Exportação Completa em Excel (.xlsx)</h4>
                         <p style="color:#7F1D1D; font-size:0.92rem; margin:0 0 10px 0;">
                             A exportação direta para planilha Excel e CSV com todos os telefones de WhatsApp, identificação de sócios e CNPJ é exclusiva para clientes ativos.
                         </p>
@@ -2186,7 +2186,7 @@ def screen_resultados() -> None:
 
                 col_exp_pix1, col_exp_pix2 = st.columns([1.5, 1])
                 with col_exp_pix1:
-                    if st.button("⚡ Desbloquear Exportação no PIX (R$ 37)", key="btn_unlock_pix_export", type="primary", use_container_width=True):
+                    if st.button("Desbloquear Exportação no PIX (R$ 37)", key="btn_unlock_pix_export", type="primary", use_container_width=True):
                         st.session_state["selected_plan"] = "starter"
                         st.session_state["nav_view"] = "pix"
                         st.rerun()
@@ -2230,7 +2230,7 @@ def screen_resultados() -> None:
         c_tool1, c_tool2, c_tool3 = st.columns([2.4, 1.4, 1.4], gap="medium")
         with c_tool1:
             pitch_label = st.selectbox(
-                "🎯 Abordagem de Vendas (WhatsApp Automático)",
+                "Abordagem Comercial (WhatsApp)",
                 [
                     "Venda de Sites & Presença Digital (Sem Website)",
                     "Abordagem Direta ao Sócio / Decisor (CNPJ/QSA)",
@@ -2245,8 +2245,8 @@ def screen_resultados() -> None:
 
         with c_tool2:
             filtro_score = st.selectbox(
-                "🔥 Termômetro de Vendas",
-                ["Todos os Leads", "Apenas Leads Fervendo (90%+)", "Apenas Celulares / WhatsApp"],
+                "Classificação de Oportunidade",
+                ["Todos os Leads", "Apenas Alta Oportunidade (90%+)", "Apenas Celulares / WhatsApp"],
                 index=0,
                 key="sb_score_filter",
                 help="Filtra apenas as empresas com maior probabilidade de fechamento imediato.",
@@ -2255,14 +2255,14 @@ def screen_resultados() -> None:
         with c_tool3:
             view_mode = st.radio(
                 "Modo de Exibição",
-                ["📋 Modo Lista", "⚡ Esteira Rápida"],
+                ["Modo Lista", "Esteira Rápida"],
                 index=st.session_state.get("view_mode_idx", 0),
                 key="rb_view_mode_toggle",
                 horizontal=True,
             )
 
     # Aplica filtro de score se selecionado
-    if "Fervendo" in filtro_score:
+    if "Alta Oportunidade" in filtro_score:
         if "Score Num" in filtered_df.columns:
             filtered_df = filtered_df[filtered_df["Score Num"] >= 90]
         elif "Score Lead" in filtered_df.columns:
@@ -2280,7 +2280,7 @@ def screen_resultados() -> None:
             f"""
             <div style="background:#EEECFD; border:1px solid #C7D2FE; border-radius:10px; padding:12px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                 <div>
-                    <span style="font-weight:800; color:#4338CA; font-size:0.95rem;">🎁 Degustação Gratuita Liberada:</span>
+                    <span style="font-weight:800; color:#4338CA; font-size:0.95rem;">Amostra Demonstrativa:</span>
                     <span style="color:#3730A3; font-size:0.9rem; margin-left:6px;">Exibindo os primeiros 5 leads completos com WhatsApp, identificação de sócios e dossiê.</span>
                 </div>
                 <span style="background:#4338CA; color:#FFFFFF; font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:12px;">
@@ -2309,8 +2309,8 @@ def screen_resultados() -> None:
 
     for idx, row in leads_to_show.iterrows():
         with st.container(border=True):
-            score_lead = row.get("Score Lead", "🥈 Lead Prata")
-            termo = row.get("Termômetro", "🔥 Lead Fervendo" if "Ouro" in score_lead else "⚡ Lead Quente")
+            score_lead = row.get("Score Lead", "Lead Prata")
+            termo = row.get("Termômetro", "Alta Oportunidade" if "Ouro" in score_lead else "Oportunidade Ativa")
             oportunidade = row.get("Oportunidade Comercial", "")
             score_color = "#D97706" if "Ouro" in score_lead else ("#4B5563" if "Prata" in score_lead else "#92400E")
             score_bg = "#FEF3C7" if "Ouro" in score_lead else ("#F3F4F6" if "Prata" in score_lead else "#FFEDD5")
@@ -2335,26 +2335,26 @@ def screen_resultados() -> None:
                     render_html(
                         f"""
                         <div style='font-size:0.8rem; color:#4F46E5; font-weight:600; margin-top:2px;'>
-                            👔 Sócio / Decisor: <strong>{socio_lead}</strong> ({cargo_lead}) · CNPJ: {cnpj_lead}
+                            Sócio / Decisor: <strong>{socio_lead}</strong> ({cargo_lead}) · CNPJ: {cnpj_lead}
                         </div>
                         """
                     )
                 if oportunidade:
-                    render_html(f"<div style='color:#059669; font-size:0.78rem; font-weight:600; margin-top:2px;'>🎯 {oportunidade}</div>")
+                    render_html(f"<div style='color:#059669; font-size:0.78rem; font-weight:600; margin-top:2px;'>{oportunidade}</div>")
 
             with rc2:
                 phone_val = str(row.get("Telefone", "")).strip()
                 # Para os 5 leads de demonstração, nunca mascara para que o usuário sinta o valor real do produto
                 phone_display = phone_val
                 render_html(f"<div style='font-weight:700; color:#101828; font-size:0.95rem;'>{phone_display or '—'}</div>")
-                render_html(f"<div style='color:#667085; font-size:0.82rem;'>Nota: ★ {row.get('Nota', '5.0')} ({row.get('Avaliações', 0)})</div>")
+                render_html(f"<div style='color:#667085; font-size:0.82rem;'>Nota: {row.get('Nota', '5.0')} ({row.get('Avaliações', 0)})</div>")
 
             with rc3:
                 row_audit_uri = get_audit_data_uri(row)
                 render_html(
                     f"""
                     <a href='{row_audit_uri}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:4px; border:1px solid #5849E8; background:#EEECFD; color:#5849E8; border-radius:8px; padding:6px 10px; text-decoration:none; font-weight:700; font-size:0.8rem; margin-bottom:6px;'>
-                        📄 Dossiê PDF
+                        Dossiê PDF
                     </a>
                     """
                 )
@@ -2389,7 +2389,7 @@ def screen_resultados() -> None:
         render_html(
             f"""
             <div style="background:#FFFFFF; border:2px dashed #6366F1; border-radius:14px; padding:28px 20px; text-align:center; margin:24px 0 16px 0; box-shadow:0 4px 18px rgba(99, 102, 241, 0.08);">
-                <div style="font-size:2.2rem; margin-bottom:8px;">🔒</div>
+                <div style="font-size:0.85rem; font-weight:700; color:#4F46E5; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Acesso Completo</div>
                 <h3 style="font-size:1.45rem; font-weight:800; color:#101828; margin:0 0 6px 0;">
                     Desbloqueie mais {leads_restantes} empresas qualificadas desta busca
                 </h3>
@@ -2403,12 +2403,12 @@ def screen_resultados() -> None:
 
         pw_c1, pw_c2 = st.columns([1.5, 1], gap="medium")
         with pw_c1:
-            if st.button(f"⚡ Desbloquear Todas as {total_count} Empresas no PIX (R$ 37)", key="btn_unlock_all_pix", type="primary", use_container_width=True):
+            if st.button(f"Desbloquear Todas as {total_count} Empresas no PIX (R$ 37)", key="btn_unlock_all_pix", type="primary", use_container_width=True):
                 st.session_state["selected_plan"] = "starter"
                 st.session_state["nav_view"] = "pix"
                 st.rerun()
         with pw_c2:
-            if st.button("🔑 Já sou assinante / Fazer login", key="btn_login_from_paywall", use_container_width=True):
+            if st.button("Acessar conta existente", key="btn_login_from_paywall", use_container_width=True):
                 st.session_state["nav_view"] = "auth"
                 st.rerun()
 
@@ -2667,11 +2667,11 @@ def screen_pix() -> None:
                 key="pix_receipt_email_input",
             )
 
-            if st.button("✉ Enviar comprovante por e-mail", key="btn_send_receipt_mail", use_container_width=True):
+            if st.button("Enviar comprovante por e-mail", key="btn_send_receipt_mail", use_container_width=True):
                 if email_dest and "@" in email_dest and "." in email_dest:
                     res = send_pix_order_receipt(email_dest, order_id, plan_title, val_str, pix_code)
                     if res.get("success"):
-                        st.success(f"✓ Comprovante do pedido {order_id} enviado para {email_dest}!")
+                        st.success(f"Comprovante do pedido {order_id} enviado para {email_dest}!")
                     else:
                         st.error(res.get("message", "Erro ao enviar comprovante."))
                 else:
