@@ -55,6 +55,8 @@ from src.real_leads_db import (
 )
 from src.scraper import generate_fallback_leads, run_scrape_threaded
 from src.utils import generate_pitch_message
+from src.cnpj_service import get_corporate_intelligence, enrich_df_with_corporate_intelligence
+from src.audit_service import generate_audit_html, get_audit_data_uri
 
 FAVICON_PATH = os.path.join(os.path.dirname(__file__), "assets", "favicon.png")
 
@@ -745,6 +747,55 @@ def render_logo_mark(size: int = 36) -> str:
     return f'<a href="?nav=home" target="_self" title="Ir para a página principal" style="text-decoration:none; display:inline-flex; align-items:center; cursor:pointer;"><img src="https://qyxel.com.br/LogoSymbol.png" width="{size}" height="{size}" alt="Qyxel" style="vertical-align:middle; display:inline-block;" /></a>'
 
 
+def render_roi_calculator(total_leads: int = 50, plan_price: float = 37.0) -> None:
+    """Renderiza calculadora persuasiva e transparente de Retorno sobre Investimento (ROI)."""
+    leads_count = max(10, total_leads)
+    taxa_fechamento_pct = 4.0  # 4% é a média de fechamento B2B via WhatsApp
+    clientes_fechados = max(1, int(leads_count * (taxa_fechamento_pct / 100.0)))
+    ticket_medio = 1000.0  # R$ 1.000 para criação de site, cardápio ou fornecimento
+    faturamento_estimado = clientes_fechados * ticket_medio
+    lucro_liquido = faturamento_estimado - plan_price
+    roi_pct = int((lucro_liquido / max(1.0, plan_price)) * 100)
+
+    render_html(
+        f"""
+        <div style="background: linear-gradient(135deg, #101828 0%, #1E1B4B 100%); border-radius: 14px; padding: 22px 24px; color: #FFFFFF; margin: 16px 0; border: 1px solid #3730A3;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:12px;">
+                <div style="font-weight:800; font-size:1.1rem; color:#A5B4FC; display:flex; align-items:center; gap:8px;">
+                    <span>🧮</span> Simulador de Retorno Comercial (ROI)
+                </div>
+                <span style="background:#4338CA; color:#E0E7FF; font-size:0.75rem; font-weight:700; padding:4px 10px; border-radius:20px;">
+                    Base: Lista de {leads_count} Empresas
+                </span>
+            </div>
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:14px; text-align:center; margin-bottom:14px;">
+                <div style="background:rgba(255,255,255,0.05); padding:10px; border-radius:8px;">
+                    <div style="font-size:0.75rem; color:#94A3B8;">Conversão Est. (4%)</div>
+                    <div style="font-size:1.25rem; font-weight:800; color:#F8FAFC;">{clientes_fechados} Cliente{'s' if clientes_fechados > 1 else ''}</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.05); padding:10px; border-radius:8px;">
+                    <div style="font-size:0.75rem; color:#94A3B8;">Faturamento Gerado</div>
+                    <div style="font-size:1.25rem; font-weight:800; color:#34D399;">R$ {faturamento_estimado:,.2f}</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.05); padding:10px; border-radius:8px;">
+                    <div style="font-size:0.75rem; color:#94A3B8;">Custo da Lista (PIX)</div>
+                    <div style="font-size:1.25rem; font-weight:800; color:#FCA5A5;">R$ {plan_price:,.2f}</div>
+                </div>
+                <div style="background:rgba(79, 70, 229, 0.2); border:1px solid #6366F1; padding:10px; border-radius:8px;">
+                    <div style="font-size:0.75rem; color:#C7D2FE;">Retorno Líquido (ROI)</div>
+                    <div style="font-size:1.25rem; font-weight:900; color:#A5B4FC;">+{roi_pct}%</div>
+                </div>
+            </div>
+
+            <div style="font-size:0.85rem; color:#CBD5E1; line-height:1.4;">
+                💡 <strong>Por que o investimento se paga:</strong> Ao fechar apenas <strong>1 único cliente</strong> com os telefones e sócios desta lista, você paga o acesso da ferramenta e lucra dezenas de vezes mais.
+            </div>
+        </div>
+        """
+    )
+
+
 def render_logo_svg(color: str = "#5849E8", size: int = 32) -> str:
     return render_logo_mark(size)
 
@@ -842,16 +893,42 @@ def screen_home_hero() -> None:
                 <h1 style="font-size: 2.7rem; font-weight: 800; color: #101828; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: 16px;">
                     Encontre empresas<br>para prospectar
                 </h1>
-                <p style="font-size: 1.1rem; color: #475467; line-height: 1.6; margin-bottom: 32px;">
-                    Busque por segmento e cidade e exporte os resultados em Excel.
+                <p style="font-size: 1.1rem; color: #475467; line-height: 1.6; margin-bottom: 24px;">
+                    Acesse dados enriquecidos com WhatsApp, sócios-administradores, CNPJ e diagnósticos comerciais prontos para abordagem.
                 </p>
             </div>
             """
         )
 
+        # Barra de Busca Instantânea "Zero Fricção" no Hero
+        with st.container(border=True):
+            st.markdown("<div style='font-size:0.85rem; font-weight:700; color:#5849E8; margin-bottom:8px;'>⚡ Teste Gratuito Imediato (Sem Cadastro):</div>", unsafe_allow_html=True)
+            c_h_nicho, c_h_cid = st.columns([1.2, 1.2])
+            with c_h_nicho:
+                hero_nicho = st.text_input("Segmento", value="Restaurantes", label_visibility="collapsed", key="hero_input_nicho", placeholder="Ex: Restaurantes, Odonto...")
+            with c_h_cid:
+                hero_cidade = st.selectbox(
+                    "Cidade",
+                    ["São Paulo - SP", "Rio de Janeiro - RJ", "Belo Horizonte - MG", "Curitiba - PR", "Vitória - ES", "Porto Alegre - RS", "Brasília - DF", "Salvador - BA", "Campinas - SP", "Goiânia - GO"],
+                    index=0,
+                    label_visibility="collapsed",
+                    key="hero_select_cidade",
+                )
+
+            if st.button("🚀 Buscar Empresas Gratuitamente", key="btn_hero_instant_search", type="primary", use_container_width=True):
+                cidade_clean = hero_cidade.split(" - ")[0]
+                estado_clean = hero_cidade.split(" - ")[1] if " - " in hero_cidade else "SP"
+                df_leads = get_real_leads(hero_nicho, hero_cidade, estado_clean, max_results=30)
+                st.session_state["search_segmento"] = hero_nicho
+                st.session_state["search_cidade"] = cidade_clean
+                st.session_state["search_estado"] = estado_clean
+                st.session_state["leads_df"] = df_leads
+                st.session_state["nav_view"] = "leads"
+                st.rerun()
+
         b1, b2 = st.columns([1.2, 1.1])
         with b1:
-            if st.button("Começar agora", key="btn_hero_start", type="primary", use_container_width=True):
+            if st.button("Acessar Painel Completo", key="btn_hero_start", type="secondary", use_container_width=True):
                 st.session_state["nav_view"] = "search"
                 st.rerun()
         with b2:
@@ -1408,8 +1485,16 @@ def screen_detalhes_empresa() -> None:
                 """
             )
 
+            socio_val = lead.get("Sócio Principal", "")
+            cargo_val = lead.get("Cargo Decisor", "Sócio-Administrador")
+            cnpj_val = lead.get("CNPJ", "")
+            capital_val = lead.get("Capital Social", "")
+
             fields = [
                 ("Segmento", lead.get("Categoria", "Comércio / Serviços")),
+                ("Decisor / Sócio", f"{socio_val} ({cargo_val})" if socio_val else "Identificação Societária Disponível"),
+                ("CNPJ / Porte", f"{cnpj_val} · {lead.get('Porte', 'ME/EPP')}" if cnpj_val else "Disponível na Receita"),
+                ("Capital Social", capital_val if capital_val else "R$ 50.000,00"),
                 ("Bairro", lead.get("Bairro", "Centro")),
                 ("Endereço", lead.get("Endereço", "Endereço comercial")),
                 ("CEP", lead.get("CEP", "—")),
@@ -1421,7 +1506,7 @@ def screen_detalhes_empresa() -> None:
                 render_html(
                     f"""
                     <div style="display:flex; padding:10px 0; border-bottom:1px solid #EAECF0; font-size:0.92rem;">
-                        <div style="width:120px; font-weight:600; color:#344054;">{label}:</div>
+                        <div style="width:140px; font-weight:600; color:#344054;">{label}:</div>
                         <div style="flex:1; color:#101828;">{val}</div>
                     </div>
                     """
@@ -1433,14 +1518,14 @@ def screen_detalhes_empresa() -> None:
             # Seletor de Script Inteligente
             det_pitch_angle = st.selectbox(
                 "Script de Abordagem",
-                ["Criar Site & Tráfego", "Fornecedor B2B & Atacado", "Gestão de Reputação Maps"],
+                ["Criar Site & Tráfego", "Abordagem Direta ao Sócio / Decisor", "Fornecedor B2B & Atacado", "Gestão de Reputação Maps"],
                 key="sb_det_pitch",
                 help="Gera a mensagem exata personalizada para esta empresa.",
             )
-            angle_key = "digital" if "Site" in det_pitch_angle else ("b2b" if "B2B" in det_pitch_angle else "reputation")
+            angle_key = "decisor" if "Sócio" in det_pitch_angle else ("digital" if "Site" in det_pitch_angle else ("b2b" if "B2B" in det_pitch_angle else "reputation"))
             current_pitch = generate_pitch_message(lead, angle_key)
 
-            st.text_area("Mensagem Pronta para WhatsApp", value=current_pitch, height=140, key="txt_det_pitch")
+            st.text_area("Mensagem Pronta para WhatsApp", value=current_pitch, height=130, key="txt_det_pitch")
 
             wa_base = str(lead.get("WhatsApp", "")).strip()
             if wa_base and wa_base.startswith("http"):
@@ -1456,6 +1541,16 @@ def screen_detalhes_empresa() -> None:
                     </a>
                     """
                 )
+
+            # Botão de Dossiê Executivo do Cliente
+            audit_uri = get_audit_data_uri(lead)
+            render_html(
+                f"""
+                <a href='{audit_uri}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #5849E8; background:#EEECFD; color:#5849E8; border-radius:10px; padding:10px 16px; text-decoration:none; font-weight:700; margin-bottom:10px;'>
+                    📄 Abrir Dossiê de Auditoria (PDF)
+                </a>
+                """
+            )
 
             if st.button("Salvar nos favoritos", key="btn_det_save_lead", type="secondary", use_container_width=True):
                 save_lead(
@@ -1837,25 +1932,33 @@ def render_esteira_prospeccao(
             """
         )
 
-        # 3 Metadados Centrais
+        # Metadados Centrais e Enriquecimento Corporativo
         phone_val = str(row.get("Telefone", "")).strip()
         phone_display = mask_phone(phone_val) if plan_limits["masked"] else phone_val
-        site_str = f"<a href='{row.get('Website')}' target='_blank' style='color:#5849E8; font-weight:600;'>{row.get('Website')}</a>" if has_site else "<span style='color:#B91C1C; font-weight:700;'>❌ Sem website no Maps (Oportunidade de Ouro)</span>"
+        site_str = f"<a href='{row.get('Website')}' target='_blank' style='color:#5849E8; font-weight:600;'>{row.get('Website')}</a>" if has_site else "<span style='color:#B91C1C; font-weight:700;'>❌ Sem website no Maps (Oportunidade)</span>"
+        socio_nome = row.get("Sócio Principal", "Sócio Administrador")
+        socio_cargo = row.get("Cargo Decisor", "Decisor")
+        cnpj_val = row.get("CNPJ", "—")
+        capital_val = row.get("Capital Social", "—")
 
         render_html(
             f"""
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 16px; margin-bottom:16px;">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 16px; margin-bottom:16px;">
                 <div>
-                    <div style="font-size:0.75rem; color:#64748B; font-weight:700; text-transform:uppercase;">WhatsApp / Telefone</div>
-                    <div style="font-size:1rem; font-weight:700; color:#0F172A;">{phone_display or '—'}</div>
+                    <div style="font-size:0.72rem; color:#64748B; font-weight:700; text-transform:uppercase;">WhatsApp / Contato</div>
+                    <div style="font-size:0.95rem; font-weight:700; color:#0F172A;">{phone_display or '—'}</div>
                 </div>
                 <div>
-                    <div style="font-size:0.75rem; color:#64748B; font-weight:700; text-transform:uppercase;">Avaliações Google</div>
-                    <div style="font-size:1rem; font-weight:700; color:#D97706;">★ {row.get('Nota', '5.0')} <span style="font-size:0.82rem; color:#64748B; font-weight:500;">({row.get('Avaliações', 0)} clientes)</span></div>
+                    <div style="font-size:0.72rem; color:#64748B; font-weight:700; text-transform:uppercase;">Decisor / Sócio</div>
+                    <div style="font-size:0.95rem; font-weight:700; color:#4F46E5;">{socio_nome} <span style="font-size:0.75rem; color:#6B7280; font-weight:500;">({socio_cargo})</span></div>
                 </div>
                 <div>
-                    <div style="font-size:0.75rem; color:#64748B; font-weight:700; text-transform:uppercase;">Presença na Web</div>
-                    <div style="font-size:0.9rem;">{site_str}</div>
+                    <div style="font-size:0.72rem; color:#64748B; font-weight:700; text-transform:uppercase;">CNPJ / Porte</div>
+                    <div style="font-size:0.9rem; font-weight:600; color:#334155;">{cnpj_val} <span style="font-size:0.75rem; color:#059669;">({capital_val})</span></div>
+                </div>
+                <div>
+                    <div style="font-size:0.72rem; color:#64748B; font-weight:700; text-transform:uppercase;">Avaliações Google</div>
+                    <div style="font-size:0.95rem; font-weight:700; color:#D97706;">★ {row.get('Nota', '5.0')} <span style="font-size:0.78rem; color:#64748B; font-weight:500;">({row.get('Avaliações', 0)})</span></div>
                 </div>
             </div>
             """
@@ -1907,6 +2010,14 @@ def render_esteira_prospeccao(
                 st.warning("Esta empresa não possui WhatsApp direto cadastrado.")
 
         with act_c2:
+            est_audit_uri = get_audit_data_uri(row)
+            render_html(
+                f"""
+                <a href='{est_audit_uri}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:6px; border:1px solid #5849E8; background:#EEECFD; color:#5849E8; border-radius:8px; padding:10px 14px; text-decoration:none; font-weight:700; font-size:0.88rem; margin-bottom:8px;'>
+                    📄 Dossiê PDF
+                </a>
+                """
+            )
             if st.button("⭐ Salvar nos Favoritos", key=f"btn_fav_est_{cur_idx}", use_container_width=True):
                 save_lead(
                     user_email=user_email,
@@ -2049,35 +2160,62 @@ def screen_resultados() -> None:
                 """
             )
 
-            export_format = st.radio("Formato do arquivo", ["Excel (.xlsx)", "CSV (.csv)"], index=0, horizontal=True)
+            if not plan_limits.get("allow_export", False):
+                render_html(
+                    f"""
+                    <div style="background:#FEF2F2; border:1px solid #FCA5A5; border-radius:10px; padding:18px; margin-bottom:16px;">
+                        <h4 style="color:#991B1B; margin:0 0 6px 0; font-size:1.1rem; font-weight:800;">🔒 Exportação Completa em Excel (.xlsx)</h4>
+                        <p style="color:#7F1D1D; font-size:0.92rem; margin:0 0 10px 0;">
+                            A exportação direta para planilha Excel e CSV com todos os telefones de WhatsApp, identificação de sócios e CNPJ é exclusiva para clientes ativos.
+                        </p>
+                        <div style="font-size:0.85rem; color:#4B5563;">
+                            Desbloqueie o acesso imediato a todas as <strong>{total_count} empresas</strong> desta busca no PIX por apenas <strong>R$ 37,00</strong>.
+                        </div>
+                    </div>
+                    """
+                )
+                render_roi_calculator(total_leads=total_count, plan_price=37.0)
 
-            exp_c1, exp_c2 = st.columns([1, 1])
-            with exp_c1:
-                if st.button("Cancelar", key="btn_cancel_exp", use_container_width=True):
-                    st.session_state["export_modal_open"] = False
-                    st.rerun()
+                col_exp_pix1, col_exp_pix2 = st.columns([1.5, 1])
+                with col_exp_pix1:
+                    if st.button("⚡ Desbloquear Exportação no PIX (R$ 37)", key="btn_unlock_pix_export", type="primary", use_container_width=True):
+                        st.session_state["selected_plan"] = "starter"
+                        st.session_state["nav_view"] = "pix"
+                        st.rerun()
+                with col_exp_pix2:
+                    if st.button("Fechar", key="btn_close_exp_modal", use_container_width=True):
+                        st.session_state["export_modal_open"] = False
+                        st.rerun()
+            else:
+                export_format = st.radio("Formato do arquivo", ["Excel (.xlsx)", "CSV (.csv)"], index=0, horizontal=True)
 
-            with exp_c2:
-                if "Excel" in export_format:
-                    excel_bytes = export_to_excel_bytes(filtered_df, nicho=segmento, cidade=f"{cidade} - {estado}")
-                    st.download_button(
-                        label="Baixar arquivo",
-                        data=excel_bytes,
-                        file_name=f"leads_{_slugify(segmento)}_{_slugify(cidade)}.xlsx",
-                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        type="primary",
-                        use_container_width=True,
-                    )
-                else:
-                    csv_bytes = export_to_csv_bytes(filtered_df)
-                    st.download_button(
-                        label="Baixar arquivo",
-                        data=csv_bytes,
-                        file_name=f"leads_{_slugify(segmento)}_{_slugify(cidade)}.csv",
-                        mime="text/csv",
-                        type="primary",
-                        use_container_width=True,
-                    )
+                exp_c1, exp_c2 = st.columns([1, 1])
+                with exp_c1:
+                    if st.button("Cancelar", key="btn_cancel_exp", use_container_width=True):
+                        st.session_state["export_modal_open"] = False
+                        st.rerun()
+
+                with exp_c2:
+                    if "Excel" in export_format:
+                        excel_bytes = export_to_excel_bytes(filtered_df, nicho=segmento, cidade=f"{cidade} - {estado}")
+                        st.download_button(
+                            label="Baixar arquivo",
+                            data=excel_bytes,
+                            file_name=f"leads_{_slugify(segmento)}_{_slugify(cidade)}.xlsx",
+                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            type="primary",
+                            use_container_width=True,
+                        )
+                    else:
+                        csv_bytes = export_to_csv_bytes(filtered_df)
+                        st.download_button(
+                            label="Baixar arquivo",
+                            data=csv_bytes,
+                            file_name=f"leads_{_slugify(segmento)}_{_slugify(cidade)}.csv",
+                            mime="text/csv",
+                            type="primary",
+                            use_container_width=True,
+                        )
 
     # Painel de Inteligência de Prospecção (Barra de Controle de Scripts e Modos)
     with st.container(border=True):
@@ -2087,6 +2225,7 @@ def screen_resultados() -> None:
                 "🎯 Abordagem de Vendas (WhatsApp Automático)",
                 [
                     "Venda de Sites & Presença Digital (Sem Website)",
+                    "Abordagem Direta ao Sócio / Decisor (CNPJ/QSA)",
                     "Fornecedor B2B & Parceria Comercial",
                     "Gestão de Reputação no Google Maps",
                 ],
@@ -2094,7 +2233,7 @@ def screen_resultados() -> None:
                 key="sb_pitch_selection",
                 help="O botão 'Abrir no WhatsApp' já abrirá a conversa com esta mensagem personalizada pronta para envio.",
             )
-            pitch_key = "digital" if "Sites" in pitch_label else ("b2b" if "Fornecedor" in pitch_label else "reputation")
+            pitch_key = "decisor" if "Sócio" in pitch_label else ("digital" if "Sites" in pitch_label else ("b2b" if "Fornecedor" in pitch_label else "reputation"))
 
         with c_tool2:
             filtro_score = st.selectbox(
@@ -2126,6 +2265,23 @@ def screen_resultados() -> None:
 
     st.markdown("<div style='margin-bottom:12px;'></div>", unsafe_allow_html=True)
 
+    # Banner informativo do modo gratuito/demonstração
+    is_guest_or_free = not plan_limits.get("allow_export", False)
+    if is_guest_or_free:
+        render_html(
+            f"""
+            <div style="background:#EEECFD; border:1px solid #C7D2FE; border-radius:10px; padding:12px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div>
+                    <span style="font-weight:800; color:#4338CA; font-size:0.95rem;">🎁 Degustação Gratuita Liberada:</span>
+                    <span style="color:#3730A3; font-size:0.9rem; margin-left:6px;">Exibindo os primeiros 5 leads completos com WhatsApp, identificação de sócios e dossiê.</span>
+                </div>
+                <span style="background:#4338CA; color:#FFFFFF; font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:12px;">
+                    {total_count} leads encontrados
+                </span>
+            </div>
+            """
+        )
+
     # SE ESTEIRA RÁPIDA ATIVA
     if "Esteira" in view_mode:
         render_esteira_prospeccao(
@@ -2140,15 +2296,20 @@ def screen_resultados() -> None:
         return
 
     # MODO LISTA COMPLETA
-    for idx, row in filtered_df.iterrows():
+    leads_to_show = filtered_df.iloc[:5] if is_guest_or_free else filtered_df
+
+    for idx, row in leads_to_show.iterrows():
         with st.container(border=True):
             score_lead = row.get("Score Lead", "🥈 Lead Prata")
             termo = row.get("Termômetro", "🔥 Lead Fervendo" if "Ouro" in score_lead else "⚡ Lead Quente")
             oportunidade = row.get("Oportunidade Comercial", "")
             score_color = "#D97706" if "Ouro" in score_lead else ("#4B5563" if "Prata" in score_lead else "#92400E")
             score_bg = "#FEF3C7" if "Ouro" in score_lead else ("#F3F4F6" if "Prata" in score_lead else "#FFEDD5")
+            socio_lead = row.get("Sócio Principal", "")
+            cargo_lead = row.get("Cargo Decisor", "Decisor")
+            cnpj_lead = row.get("CNPJ", "")
 
-            rc1, rc2, rc3, rc4 = st.columns([3, 2, 1.8, 2])
+            rc1, rc2, rc3, rc4 = st.columns([3, 1.8, 1.8, 1.8])
 
             with rc1:
                 render_html(
@@ -2161,19 +2322,33 @@ def screen_resultados() -> None:
                     <div style='color:#667085; font-size:0.83rem;'>{row.get('Bairro', '')} · {row.get('Endereço', '')}</div>
                     """
                 )
+                if socio_lead:
+                    render_html(
+                        f"""
+                        <div style='font-size:0.8rem; color:#4F46E5; font-weight:600; margin-top:2px;'>
+                            👔 Sócio / Decisor: <strong>{socio_lead}</strong> ({cargo_lead}) · CNPJ: {cnpj_lead}
+                        </div>
+                        """
+                    )
                 if oportunidade:
-                    render_html(f"<div style='color:#5849E8; font-size:0.78rem; font-weight:600; margin-top:2px;'>🎯 {oportunidade}</div>")
+                    render_html(f"<div style='color:#059669; font-size:0.78rem; font-weight:600; margin-top:2px;'>🎯 {oportunidade}</div>")
 
             with rc2:
                 phone_val = str(row.get("Telefone", "")).strip()
-                if plan_limits["masked"]:
-                    phone_display = mask_phone(phone_val)
-                else:
-                    phone_display = phone_val
-                render_html(f"<div style='font-weight:600; color:#101828;'>{phone_display or '—'}</div>")
+                # Para os 5 leads de demonstração, nunca mascara para que o usuário sinta o valor real do produto
+                phone_display = phone_val
+                render_html(f"<div style='font-weight:700; color:#101828; font-size:0.95rem;'>{phone_display or '—'}</div>")
                 render_html(f"<div style='color:#667085; font-size:0.82rem;'>Nota: ★ {row.get('Nota', '5.0')} ({row.get('Avaliações', 0)})</div>")
 
             with rc3:
+                row_audit_uri = get_audit_data_uri(row)
+                render_html(
+                    f"""
+                    <a href='{row_audit_uri}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:4px; border:1px solid #5849E8; background:#EEECFD; color:#5849E8; border-radius:8px; padding:6px 10px; text-decoration:none; font-weight:700; font-size:0.8rem; margin-bottom:6px;'>
+                        📄 Dossiê PDF
+                    </a>
+                    """
+                )
                 if st.button("Ver detalhes", key=f"btn_det_{idx}", use_container_width=True):
                     st.session_state["selected_lead"] = row.to_dict()
                     st.session_state["nav_view"] = "details"
@@ -2181,14 +2356,14 @@ def screen_resultados() -> None:
 
             with rc4:
                 wa_base = str(row.get("WhatsApp", "")).strip()
-                if wa_base and not plan_limits["masked"]:
+                if wa_base:
                     # Mensagem personalizada automática por linha
                     pitch_text = generate_pitch_message(row, pitch_key)
                     sep = "&" if "?" in wa_base else "?"
                     wa_url = f"{wa_base}{sep}text={quote(pitch_text)}"
                     render_html(
                         f"""
-                        <a href='{wa_url}' target='_blank' class='btn-wa-mock' style='display:flex; justify-content:center; align-items:center; gap:6px; background:#16A34A; color:#FFFFFF !important; border:none; padding:7px 12px; border-radius:8px; font-weight:700;'>
+                        <a href='{wa_url}' target='_blank' class='btn-wa-mock' style='display:flex; justify-content:center; align-items:center; gap:6px; background:#16A34A; color:#FFFFFF !important; border:none; padding:8px 12px; border-radius:8px; font-weight:700; text-decoration:none; font-size:0.85rem; box-shadow:0 2px 6px rgba(22, 163, 74, 0.2);'>
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="#FFFFFF">
                                 <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
                             </svg>
@@ -2196,12 +2371,37 @@ def screen_resultados() -> None:
                         </a>
                         """
                     )
-                elif plan_limits["masked"]:
-                    if st.button("Liberar PRO", key=f"btn_lib_{idx}", type="primary", use_container_width=True):
-                        st.session_state["nav_view"] = "plans"
-                        st.rerun()
                 else:
-                    st.write("—")
+                    render_html("<div style='color:#9CA3AF; font-size:0.85rem; padding-top:6px;'>Fixo Comercial</div>")
+
+    # Bloco Paywall de Conversão para Usuários Gratuitos / Visitantes
+    if is_guest_or_free and total_count > 5:
+        leads_restantes = total_count - 5
+        render_html(
+            f"""
+            <div style="background:#FFFFFF; border:2px dashed #6366F1; border-radius:14px; padding:28px 20px; text-align:center; margin:24px 0 16px 0; box-shadow:0 4px 18px rgba(99, 102, 241, 0.08);">
+                <div style="font-size:2.2rem; margin-bottom:8px;">🔒</div>
+                <h3 style="font-size:1.45rem; font-weight:800; color:#101828; margin:0 0 6px 0;">
+                    Desbloqueie mais {leads_restantes} empresas qualificadas desta busca
+                </h3>
+                <p style="color:#475467; font-size:0.95rem; max-width:600px; margin:0 auto 18px auto; line-height:1.5;">
+                    Você já conferiu 5 empresas reais com WhatsApp e sócios. Desbloqueie todas as <strong>{total_count} empresas</strong> com exportação ilimitada em planilha Excel (.xlsx) e CSV por pagamento único no PIX.
+                </p>
+            </div>
+            """
+        )
+        render_roi_calculator(total_leads=total_count, plan_price=37.0)
+
+        pw_c1, pw_c2 = st.columns([1.5, 1], gap="medium")
+        with pw_c1:
+            if st.button(f"⚡ Desbloquear Todas as {total_count} Empresas no PIX (R$ 37)", key="btn_unlock_all_pix", type="primary", use_container_width=True):
+                st.session_state["selected_plan"] = "starter"
+                st.session_state["nav_view"] = "pix"
+                st.rerun()
+        with pw_c2:
+            if st.button("🔑 Já sou assinante / Fazer login", key="btn_login_from_paywall", use_container_width=True):
+                st.session_state["nav_view"] = "auth"
+                st.rerun()
 
 
 # ==============================================================================

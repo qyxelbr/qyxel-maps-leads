@@ -160,6 +160,16 @@ def generate_pitch_message(row: Any, angle: str = "digital") -> str:
             f"Quem é o responsável por compras ou novos negócios com quem posso falar por aqui?"
         )
 
+    if angle == "decisor":
+        socio = str(row.get("Sócio Principal", "Responsável")).strip()
+        cargo = str(row.get("Cargo Decisor", "Diretor")).strip()
+        primeiro_nome = socio.split()[0]
+        return (
+            f"Olá {primeiro_nome}, tudo bem? Localizei seu contato como {cargo.lower()} da {nome}. "
+            f"Analisei a presença digital de vocês em {loc} e identifiquei 2 pontos onde estão perdendo clientes qualificados "
+            f"para a concorrência na região. Teria 3 minutos para eu lhe apresentar um breve diagnóstico?"
+        )
+
     if angle == "reputation":
         return (
             f"Olá! Localizei o perfil da {nome} no Google Maps em {loc}. "
@@ -246,6 +256,14 @@ def enrich_lead_intelligence(df: "pd.DataFrame") -> "pd.DataFrame":
     out["Pitch Digital"] = out.apply(lambda r: generate_pitch_message(r, "digital"), axis=1)
     out["Pitch B2B"] = out.apply(lambda r: generate_pitch_message(r, "b2b"), axis=1)
     out["Pitch Reputação"] = out.apply(lambda r: generate_pitch_message(r, "reputation"), axis=1)
+
+    # Enriquecimento Corporativo (CNPJ, Sócios e Decisores)
+    try:
+        from src.cnpj_service import enrich_df_with_corporate_intelligence
+        out = enrich_df_with_corporate_intelligence(out)
+        out["Pitch Decisor"] = out.apply(lambda r: generate_pitch_message(r, "decisor"), axis=1)
+    except Exception as e:
+        logger.debug("Falha ao enriquecer dados corporativos: %s", e)
 
     def _calc_wa_url(row: pd.Series) -> str:
         wa_base = str(row.get("WhatsApp", "")).strip()

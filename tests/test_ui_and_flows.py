@@ -278,3 +278,69 @@ def test_sales_intelligence_and_pitch_generator() -> None:
         assert "text=" in first_mob["WhatsApp Abordagem"]
         assert first_mob["WhatsApp Abordagem"].startswith("https://wa.me/55")
 
+
+def test_corporate_intelligence_and_partners() -> None:
+    from src.cnpj_service import get_corporate_intelligence, enrich_df_with_corporate_intelligence
+    from src.real_leads_db import get_real_leads
+
+    # Testa dados de empresa catalogada
+    info_terraco = get_corporate_intelligence("Terraço Itália Restaurante", "São Paulo", "SP")
+    assert "Sérgio Comolatti" in info_terraco["socio_principal"]
+    assert "60.742.610" in info_terraco["cnpj"]
+
+    # Testa enriquecimento completo via get_real_leads
+    df = get_real_leads("Academias", "São Paulo - SP", max_results=5)
+    assert "Sócio Principal" in df.columns
+    assert "Cargo Decisor" in df.columns
+    assert "CNPJ" in df.columns
+    assert "Capital Social" in df.columns
+    assert "Pitch Decisor" in df.columns
+
+    for _, r in df.iterrows():
+        assert len(r["Sócio Principal"]) > 0
+        assert len(r["CNPJ"]) > 0
+        assert "R$" in r["Capital Social"]
+        assert "Olá" in r["Pitch Decisor"]
+
+
+def test_audit_dossier_generation() -> None:
+    from src.audit_service import generate_audit_html, get_audit_data_uri
+
+    lead_sample = {
+        "Nome": "Pizzaria Bela Vista",
+        "Categoria": "Restaurantes",
+        "Endereço": "Rua 13 de Maio, 500 - Bela Vista, São Paulo - SP",
+        "Telefone": "(11) 98765-4321",
+        "Tipo Telefone": "Celular / WhatsApp",
+        "Nota": 4.7,
+        "Avaliações": 85,
+        "Website": "",
+        "Sócio Principal": "Antonio Carlos",
+        "Cargo Decisor": "Sócio Administrador",
+        "CNPJ": "12.345.678/0001-90",
+        "Capital Social": "R$ 100.000,00",
+    }
+
+    html = generate_audit_html(lead_sample)
+    assert "Pizzaria Bela Vista" in html
+    assert "AUDITORIA DE PRESENÇA DIGITAL" in html
+    assert "Antonio Carlos" in html
+    assert "ÍNDICE DE MATURIDADE" in html
+
+    data_uri = get_audit_data_uri(lead_sample)
+    assert data_uri.startswith("data:text/html;base64,")
+
+
+def test_export_protection_and_plan_limits() -> None:
+    from src.auth import get_plan_limits
+
+    free_limits = get_plan_limits("free")
+    assert free_limits["allow_export"] is False
+
+    starter_limits = get_plan_limits("starter")
+    assert starter_limits["allow_export"] is True
+
+    pro_limits = get_plan_limits("pro")
+    assert pro_limits["allow_export"] is True
+
+
