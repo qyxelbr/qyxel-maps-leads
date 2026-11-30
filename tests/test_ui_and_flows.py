@@ -330,6 +330,12 @@ def test_audit_dossier_generation() -> None:
     data_uri = get_audit_data_uri(lead_sample)
     assert data_uri.startswith("data:text/html;base64,")
 
+    from src.audit_service import generate_audit_pdf_bytes
+    pdf_bytes = generate_audit_pdf_bytes(lead_sample)
+    assert isinstance(pdf_bytes, bytes)
+    assert len(pdf_bytes) > 1000
+    assert pdf_bytes.startswith(b"%PDF")
+
 
 def test_export_protection_and_plan_limits() -> None:
     from src.auth import get_plan_limits

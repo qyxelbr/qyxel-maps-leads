@@ -64,7 +64,8 @@ from src.real_leads_db import (
 from src.scraper import generate_fallback_leads, run_scrape_threaded
 from src.utils import generate_pitch_message
 from src.cnpj_service import get_corporate_intelligence, enrich_df_with_corporate_intelligence
-from src.audit_service import generate_audit_html, get_audit_data_uri
+from src.audit_service import generate_audit_html, get_audit_data_uri, generate_audit_pdf_bytes
+import streamlit.components.v1 as components
 
 FAVICON_PATH = os.path.join(os.path.dirname(__file__), "assets", "favicon.png")
 
@@ -802,6 +803,45 @@ def render_roi_calculator(total_leads: int = 50, plan_price: float = 37.0) -> No
         </div>
         """
     )
+
+
+if hasattr(st, "dialog"):
+    @st.dialog("Dossiê Comercial & Diagnóstico Digital", width="large")
+    def show_dossie_dialog(row_data: Any) -> None:
+        """Exibe o Dossiê Comercial completo em modal com download real do PDF e visualização formatada."""
+        row_dict = row_data.to_dict() if hasattr(row_data, "to_dict") else dict(row_data)
+        nome = str(row_dict.get("Nome", "Empresa")).strip()
+        slug = _slugify(nome)
+        pdf_bytes = generate_audit_pdf_bytes(row_dict)
+        html_content = generate_audit_html(row_dict)
+
+        col_d1, col_d2 = st.columns([1.6, 1])
+        with col_d1:
+            st.download_button(
+                label="Baixar Arquivo PDF (.pdf)",
+                data=pdf_bytes,
+                file_name=f"dossie_{slug}.pdf",
+                mime="application/pdf",
+                type="primary",
+                use_container_width=True,
+                key=f"dl_pdf_modal_{slug}",
+            )
+        with col_d2:
+            st.download_button(
+                label="Baixar Relatório HTML (.html)",
+                data=html_content.encode("utf-8"),
+                file_name=f"dossie_{slug}.html",
+                mime="text/html",
+                use_container_width=True,
+                key=f"dl_html_modal_{slug}",
+            )
+
+        st.markdown("<div style='margin-top:10px;'></div>", unsafe_allow_html=True)
+        components.html(html_content, height=540, scrolling=True)
+else:
+    def show_dossie_dialog(row_data: Any) -> None:
+        st.session_state["modal_dossie_row"] = row_data.to_dict() if hasattr(row_data, "to_dict") else dict(row_data)
+        st.rerun()
 
 
 def render_logo_svg(color: str = "#5849E8", size: int = 32) -> str:
@@ -1624,14 +1664,8 @@ def screen_detalhes_empresa() -> None:
                 )
 
             # Botão de Dossiê Executivo do Cliente
-            audit_uri = get_audit_data_uri(lead)
-            render_html(
-                f"""
-                <a href='{audit_uri}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #5849E8; background:#EEECFD; color:#5849E8; border-radius:10px; padding:10px 16px; text-decoration:none; font-weight:700; margin-bottom:10px;'>
-                    Dossiê de Auditoria (PDF)
-                </a>
-                """
-            )
+            if st.button("Dossiê de Auditoria (PDF)", key="btn_det_dossie", use_container_width=True):
+                show_dossie_dialog(lead)
 
             if st.button("Salvar nos favoritos", key="btn_det_save_lead", type="secondary", use_container_width=True):
                 save_lead(
@@ -2118,14 +2152,9 @@ def render_esteira_prospeccao(
                 st.warning("Esta empresa não possui WhatsApp direto cadastrado.")
 
         with act_c2:
-            est_audit_uri = get_audit_data_uri(row)
-            render_html(
-                f"""
-                <a href='{est_audit_uri}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:6px; border:1px solid #5849E8; background:#EEECFD; color:#5849E8; border-radius:8px; padding:10px 14px; text-decoration:none; font-weight:700; font-size:0.88rem; margin-bottom:8px;'>
-                    Dossiê PDF
-                </a>
-                """
-            )
+            row_dict = row.to_dict() if hasattr(row, "to_dict") else dict(row)
+            if st.button("Dossiê PDF", key=f"btn_dossie_est_{cur_idx}", use_container_width=True):
+                show_dossie_dialog(row_dict)
             if st.button("Salvar nos Favoritos", key=f"btn_fav_est_{cur_idx}", use_container_width=True):
                 save_lead(
                     user_email=user_email,
@@ -2452,16 +2481,11 @@ def screen_resultados() -> None:
                 render_html(f"<div style='color:#667085; font-size:0.82rem;'>Nota: {row.get('Nota', '5.0')} ({row.get('Avaliações', 0)})</div>")
 
             with rc3:
-                row_audit_uri = get_audit_data_uri(row)
-                render_html(
-                    f"""
-                    <a href='{row_audit_uri}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:4px; border:1px solid #5849E8; background:#EEECFD; color:#5849E8; border-radius:8px; padding:6px 10px; text-decoration:none; font-weight:700; font-size:0.8rem; margin-bottom:6px;'>
-                        Dossiê PDF
-                    </a>
-                    """
-                )
+                row_dict = row.to_dict() if hasattr(row, "to_dict") else dict(row)
+                if st.button("Dossiê PDF", key=f"btn_dossie_{idx}", use_container_width=True):
+                    show_dossie_dialog(row_dict)
                 if st.button("Ver detalhes", key=f"btn_det_{idx}", use_container_width=True):
-                    st.session_state["selected_lead"] = row.to_dict()
+                    st.session_state["selected_lead"] = row_dict
                     st.session_state["nav_view"] = "details"
                     st.rerun()
 

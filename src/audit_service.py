@@ -230,3 +230,144 @@ def get_audit_data_uri(row: Any) -> str:
     html_content = generate_audit_html(row)
     b64 = base64.b64encode(html_content.encode("utf-8")).decode("utf-8")
     return f"data:text/html;base64,{b64}"
+
+
+def generate_audit_pdf_bytes(row: Any) -> bytes:
+    """Gera um arquivo PDF binário profissional de auditoria do cliente."""
+    from io import BytesIO
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib import colors
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+
+    nome = str(row.get("Nome", "Empresa")).strip()
+    categoria = str(row.get("Categoria", "Serviços")).strip()
+    endereco = str(row.get("Endereço", "Localização não informada")).strip()
+    telefone = str(row.get("Telefone", "Não informado")).strip()
+    nota = str(row.get("Nota", "4.0")).strip()
+    reviews = str(row.get("Avaliações", "0")).strip()
+    website = str(row.get("Website", "")).strip()
+    socio = str(row.get("Sócio Principal", "Sócio Administrador")).strip()
+    cargo = str(row.get("Cargo Decisor", "Diretor")).strip()
+    cnpj = str(row.get("CNPJ", "Não informado")).strip()
+    capital = str(row.get("Capital Social", "Não informado")).strip()
+
+    has_site = bool(website)
+    has_wa = "Celular" in str(row.get("Tipo Telefone", ""))
+
+    pts = 20
+    if has_site: pts += 40
+    if has_wa: pts += 25
+    try:
+        if float(nota.replace(",", ".")) >= 4.5: pts += 15
+    except Exception:
+        pass
+
+    score_status = "Crítico / Alta Perda de Faturamento" if pts < 50 else ("Moderado / Subaproveitado" if pts < 80 else "Excelente Presença")
+    score_hex = "#DC2626" if pts < 50 else ("#D97706" if pts < 80 else "#16A34A")
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36)
+    styles = getSampleStyleSheet()
+
+    title_style = ParagraphStyle('TitleStyle', parent=styles['Heading1'], fontSize=15, leading=19, textColor=colors.HexColor('#5849E8'), spaceAfter=2)
+    sub_style = ParagraphStyle('SubStyle', parent=styles['Normal'], fontSize=8.5, leading=12, textColor=colors.HexColor('#64748B'), spaceAfter=10)
+    h2_style = ParagraphStyle('H2Style', parent=styles['Heading2'], fontSize=10.5, leading=14, textColor=colors.HexColor('#0F172A'), spaceBefore=8, spaceAfter=4)
+    body_style = ParagraphStyle('BodyStyle', parent=styles['Normal'], fontSize=8.5, leading=12, textColor=colors.HexColor('#334155'))
+    score_num_style = ParagraphStyle('ScoreNum', parent=styles['Normal'], fontSize=28, leading=32, fontName='Helvetica-Bold', textColor=colors.HexColor(score_hex), alignment=1)
+    score_lbl_style = ParagraphStyle('ScoreLbl', parent=styles['Normal'], fontSize=10, leading=14, fontName='Helvetica-Bold', textColor=colors.HexColor(score_hex), alignment=1)
+
+    story = []
+    story.append(Paragraph("QYXEL · AUDITORIA DE PRESENÇA DIGITAL & DIAGNÓSTICO", title_style))
+    story.append(Paragraph("Relatório Técnico Confidencial de Qualificação de Lead e Inteligência Comercial", sub_style))
+    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E2E8F0"), spaceAfter=10))
+
+    site_str = website if website else "Sem website cadastrado"
+    data_empresa = [
+        [Paragraph(f"<b>Empresa:</b> {nome}", body_style), Paragraph(f"<b>Segmento:</b> {categoria}", body_style)],
+        [Paragraph(f"<b>Sócio Decisor:</b> {socio} ({cargo})", body_style), Paragraph(f"<b>CNPJ:</b> {cnpj}", body_style)],
+        [Paragraph(f"<b>Telefone / WhatsApp:</b> {telefone}", body_style), Paragraph(f"<b>Capital Social:</b> {capital}", body_style)],
+        [Paragraph(f"<b>Localização:</b> {endereco}", body_style), Paragraph(f"<b>Website:</b> {site_str}", body_style)],
+    ]
+    t_cad = Table(data_empresa, colWidths=[270, 270])
+    t_cad.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8FAFC')),
+        ('BOX', (0,0), (-1,-1), 1, colors.HexColor('#CBD5E1')),
+        ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E2E8F0')),
+        ('TOPPADDING', (0,0), (-1,-1), 5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 5),
+        ('LEFTPADDING', (0,0), (-1,-1), 8),
+        ('RIGHTPADDING', (0,0), (-1,-1), 8),
+    ]))
+    story.append(t_cad)
+    story.append(Spacer(1, 10))
+
+    score_data = [
+        [Paragraph("ÍNDICE DE MATURIDADE & CAPTAÇÃO DIGITAL", ParagraphStyle('ScoreH', parent=styles['Normal'], fontSize=8.5, leading=11, fontName='Helvetica-Bold', textColor=colors.HexColor('#475569'), alignment=1))],
+        [Paragraph(f"{pts}/100", score_num_style)],
+        [Paragraph(score_status, score_lbl_style)],
+        [Paragraph("Estimativa baseada em dados de navegação local, presença no Google Maps e canais diretos de conversão.", ParagraphStyle('ScoreSub', parent=styles['Normal'], fontSize=7.5, leading=10, textColor=colors.HexColor('#64748B'), alignment=1))],
+    ]
+    t_score = Table(score_data, colWidths=[540])
+    t_score.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F1F5F9')),
+        ('BOX', (0,0), (-1,-1), 1, colors.HexColor('#CBD5E1')),
+        ('TOPPADDING', (0,0), (-1,-1), 4),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+    ]))
+    story.append(t_score)
+    story.append(Spacer(1, 10))
+
+    site_status = "Ativo" if has_site else "Ausente (Gargalo Crítico)"
+    wa_status = "WhatsApp Comercial Verificado" if has_wa else "Apenas Telefone Fixo"
+    risco_texto = "O estabelecimento não possui página própria de captura, perdendo cerca de 42% dos clientes que buscam no Google para concorrentes diretos com site ou cardápio online." if not has_site else "O estabelecimento possui presença digital, porém pode otimizar a velocidade de resposta de leads e conversão via tráfego pago."
+
+    diag_data = [
+        [
+            Paragraph("<b>Raio-X de Presença nos Canais</b>", h2_style),
+            Paragraph("<b>Análise de Risco & Clientes Perdidos</b>", h2_style),
+        ],
+        [
+            Paragraph(f"• <b>Website:</b> {site_status}<br/>• <b>Canal WhatsApp:</b> {wa_status}<br/>• <b>Google Maps:</b> Nota {nota} / 5.0 ({reviews} avaliações)<br/>• <b>Estrutura:</b> {capital} · Situação Ativa", body_style),
+            Paragraph(f"{risco_texto}<br/><br/><b>Impacto Estimado:</b> Perda de até 15 a 30 novos clientes por mês.", body_style),
+        ]
+    ]
+    t_diag = Table(diag_data, colWidths=[270, 270])
+    t_diag.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#FFFFFF')),
+        ('BOX', (0,0), (-1,-1), 1, colors.HexColor('#E2E8F0')),
+        ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E2E8F0')),
+        ('TOPPADDING', (0,0), (-1,-1), 6),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 6),
+        ('LEFTPADDING', (0,0), (-1,-1), 8),
+        ('RIGHTPADDING', (0,0), (-1,-1), 8),
+        ('VALIGN', (0,0), (-1,-1), 'TOP'),
+    ]))
+    story.append(t_diag)
+    story.append(Spacer(1, 10))
+
+    story.append(Paragraph("<b>Plano de Ação Recomendado (30 Dias para Fechamento de Vendas)</b>", h2_style))
+    plan_data = [
+        [Paragraph("1. <b>Página de Alta Conversão / Cardápio Online:</b> Eliminar atrito de compra e centralizar pedidos diretamente no WhatsApp da empresa.", body_style)],
+        [Paragraph("2. <b>Automação de Respostas e Avaliações 5 Estrelas:</b> Elevar a relevância no Google Maps para o topo da região nas buscas orgânicas.", body_style)],
+        [Paragraph("3. <b>Campanhas de Tráfego Pago Hiperlocal (Google Ads & Meta Ads):</b> Atrair clientes qualificados no raio de até 5km prontos para comprar.", body_style)],
+    ]
+    t_plan = Table(plan_data, colWidths=[540])
+    t_plan.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8FAFC')),
+        ('BOX', (0,0), (-1,-1), 1, colors.HexColor('#E2E8F0')),
+        ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#F1F5F9')),
+        ('TOPPADDING', (0,0), (-1,-1), 5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 5),
+        ('LEFTPADDING', (0,0), (-1,-1), 8),
+        ('RIGHTPADDING', (0,0), (-1,-1), 8),
+    ]))
+    story.append(t_plan)
+    story.append(Spacer(1, 14))
+
+    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E2E8F0"), spaceAfter=6))
+    footer_text = f"Emitido por Qyxel Maps Leads Engine · Documento Confidencial · {nome} · Validade do Diagnóstico: 30 dias"
+    story.append(Paragraph(footer_text, ParagraphStyle('Foot', parent=styles['Normal'], fontSize=7.5, leading=10, textColor=colors.HexColor('#94A3B8'))))
+
+    doc.build(story)
+    return buffer.getvalue()
