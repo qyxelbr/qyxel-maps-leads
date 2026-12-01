@@ -107,64 +107,112 @@ def render_clipboard_button(
     button_bg: str = "#FFFFFF",
     element_id: str | None = None,
 ) -> None:
-    """Renderiza botão de cópia de alta confiabilidade compatível com todos os navegadores desktop e mobile.
-
-    Usa um textarea oculto no DOM com seleção ativa e fallback duplo:
-    1. document.execCommand('copy') (síncrono, suportado nativamente)
-    2. navigator.clipboard.writeText (API assíncrona de clipboard)
-    Evita qualquer erro de sintaxe JS pois o texto nunca é injetado como literal JS.
-    """
+    """Renderiza botão de cópia de alta confiabilidade via components.v1.html (imune ao DOMPurify do st.html)."""
     import html
+    import json
     import uuid
+    import streamlit.components.v1 as components
 
     uid = element_id or f"clip_{uuid.uuid4().hex[:8]}"
-    area_id = f"{uid}_ta"
     btn_id = f"{uid}_btn"
-    escaped_text = html.escape(text_to_copy or "")
+    payload_js = json.dumps(text_to_copy or "")
+    label_js = json.dumps(label)
+    success_js = json.dumps(success_label)
     escaped_label = html.escape(label)
-    escaped_success = html.escape(success_label)
 
-    js_action = (
-        f"var ta=document.getElementById('{area_id}');"
-        f"if(!ta)return;"
-        f"ta.removeAttribute('readonly');"
-        f"ta.focus();"
-        f"ta.select();"
-        f"ta.setSelectionRange(0,999999);"
-        f"var ok=false;"
-        f"try{{ok=document.execCommand('copy');}}catch(e){{ok=false;}}"
-        f"ta.setAttribute('readonly','readonly');"
-        f"var btn=this;"
-        f"var showSuccess=function(){{"
-        f"btn.innerHTML='<span>{escaped_success}</span>';"
-        f"btn.style.background='{button_color}';"
-        f"btn.style.color='#FFFFFF';"
-        f"btn.style.borderColor='{button_color}';"
-        f"setTimeout(function(){{"
-        f"btn.innerHTML='<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"9\" y=\"9\" width=\"13\" height=\"13\" rx=\"2\" ry=\"2\"/><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"/></svg><span>{escaped_label}</span>';"
-        f"btn.style.background='{button_bg}';"
-        f"btn.style.color='{button_color}';"
-        f"btn.style.borderColor='{button_color}';"
-        f"}},2500);"
-        f"}};"
-        f"if(!ok&&navigator.clipboard&&navigator.clipboard.writeText){{"
-        f"navigator.clipboard.writeText(ta.value).then(showSuccess).catch(function(){{showSuccess();}});"
-        f"}}else{{showSuccess();}}"
-    )
-
-    btn_html = f"""
-    <div style="width:100%; margin-bottom:8px;">
-        <textarea id="{area_id}" readonly style="position:fixed; top:-9999px; left:-9999px; opacity:0.01; pointer-events:none; z-index:-1; width:1px; height:1px;">{escaped_text}</textarea>
-        <button id="{btn_id}" type="button" onclick="{js_action}" style="background:{button_bg}; border:1.5px solid {button_color}; color:{button_color}; font-weight:700; font-size:0.92rem; padding:11px 16px; border-radius:8px; cursor:pointer; width:100%; display:flex; align-items:center; justify-content:center; gap:8px; transition:all 0.2s ease; box-shadow:0 1px 2px rgba(0,0,0,0.05);">
+    comp_html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8" />
+        <style>
+            html, body {{
+                margin: 0;
+                padding: 0;
+                background: transparent;
+                font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            }}
+            #{btn_id} {{
+                background: {button_bg};
+                border: 1.5px solid {button_color};
+                color: {button_color};
+                font-weight: 700;
+                font-size: 14px;
+                padding: 10px 16px;
+                border-radius: 8px;
+                cursor: pointer;
+                width: 100%;
+                height: 44px;
+                box-sizing: border-box;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                transition: all 0.18s ease;
+            }}
+            #{btn_id}:hover {{
+                filter: brightness(0.97);
+            }}
+        </style>
+    </head>
+    <body>
+        <button id="{btn_id}" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
             </svg>
             <span>{escaped_label}</span>
         </button>
-    </div>
+        <script>
+            (function() {{
+                var textToCopy = {payload_js};
+                var defaultLabel = {label_js};
+                var successLabel = {success_js};
+                var btn = document.getElementById("{btn_id}");
+                var iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+
+                function fallbackCopy(txt) {{
+                    var ta = document.createElement("textarea");
+                    ta.value = txt;
+                    ta.setAttribute("readonly", "");
+                    ta.style.position = "fixed";
+                    ta.style.top = "-9999px";
+                    ta.style.left = "-9999px";
+                    document.body.appendChild(ta);
+                    ta.focus();
+                    ta.select();
+                    ta.setSelectionRange(0, 999999);
+                    var ok = false;
+                    try {{ ok = document.execCommand("copy"); }} catch (e) {{ ok = false; }}
+                    document.body.removeChild(ta);
+                    return ok;
+                }}
+
+                function showFeedback() {{
+                    btn.innerHTML = '<span>' + successLabel + '</span>';
+                    btn.style.background = "{button_color}";
+                    btn.style.color = "#FFFFFF";
+                    setTimeout(function() {{
+                        btn.innerHTML = iconSvg + '<span>' + defaultLabel + '</span>';
+                        btn.style.background = "{button_bg}";
+                        btn.style.color = "{button_color}";
+                    }}, 2500);
+                }}
+
+                btn.addEventListener("click", function() {{
+                    var ok = fallbackCopy(textToCopy);
+                    if (!ok && navigator.clipboard && navigator.clipboard.writeText) {{
+                        navigator.clipboard.writeText(textToCopy).then(showFeedback).catch(showFeedback);
+                    }} else {{
+                        showFeedback();
+                    }}
+                }});
+            }})();
+        </script>
+    </body>
+    </html>
     """
-    render_html(btn_html)
+    components.html(comp_html, height=50)
 
 
 # ==============================================================================
@@ -3851,19 +3899,20 @@ def screen_pix() -> None:
 # LOGIN, GOOGLE OAUTH & CRIAÇÃO DE CONTA GRATUITA COM DETECÇÃO INTELIGENTE
 # ==============================================================================
 def _render_google_action_button(label: str, state_tag: str, key_prefix: str) -> None:
-    """Renderiza botão oficial clean do Google (OAuth 2.0 real se configurado, ou detecção inteligente de conta Google)."""
+    """Renderiza botão oficial clean do Google (OAuth 2.0 real em nova aba fora do iframe do Streamlit Cloud)."""
     import html
 
     if is_google_oauth_configured():
         google_url = html.escape(build_google_auth_url(state=state_tag), quote=True)
-        # IMPORTANTE: target="_top" sai do iframe do Streamlit Cloud (Google bloqueia OAuth dentro de iframe com 403)
-        render_html(
-            f"""
-            <a href="{google_url}" target="_top" class="btn-google-auth" style="margin-bottom:14px !important;">
-                <img src="https://www.gstatic.com/images/branding/product/1x/googleg_48dp.png" width="19" height="19" alt="Google" style="vertical-align:middle; display:inline-block;" />
-                <span>{html.escape(label)}</span>
-            </a>
-            """
+        # IMPORTANTE: Streamlit Cloud bloqueia allow-top-navigation no iframe externo.
+        # target="_blank" com rel="noopener noreferrer" usa allow-popups-to-escape-sandbox
+        # e abre accounts.google.com fora do iframe (eliminando o erro 403 do Google).
+        st.markdown(
+            f'<a href="{google_url}" target="_blank" rel="noopener noreferrer" class="btn-google-auth" style="margin-bottom:14px !important;">'
+            f'<img src="https://www.gstatic.com/images/branding/product/1x/googleg_48dp.png" width="19" height="19" alt="Google" style="vertical-align:middle; display:inline-block;" />'
+            f'<span>{html.escape(label)}</span>'
+            f'</a>',
+            unsafe_allow_html=True,
         )
     else:
         if st.button(f"G  ·  {label}", key=f"{key_prefix}_google_quick_btn", use_container_width=True):
