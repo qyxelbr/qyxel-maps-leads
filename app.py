@@ -1809,7 +1809,7 @@ def render_app_sidebar(active_tab: str = "my_searches") -> None:
             st.rerun()
 
         # O botão administrativo só aparece se o usuário for o administrador
-        is_admin_user = user and user.get("email") in ("admin@qyxel.com.br", "bobwallan2@gmail.com")
+        is_admin_user = user and user.get("email") in ("admin@qyxel.com.br", "bobwallan2@gmail.com", "qyxelbr@gmail.com")
         if is_admin_user or st.query_params.get("admin") == "1":
             if st.button("Revisão PIX (Admin)", key="side_btn_admin_pix", use_container_width=True):
                 st.session_state["nav_view"] = "admin_pix"
