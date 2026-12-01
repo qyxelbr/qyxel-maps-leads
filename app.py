@@ -3852,13 +3852,16 @@ def screen_pix() -> None:
 # ==============================================================================
 def _render_google_action_button(label: str, state_tag: str, key_prefix: str) -> None:
     """Renderiza botão oficial clean do Google (OAuth 2.0 real se configurado, ou detecção inteligente de conta Google)."""
+    import html
+
     if is_google_oauth_configured():
-        google_url = build_google_auth_url(state=state_tag)
+        google_url = html.escape(build_google_auth_url(state=state_tag), quote=True)
+        # IMPORTANTE: target="_top" sai do iframe do Streamlit Cloud (Google bloqueia OAuth dentro de iframe com 403)
         render_html(
             f"""
-            <a href="{google_url}" target="_self" class="btn-google-auth" style="margin-bottom:14px !important;">
+            <a href="{google_url}" target="_top" class="btn-google-auth" style="margin-bottom:14px !important;">
                 <img src="https://www.gstatic.com/images/branding/product/1x/googleg_48dp.png" width="19" height="19" alt="Google" style="vertical-align:middle; display:inline-block;" />
-                <span>{label}</span>
+                <span>{html.escape(label)}</span>
             </a>
             """
         )
