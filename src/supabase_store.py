@@ -80,10 +80,13 @@ def _request(
 
     headers = {
         "apikey": cfg["key"],
-        "Authorization": f"Bearer {cfg['key']}",
         "Content-Type": "application/json",
         "Accept": "application/json",
+        "User-Agent": "QyxelLeadsServer/1.0",
     }
+    # Chaves legadas (JWT eyJ...) usam Authorization Bearer; chaves novas sb_secret_ usam apenas apikey
+    if cfg["key"].startswith("eyJ") and cfg["key"].count(".") == 2:
+        headers["Authorization"] = f"Bearer {cfg['key']}"
     if prefer:
         headers["Prefer"] = prefer
 
