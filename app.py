@@ -293,10 +293,16 @@ render_html(
         color: #101828;
     }
 
-    /* Mantém o botão de abrir o menu lateral no mobile visível e oculta apenas a barra técnica do Streamlit */
+    /* Mantém o botão de abrir o menu lateral no mobile visível SEM bloquear cliques nos botões do topo */
     header[data-testid="stHeader"] {
         background: transparent !important;
         box-shadow: none !important;
+        pointer-events: none !important;
+    }
+    header[data-testid="stHeader"] button,
+    header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"],
+    div[data-testid="collapsedControl"] button {
+        pointer-events: auto !important;
     }
     div[data-testid="stToolbar"],
     div[data-testid="stDecoration"],
