@@ -2596,45 +2596,62 @@ def screen_nova_busca() -> None:
             """
         )
         quick_niches = [
-            ("Restaurantes", "Restaurantes"),
+            ("Restaurantes", "Restaurantes & Gastronomia"),
             ("Odontologia", "Clínicas Odontológicas"),
-            ("Academias", "Academias"),
-            ("Imobiliárias", "Imobiliárias"),
-            ("Estética & Beleza", "Estética e Beleza"),
-            ("Advocacia", "Advocacia"),
-            ("Oficinas Mecânicas", "Oficinas Mecânicas"),
-            ("Contabilidade", "Contabilidade"),
-            ("Móveis Planejados", "Móveis Planejados"),
-            ("Psicologia", "Clínicas de Psicologia"),
-            ("Energia Solar", "Energia Solar"),
-            ("Concessionárias", "Concessionárias de Veículos"),
+            ("Academias", "Academias & Fitness"),
+            ("Imobiliárias", "Imobiliárias & Corretores"),
+            ("Estética & Beleza", "Estética & Salões de Beleza"),
+            ("Advocacia", "Escritórios de Advocacia"),
+            ("Oficinas Mecânicas", "Oficinas Mecânicas & Automotivo"),
+            ("Contabilidade", "Escritórios de Contabilidade"),
+            ("Móveis Planejados", "Móveis Planejados & Marcenaria"),
+            ("Psicologia", "Psicologia & Terapia"),
+            ("Energia Solar", "Energia Solar & Engenharia"),
+            ("Concessionárias", "Concessionárias & Revendas"),
         ]
+        # Garante que o selectbox reflita o estado atual (inclusive após clique nos atalhos)
+        curr_sel_seg = st.session_state.get("select_segmento_busca")
+        if curr_sel_seg not in LISTA_CATEGORIAS_NOMES:
+            curr_seg_init = st.session_state.get("search_segmento", "Restaurantes & Gastronomia")
+            seg_match = [c for c in LISTA_CATEGORIAS_NOMES if curr_seg_init.lower() in c.lower() or c.lower() in curr_seg_init.lower()]
+            curr_sel_seg = seg_match[0] if seg_match else LISTA_CATEGORIAS_NOMES[0]
+            st.session_state["select_segmento_busca"] = curr_sel_seg
+
         for row_start in range(0, len(quick_niches), 4):
             chunk = quick_niches[row_start : row_start + 4]
             q_cols = st.columns(len(chunk))
-            for c_i, (lbl, q_n) in enumerate(chunk):
+            for c_i, (lbl, exact_cat) in enumerate(chunk):
                 with q_cols[c_i]:
-                    if st.button(lbl, key=f"btn_quick_niche_{row_start + c_i}", use_container_width=True):
-                        st.session_state["search_segmento"] = q_n
+                    is_active_niche = st.session_state.get("select_segmento_busca") == exact_cat
+                    if st.button(
+                        lbl,
+                        key=f"btn_quick_niche_{row_start + c_i}",
+                        type="primary" if is_active_niche else "secondary",
+                        use_container_width=True,
+                    ):
+                        st.session_state["search_segmento"] = exact_cat
+                        st.session_state["select_segmento_busca"] = exact_cat
                         st.rerun()
 
         st.markdown("<div style='margin-top:14px;'></div>", unsafe_allow_html=True)
 
         c1, c2, c3, c4 = st.columns([2.6, 2.4, 1.1, 1.4])
         with c1:
-            curr_seg = st.session_state.get("search_segmento", "Restaurantes")
-            seg_match = [c for c in LISTA_CATEGORIAS_NOMES if curr_seg.lower() in c.lower() or c.lower() in curr_seg.lower()]
-            default_seg_idx = LISTA_CATEGORIAS_NOMES.index(seg_match[0]) if seg_match else 0
             sel_segmento = st.selectbox(
                 "Segmento / Categoria",
                 options=LISTA_CATEGORIAS_NOMES,
-                index=default_seg_idx,
                 key="select_segmento_busca",
             )
             if sel_segmento == "Outro nicho (digitar)":
-                segmento = st.text_input("Digite o segmento", value=curr_seg, key="input_segmento_custom")
+                segmento = st.text_input(
+                    "Digite o segmento desejado",
+                    value="",
+                    placeholder="Ex: Marcenaria, Coworking, Clínica Veterinária...",
+                    key="input_segmento_custom",
+                )
             else:
                 segmento = sel_segmento
+                st.session_state["search_segmento"] = sel_segmento
 
         with c2:
             curr_cid = st.session_state.get("search_cidade", "São Paulo")
@@ -2647,7 +2664,12 @@ def screen_nova_busca() -> None:
                 key="select_cidade_busca",
             )
             if sel_cidade == "Outra cidade (digitar)":
-                cidade = st.text_input("Digite a cidade", value=curr_cid, key="input_cidade_custom")
+                cidade = st.text_input(
+                    "Digite o nome da cidade",
+                    value="",
+                    placeholder="Ex: Cachoeiro de Itapemirim, Linhares, Búzios...",
+                    key="input_cidade_custom",
+                )
             else:
                 cidade = sel_cidade.split(" - ")[0]
 
@@ -2657,9 +2679,13 @@ def screen_nova_busca() -> None:
                 st.text_input("UF", value=estado, disabled=True, key="estado_auto_display")
             else:
                 cid_clean = cidade.strip().lower()
-                meta_auto = resolve_city_metadata(cid_clean)
-                if meta_auto["cidade"].lower() in cid_clean:
-                    st_idx = BRAZIL_STATES.index(meta_auto["estado"]) if meta_auto["estado"] in BRAZIL_STATES else 0
+                if cid_clean:
+                    meta_auto = resolve_city_metadata(cid_clean)
+                    if meta_auto["cidade"].lower() in cid_clean:
+                        st_idx = BRAZIL_STATES.index(meta_auto["estado"]) if meta_auto["estado"] in BRAZIL_STATES else 0
+                    else:
+                        estado_default = st.session_state.get("search_estado", "SP")
+                        st_idx = BRAZIL_STATES.index(estado_default) if estado_default in BRAZIL_STATES else 0
                 else:
                     estado_default = st.session_state.get("search_estado", "SP")
                     st_idx = BRAZIL_STATES.index(estado_default) if estado_default in BRAZIL_STATES else 0
