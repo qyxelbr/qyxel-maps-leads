@@ -62,7 +62,16 @@ from src.google_oauth import (
     exchange_code_for_userinfo,
     is_google_oauth_configured,
 )
-from src.mailer import send_activation_confirmation_email, send_pix_order_receipt
+from src.mailer import (
+    send_activation_confirmation_email,
+    send_pix_order_receipt,
+    send_welcome_email,
+)
+from src.pix_gateway import (
+    check_mercadopago_payment_status,
+    create_mercadopago_pix_payment,
+    is_auto_pix_configured,
+)
 from src.real_leads_db import (
     CATEGORIAS_MENU,
     CITY_METADATA,
@@ -78,7 +87,11 @@ from src.utils import (
     format_whatsapp_numbers_for_dispatch,
     format_tsv_for_google_sheets,
 )
-from src.cnpj_service import get_corporate_intelligence, enrich_df_with_corporate_intelligence
+from src.cnpj_service import (
+    enrich_df_with_corporate_intelligence,
+    get_corporate_intelligence,
+    lookup_real_receita_federal,
+)
 from src.live_maps_api import get_live_data_source_label, is_live_maps_api_configured
 
 FAVICON_PATH = os.path.join(os.path.dirname(__file__), "assets", "favicon.png")
@@ -2840,6 +2853,86 @@ def screen_detalhes_empresa() -> None:
             cargo_val = lead.get("Cargo Decisor", "Sócio-Administrador")
             cnpj_val = lead.get("CNPJ", "")
             capital_val = lead.get("Capital Social", "")
+            rf_verified = bool(lead.get("_rf_verified", False))
+
+            # Consulta REAL de CNPJ e Sócios na Receita Federal (BrasilAPI + Serper sob demanda)
+            render_html(
+                f"""
+                <div style="background:linear-gradient(135deg, #F5F3FF 0%, #EEF2FF 100%); border:1.5px solid #C4B5FD; border-radius:14px; padding:14px 16px; margin-bottom:16px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                        <span style="font-weight:800; font-size:0.9rem; color:#1E1B4B; display:inline-flex; align-items:center; gap:7px;">
+                            {render_icon_svg("shield_check", 17, "#5849E8")} Consulta Oficial na Receita Federal (CNPJ & Sócios QSA)
+                        </span>
+                        <span style="background:{'#DCFCE7' if rf_verified else '#EDE9FE'}; color:{'#15803D' if rf_verified else '#5849E8'}; font-size:0.72rem; font-weight:700; padding:3px 10px; border-radius:99px;">
+                            {'✓ Verificado na Receita Federal' if rf_verified else 'BrasilAPI + Busca Ao Vivo'}
+                        </span>
+                    </div>
+                    <div style="font-size:0.82rem; color:#475467; line-height:1.45;">
+                        Clique abaixo para buscar automaticamente o <strong>CNPJ real, Razão Social, Quadro de Sócios (QSA) e Situação Cadastral</strong> direto na Receita Federal — ou informe um CNPJ manualmente.
+                    </div>
+                </div>
+                """
+            )
+            rf_c1, rf_c2 = st.columns([1.4, 1.4], gap="small")
+            with rf_c1:
+                manual_cnpj = st.text_input(
+                    "CNPJ manual (opcional)",
+                    value="",
+                    placeholder="00.000.000/0001-00 (ou deixe vazio para buscar automático)",
+                    label_visibility="collapsed",
+                    key="rf_manual_cnpj_input",
+                )
+            with rf_c2:
+                if st.button(
+                    "Consultar Receita Federal (Ao Vivo)",
+                    key="btn_lookup_receita_live",
+                    icon=":material/verified:",
+                    type="primary",
+                    use_container_width=True,
+                ):
+                    with st.spinner("Consultando CNPJ e quadro de sócios na Receita Federal..."):
+                        rf_res = lookup_real_receita_federal(
+                            nome_empresa=str(lead.get("Nome", "")),
+                            cidade=str(st.session_state.get("search_cidade", "")),
+                            estado=str(st.session_state.get("search_estado", "")),
+                            explicit_cnpj=manual_cnpj,
+                        )
+                    if rf_res.get("found"):
+                        updated_lead = dict(lead)
+                        updated_lead["CNPJ"] = rf_res["cnpj"]
+                        updated_lead["Razão Social"] = rf_res["razao_social"]
+                        updated_lead["Sócio Principal"] = rf_res["socio_principal"]
+                        updated_lead["Cargo Decisor"] = rf_res["cargo_socio"]
+                        updated_lead["Capital Social"] = rf_res["capital_social"]
+                        updated_lead["Porte"] = rf_res["porte"]
+                        updated_lead["_rf_verified"] = True
+                        updated_lead["_rf_source"] = rf_res["source"]
+                        updated_lead["_rf_situacao"] = rf_res["situacao_cadastral"]
+                        updated_lead["_rf_abertura"] = rf_res["data_abertura"]
+                        updated_lead["_rf_cnae"] = rf_res["cnae_principal"]
+                        updated_lead["_rf_socios"] = rf_res["socios"]
+                        updated_lead["_rf_email"] = rf_res["email_receita"]
+                        updated_lead["_rf_tel"] = rf_res["telefone_receita"]
+                        st.session_state["selected_lead"] = updated_lead
+                        st.success(f"Dados oficiais confirmados via {rf_res['source']}!")
+                        st.rerun()
+                    else:
+                        st.warning(rf_res.get("error", "Não foi possível consultar a Receita Federal agora."))
+
+            if rf_verified:
+                socios_qsa = lead.get("_rf_socios") or []
+                qsa_html = "<br>".join(f"• {s}" for s in socios_qsa) if socios_qsa else f"• {socio_val} ({cargo_val})"
+                render_html(
+                    f"""
+                    <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:12px; padding:13px 15px; margin:8px 0 16px 0; font-size:0.84rem; color:#14532D; line-height:1.6;">
+                        <div style="font-weight:800; margin-bottom:4px;">✓ Ficha Oficial ({lead.get('_rf_source', 'Receita Federal')}) · Situação: {lead.get('_rf_situacao', 'ATIVA')}</div>
+                        <div><strong>Razão Social:</strong> {lead.get('Razão Social', '—')}</div>
+                        <div><strong>CNAE Principal:</strong> {lead.get('_rf_cnae', '—')} · <strong>Abertura:</strong> {lead.get('_rf_abertura', '—')}</div>
+                        <div><strong>Quadro de Sócios (QSA):</strong><br>{qsa_html}</div>
+                        {f"<div><strong>E-mail Receita:</strong> {lead.get('_rf_email')}</div>" if lead.get("_rf_email") else ""}
+                    </div>
+                    """
+                )
 
             fields = [
                 ("Segmento", lead.get("Categoria", "Comércio / Serviços")),
@@ -4483,17 +4576,56 @@ def screen_pix() -> None:
 
     # Registra ou recupera pedido no banco de dados
     order_id = create_payment_order(user_email or "cliente@qyxel.com.br", plan_title, val_str)
-    pix_code = generate_pix_payload(amount=val_float, txid=plan_title)
-    qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=240x240&data={quote(pix_code)}"
+
+    # Modo PIX Automático (Mercado Pago) quando configurado em Secrets, com fallback para Banco Inter
+    auto_pix_enabled = is_auto_pix_configured()
+    mp_payment: dict[str, Any] | None = None
+    mp_error_msg = ""
+    if auto_pix_enabled:
+        mp_cache = st.session_state.setdefault("mp_pix_orders", {})
+        cache_key = f"{order_id}_{selected_plan}"
+        if cache_key not in mp_cache:
+            mp_res = create_mercadopago_pix_payment(
+                amount=val_float,
+                description=f"Qyxel Leads - Plano {plan_title} (Pedido #{order_id})",
+                payer_email=user_email or "cliente@qyxel.com.br",
+                external_reference=str(order_id),
+                payer_name=user.get("name", "Cliente Qyxel") if user else "Cliente Qyxel",
+            )
+            if mp_res.get("success"):
+                mp_cache[cache_key] = mp_res
+            else:
+                mp_error_msg = mp_res.get("error", "")
+        mp_payment = mp_cache.get(cache_key)
+
+    if mp_payment and mp_payment.get("qr_code"):
+        pix_code = mp_payment["qr_code"]
+        qr_b64 = mp_payment.get("qr_code_base64", "")
+        qr_img_src = (
+            f"data:image/png;base64,{qr_b64}"
+            if qr_b64
+            else f"https://api.qrserver.com/v1/create-qr-code/?size=240x240&data={quote(pix_code)}"
+        )
+        is_mp_live = True
+    else:
+        pix_code = generate_pix_payload(amount=val_float, txid=plan_title)
+        qr_img_src = f"https://api.qrserver.com/v1/create-qr-code/?size=240x240&data={quote(pix_code)}"
+        is_mp_live = False
 
     # Header de Checkout Tech com Barra de Progresso de 3 Etapas
+    step3_label = "3. Liberação instantânea" if is_mp_live else "3. Liberação rápida"
+    checkout_mode_lbl = (
+        f"PIX Automático Mercado Pago · Pedido #{order_id}"
+        if is_mp_live
+        else f"Checkout Seguro via PIX · Pedido #{order_id}"
+    )
     render_html(
         f"""
         <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(196,181,253,0.28); border-radius:18px; padding:20px 24px; margin:14px 0 18px 0; backdrop-filter:blur(10px);">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
                 <div>
                     <div style="display:inline-flex; align-items:center; gap:7px; color:#C4B5FD; font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
-                        {render_icon_svg("lock", 14, "#C4B5FD")} Checkout Seguro via PIX · Pedido #{order_id}
+                        {render_icon_svg("lock", 14, "#C4B5FD")} {checkout_mode_lbl}
                     </div>
                     <h2 style="font-size:1.75rem; font-weight:800; color:#FFFFFF; margin:0; letter-spacing:-0.02em;">Finalizar upgrade para o Plano {plan_title}</h2>
                 </div>
@@ -4502,7 +4634,7 @@ def screen_pix() -> None:
                     <span style="color:#A78BFA;">→</span>
                     <span style="display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.12); color:#EDE9FE; padding:6px 12px; border-radius:99px;">2. Confirmar e-mail</span>
                     <span style="color:#A78BFA;">→</span>
-                    <span style="display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.12); color:#EDE9FE; padding:6px 12px; border-radius:99px;">3. Liberação rápida</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.12); color:#EDE9FE; padding:6px 12px; border-radius:99px;">{step3_label}</span>
                 </div>
             </div>
         </div>
@@ -4607,7 +4739,7 @@ def screen_pix() -> None:
                         <div class="vf-corner vf-tr"></div>
                         <div class="vf-corner vf-bl"></div>
                         <div class="vf-corner vf-br"></div>
-                        <img src="{qr_url}" alt="QR Code PIX Banco Inter" style="width:192px; height:192px; display:block; mix-blend-mode:multiply;" />
+                        <img src="{qr_img_src}" alt="QR Code PIX Oficial" style="width:192px; height:192px; display:block; mix-blend-mode:multiply;" />
                     </div>
                     <div style="font-size:0.8rem; color:#667085; margin-bottom:14px; display:inline-flex; align-items:center; gap:5px;">
                         {render_icon_svg("qr", 14, "#5849E8")} Aponte a câmera do app do seu banco ou copie o código abaixo
@@ -4634,6 +4766,35 @@ def screen_pix() -> None:
                 key="pix_receipt_email_input",
             )
 
+            # Botão Automático (Mercado Pago): verifica pagamento na hora e libera plano automaticamente!
+            if is_mp_live and mp_payment:
+                if st.button(
+                    "Já fiz o PIX · Verificar e Liberar Plano Agora →",
+                    key="btn_verify_mp_pix_now",
+                    icon=":material/verified:",
+                    type="primary",
+                    use_container_width=True,
+                ):
+                    with st.spinner("Confirmando pagamento PIX com o Mercado Pago..."):
+                        chk = check_mercadopago_payment_status(mp_payment["payment_id"])
+                    if chk.get("approved"):
+                        target_email = (email_dest or user_email or "").strip().lower()
+                        update_payment_status(order_id, "Confirmado")
+                        if target_email and "@" in target_email:
+                            upgrade_user_plan(target_email, selected_plan)
+                            send_activation_confirmation_email(target_email, plan_title, order_id)
+                        if st.session_state.get("current_user"):
+                            st.session_state["current_user"]["plan"] = selected_plan
+                        st.balloons()
+                        st.success(f"Pagamento PIX confirmado na hora! Seu plano {plan_title} já está ATIVO!")
+                        if st.button("Começar a prospectar agora →", key="btn_go_search_after_mp", type="primary", use_container_width=True):
+                            st.session_state["nav_view"] = "search"
+                            st.rerun()
+                    elif chk.get("success"):
+                        st.info("Pagamento ainda aguardando compensação (normalmente leva 3 a 10 segundos após pagar no banco). Clique novamente em instantes!")
+                    else:
+                        st.warning(chk.get("error", "Não foi possível consultar agora. Tente novamente ou envie o comprovante no WhatsApp abaixo."))
+
             # Botão 2: Enviar comprovante no WhatsApp (com e-mail e pedido preenchidos)
             email_msg_part = f" | Conta: {email_dest.strip()}" if email_dest and email_dest.strip() else ""
             wa_text = quote(
@@ -4641,12 +4802,23 @@ def screen_pix() -> None:
             )
             wa_pay_url = f"https://wa.me/5527992567995?text={wa_text}"
 
+            wa_btn_style = (
+                "background:#F5F3FF; color:#5849E8 !important; border:1.5px solid #DDD6FE;"
+                if is_mp_live
+                else "background:linear-gradient(135deg, #7C3AED 0%, #5849E8 100%); color:#FFFFFF !important; box-shadow:0 10px 24px rgba(88,73,232,0.34);"
+            )
+            wa_btn_label = (
+                "Precisa de ajuda? Enviar comprovante no WhatsApp →"
+                if is_mp_live
+                else "Já fiz o PIX · Enviar comprovante no WhatsApp →"
+            )
+            wa_ico_color = "#5849E8" if is_mp_live else "#FFFFFF"
             render_html(
                 f"""
                 <div style="margin:12px 0 12px 0;">
-                    <a href="{wa_pay_url}" target="_blank" style="display:flex; justify-content:center; align-items:center; gap:9px; background:linear-gradient(135deg, #7C3AED 0%, #5849E8 100%); color:#FFFFFF !important; border-radius:11px; padding:14px 18px; font-weight:700; font-size:0.96rem; text-decoration:none; box-shadow:0 10px 24px rgba(88,73,232,0.34);">
-                        {render_icon_svg("upload", 18, "#FFFFFF")}
-                        Já fiz o PIX · Enviar comprovante no WhatsApp →
+                    <a href="{wa_pay_url}" target="_blank" style="display:flex; justify-content:center; align-items:center; gap:9px; {wa_btn_style} border-radius:11px; padding:13px 18px; font-weight:700; font-size:0.94rem; text-decoration:none;">
+                        {render_icon_svg("upload", 18, wa_ico_color)}
+                        {wa_btn_label}
                     </a>
                 </div>
                 """
@@ -4939,6 +5111,10 @@ def screen_login_cadastro() -> None:
                 if st.button("Liberar minha conta gratuita →", key="btn_submit_register", type="primary", use_container_width=True):
                     reg_res = register_user(nome_in, email_in, pass_in)
                     if reg_res["success"]:
+                        try:
+                            send_welcome_email(email_in, nome_in)
+                        except Exception:
+                            pass
                         st.session_state["current_user"] = reg_res["user"]
                         st.session_state["auth_exists_email"] = ""
                         st.session_state["just_registered"] = True

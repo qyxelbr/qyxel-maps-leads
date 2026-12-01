@@ -1,14 +1,18 @@
 """Módulo de envio de e-mails transacionais e comprovantes do Qyxel Leads.
 
-Suporta Hostinger Mail (smtp.hostinger.com), provedores SMTP padrão via
-Streamlit Secrets / variáveis de ambiente, com fallback seguro para fila local.
+Suporta Resend API (https://resend.com — prioridade automática), Hostinger Mail
+(smtp.hostinger.com) e provedores SMTP padrão via Streamlit Secrets / variáveis
+de ambiente, com fallback seguro para fila local.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import smtplib
 import sqlite3
+import urllib.error
+import urllib.request
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Any
@@ -19,6 +23,87 @@ try:
     import streamlit as st
 except ImportError:
     st = None  # type: ignore
+
+
+def get_resend_config() -> dict[str, Any]:
+    """Recupera configurações da API Resend (st.secrets [resend] ou variáveis de ambiente)."""
+    api_key = os.environ.get("RESEND_API_KEY", "").strip()
+    from_email = os.environ.get("RESEND_FROM", "").strip()
+
+    if st is not None and hasattr(st, "secrets"):
+        try:
+            api_key = str(st.secrets.get("RESEND_API_KEY", api_key) or "").strip()
+            from_email = str(st.secrets.get("RESEND_FROM", from_email) or "").strip()
+            if "resend" in st.secrets:
+                r_sec = st.secrets["resend"]
+                api_key = str(r_sec.get("api_key", api_key) or "").strip()
+                from_email = str(r_sec.get("from_email", from_email) or "").strip()
+        except Exception:
+            pass
+
+    if not from_email:
+        from_email = "Qyxel Leads <onboarding@resend.dev>"
+
+    return {
+        "api_key": api_key,
+        "from_email": from_email,
+        "is_configured": bool(api_key),
+    }
+
+
+def send_email_resend(
+    to_email: str,
+    subject: str,
+    html_body: str,
+    email_type: str = "transactional",
+    timeout_seconds: float = 10.0,
+) -> dict[str, Any]:
+    """Envia e-mail transacional via Resend REST API (POST https://api.resend.com/emails)."""
+    cfg = get_resend_config()
+    if not cfg["is_configured"]:
+        return {"success": False, "provider": "resend", "message": "Resend não configurado."}
+
+    payload = {
+        "from": cfg["from_email"],
+        "to": [to_email.strip()],
+        "subject": subject,
+        "html": html_body,
+    }
+    req = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {cfg['api_key']}",
+            "Content-Type": "application/json",
+            "User-Agent": "QyxelLeads/2.0",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            _record_email_log(to_email, subject, email_type, "sent", "resend")
+            return {
+                "success": True,
+                "provider": "resend",
+                "id": data.get("id", ""),
+                "message": f"E-mail enviado com sucesso para {to_email} via Resend.",
+            }
+    except urllib.error.HTTPError as e:
+        err_msg = ""
+        try:
+            err_msg = e.read().decode("utf-8", errors="ignore")[:180]
+        except Exception:
+            pass
+        _record_email_log(to_email, subject, email_type, f"failed_resend_{e.code}: {err_msg[:80]}", "resend_error")
+        return {
+            "success": False,
+            "provider": "resend",
+            "message": f"Falha Resend ({e.code}): {err_msg or e.reason}",
+        }
+    except Exception as e:
+        _record_email_log(to_email, subject, email_type, f"failed_resend: {str(e)[:80]}", "resend_error")
+        return {"success": False, "provider": "resend", "message": str(e)}
 
 
 def get_smtp_config() -> dict[str, Any]:
@@ -94,12 +179,21 @@ def _record_email_log(to_email: str, subject: str, email_type: str, status: str,
 
 
 def send_email_smtp(to_email: str, subject: str, html_body: str, email_type: str = "receipt") -> dict[str, Any]:
-    """Envia e-mail via SMTP real ou registra envio em fila local se pendente de credenciais."""
-    cfg = get_smtp_config()
+    """Envia e-mail via Resend API (prioridade), SMTP real ou fila local segura."""
     to_email = to_email.strip()
 
     if not to_email or "@" not in to_email:
         return {"success": False, "message": "Endereço de e-mail inválido."}
+
+    # 1. Prioridade: Resend HTTP API (entregabilidade superior + sem bloqueio de porta SMTP)
+    resend_cfg = get_resend_config()
+    if resend_cfg["is_configured"]:
+        res_r = send_email_resend(to_email, subject, html_body, email_type=email_type)
+        if res_r.get("success"):
+            return res_r
+
+    # 2. Fallback: SMTP configurado (Hostinger / Gmail)
+    cfg = get_smtp_config()
 
     # Se credenciais estiverem configuradas, conecta e envia via SMTP
     if cfg["is_configured"]:
@@ -254,3 +348,47 @@ def send_activation_confirmation_email(to_email: str, plan_name: str, order_id: 
     </html>
     """
     return send_email_smtp(to_email, subject, html, email_type="activation_confirmed")
+
+
+def send_welcome_email(to_email: str, user_name: str = "") -> dict[str, Any]:
+    """Envia e-mail de boas-vindas ao criar conta gratuita no Qyxel Leads."""
+    first = (user_name or "").strip().split()[0] if (user_name or "").strip() else ""
+    greeting = f"Olá, {first}!" if first else "Bem-vindo ao Qyxel Leads!"
+    subject = "Sua conta gratuita no Qyxel Leads está liberada!"
+
+    html = f"""
+    <!DOCTYPE html>
+    <html lang="pt-BR">
+    <head>
+        <meta charset="utf-8">
+        <style>
+            body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #161144; margin: 0; padding: 28px 16px; color: #101828; }}
+            .card {{ background: #FFFFFF; max-width: 540px; margin: 0 auto; border-radius: 16px; padding: 32px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25); }}
+            .brand {{ font-size: 22px; font-weight: 800; color: #101828; margin-bottom: 20px; border-bottom: 1px solid #EAECF0; padding-bottom: 14px; }}
+            .brand span {{ color: #5849E8; }}
+            .pill {{ display: inline-block; background: #F5F3FF; color: #5849E8; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 99px; margin-bottom: 14px; }}
+            .btn {{ display: block; text-align: center; background: #5849E8; color: #FFFFFF !important; text-decoration: none; padding: 14px 20px; border-radius: 10px; font-weight: 700; font-size: 15px; margin: 22px 0; }}
+            .footer {{ margin-top: 26px; font-size: 12px; color: #98A2B3; text-align: center; }}
+        </style>
+    </head>
+    <body>
+        <div class="card">
+            <div class="brand">Qyxel<span>Leads</span></div>
+            <div class="pill">Conta Gratuita Liberada</div>
+            <h2 style="margin:0 0 10px 0; font-size:22px; color:#101828;">{greeting}</h2>
+            <p style="color:#475467; font-size:14px; line-height:1.6;">
+                Seu acesso ao <strong>Qyxel Leads</strong> já está ativo. Você pode fazer buscas reais em 75+ cidades e 35+ segmentos B2B com WhatsApp direto, sócio decisor e consulta de CNPJ na Receita Federal.
+            </p>
+            <a href="https://qyxel-leads.streamlit.app/" class="btn">Fazer minha primeira busca →</a>
+            <p style="color:#667085; font-size:13px; line-height:1.5;">
+                Quando quiser escalar para 100 a 500 empresas por busca + exportação em Excel e Google Sheets, faça um upgrade único via PIX (a partir de R$ 27, sem mensalidade).
+            </p>
+            <div class="footer">
+                Qyxel Soluções Digitais · CNPJ 39.903.641/0001-91<br>
+                Suporte WhatsApp: (27) 99256-7995
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    return send_email_smtp(to_email, subject, html, email_type="welcome")
