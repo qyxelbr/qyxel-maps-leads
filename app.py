@@ -1936,22 +1936,22 @@ def screen_home_hero() -> None:
                 f"""
                 <div style="padding:4px 2px;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="background:#F2F4F7; color:#344054; font-size:0.74rem; font-weight:700; padding:5px 12px; border-radius:99px;">PARA VALIDAR NA PRÁTICA</span>
-                        <span style="width:36px; height:36px; border-radius:10px; background:#F5F3FF; border:1px solid #DDD6FE; display:inline-flex; align-items:center; justify-content:center;">
+                        <span style="background:rgba(255,255,255,0.14); color:#FFFFFF; border:1px solid rgba(255,255,255,0.28); font-size:0.74rem; font-weight:700; padding:5px 12px; border-radius:99px;">PARA VALIDAR NA PRÁTICA</span>
+                        <span style="width:36px; height:36px; border-radius:10px; background:#FFFFFF; display:inline-flex; align-items:center; justify-content:center;">
                             {render_icon_svg("rocket", 18, "#5849E8")}
                         </span>
                     </div>
-                    <h3 style="font-size:1.45rem; font-weight:800; color:#101828; margin:14px 0 4px 0;">Conta Gratuita</h3>
-                    <div style="font-size:2.1rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 0 <span style="font-size:0.88rem; font-weight:500; color:#667085;">· para sempre</span></div>
-                    <p style="color:#667085; font-size:0.88rem; margin:0 0 18px 0;">Ideal para testar a qualidade dos dados e fazer suas primeiras abordagens.</p>
-                    <div style="color:#344054; font-size:0.9rem; line-height:2; margin-bottom:20px;">
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#16A34A")} Buscas reais em 75+ cidades do Brasil</div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#16A34A")} Até <strong>10 empresas completas</strong> por busca</div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#16A34A")} WhatsApp direto, Sócio Decisor e CNPJ visíveis</div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#16A34A")} Scripts prontos de abordagem comercial</div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#16A34A")} Mini-CRM para salvar e organizar leads</div>
-                        <div style="color:#98A2B3; padding-left:24px;">✕ Exportação Excel (.xlsx) e Google Sheets</div>
-                        <div style="color:#98A2B3; padding-left:24px;">✕ Listas grandes (100 a 500 empresas/busca)</div>
+                    <h3 style="font-size:1.45rem; font-weight:800; color:#FFFFFF; margin:14px 0 4px 0;">Conta Gratuita</h3>
+                    <div style="font-size:2.1rem; font-weight:800; color:#FFFFFF; margin-bottom:4px;">R$ 0 <span style="font-size:0.88rem; font-weight:500; color:#DDD6FE;">· para sempre</span></div>
+                    <p style="color:#DDD6FE; font-size:0.88rem; margin:0 0 18px 0;">Ideal para testar a qualidade dos dados e fazer suas primeiras abordagens.</p>
+                    <div style="color:#FFFFFF; font-size:0.9rem; line-height:2; margin-bottom:20px;">
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Buscas reais em 75+ cidades do Brasil</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Até <strong>10 empresas completas</strong> por busca</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>WhatsApp direto, Sócio Decisor e CNPJ visíveis</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Scripts prontos de abordagem comercial</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Mini-CRM para salvar e organizar leads</span></div>
+                        <div style="color:rgba(221,214,254,0.58); padding-left:24px;">✕ Exportação Excel (.xlsx) e Google Sheets</div>
+                        <div style="color:rgba(221,214,254,0.58); padding-left:24px;">✕ Listas grandes (100 a 500 empresas/busca)</div>
                     </div>
                 </div>
                 """
@@ -1979,13 +1979,13 @@ def screen_home_hero() -> None:
                     <div style="font-size:2.1rem; font-weight:800; color:#FFFFFF; margin-bottom:4px;">A partir de R$ 27 <span style="font-size:0.88rem; font-weight:500; color:#DDD6FE;">· pagamento único</span></div>
                     <p style="color:#EDE9FE; font-size:0.88rem; margin:0;">Sem mensalidade recorrente. Um único cliente fechado já paga a ferramenta várias vezes.</p>
                 </div>
-                <div style="color:#101828; font-size:0.9rem; line-height:2; padding:0 4px; margin-bottom:16px;">
-                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>10x a 50x mais leads:</strong> de 100 até 500 empresas por busca</span></div>
-                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Exportação ilimitada</strong> em Excel (.xlsx) e CSV</span></div>
-                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Cópia em 1 clique</strong> para Google Sheets (Ctrl+V)</span></div>
-                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Lista completa de Disparo WhatsApp</strong> (Número + Empresa + Sócio)</span></div>
-                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Esteira Rápida</strong> + Editor de Scripts dinâmicos</span></div>
-                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Pagamento único via PIX</strong> · Sem assinatura mensal</span></div>
+                <div style="color:#FFFFFF; font-size:0.9rem; line-height:2; padding:0 4px; margin-bottom:16px;">
+                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>10x a 50x mais leads:</strong> de 100 até 500 empresas por busca</span></div>
+                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Exportação ilimitada</strong> em Excel (.xlsx) e CSV</span></div>
+                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Cópia em 1 clique</strong> para Google Sheets (Ctrl+V)</span></div>
+                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Lista completa de Disparo WhatsApp</strong> (Número + Empresa + Sócio)</span></div>
+                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Esteira Rápida</strong> + Editor de Scripts dinâmicos</span></div>
+                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Pagamento único via PIX</strong> · Sem assinatura mensal</span></div>
                 </div>
                 """
             )
@@ -1993,7 +1993,7 @@ def screen_home_hero() -> None:
                 st.session_state["nav_view"] = "plans"
                 st.rerun()
 
-    # 7. Segmentos Populares (Cards BRANCOS com ícones ROXOS nítidos sobre o fundo ROXO)
+    # 7. Segmentos Populares (Cards Glass com ícones ROXOS nítidos e letras BRANCAS)
     render_html(
         f"""
         <div class="lp-section-head">
@@ -2015,17 +2015,17 @@ def screen_home_hero() -> None:
                         f"""
                         <div style="min-height: 98px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                                <span style="width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%); border:1px solid #DDD6FE; display:inline-flex; align-items:center; justify-content:center;">
+                                <span style="width:36px; height:36px; border-radius:10px; background:#FFFFFF; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.18);">
                                     {render_icon_svg(item.get('icon_key') or item.get('id', 'layers'), 18, '#5849E8')}
                                 </span>
-                                <span style="background: #F4F3FF; color: #5849E8; border:1px solid #E9D5FF; font-weight: 700; font-size: 0.72rem; padding: 3px 9px; border-radius: 99px;">
+                                <span style="background: #FFFFFF; color: #5849E8; font-weight: 800; font-size: 0.72rem; padding: 3px 9px; border-radius: 99px;">
                                     {item['leads_aprox']}
                                 </span>
                             </div>
-                            <div style="font-weight: 700; font-size: 0.94rem; color: #101828; margin-bottom: 4px;">
+                            <div style="font-weight: 700; font-size: 0.96rem; color: #FFFFFF; margin-bottom: 4px;">
                                 {item['nome']}
                             </div>
-                            <div style="font-size: 0.79rem; color: #667085; line-height: 1.4;">
+                            <div style="font-size: 0.8rem; color: #DDD6FE; line-height: 1.42;">
                                 {item['descricao']}
                             </div>
                         </div>
@@ -4245,34 +4245,34 @@ def screen_planos() -> None:
 
     p_col1, p_col2, p_col3 = st.columns([1, 1.12, 1], gap="medium")
 
-    # STARTER (R$ 27) — Branco Limpo com Acento Roxo
+    # STARTER (R$ 27) — Glass Tech com Letras Brancas
     with p_col1:
         with st.container(border=True):
             render_html(
                 f"""
                 <div>
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-                        <span style="width:40px; height:40px; border-radius:11px; background:#F5F3FF; border:1px solid #DDD6FE; display:inline-flex; align-items:center; justify-content:center;">
+                        <span style="width:40px; height:40px; border-radius:11px; background:#FFFFFF; display:inline-flex; align-items:center; justify-content:center;">
                             {render_icon_svg("bolt", 20, "#5849E8")}
                         </span>
-                        <span style="background:#F4F3FF; color:#5849E8; border:1px solid #E9D5FF; font-size:0.73rem; font-weight:700; padding:4px 11px; border-radius:99px;">
+                        <span style="background:rgba(255,255,255,0.14); color:#FFFFFF; border:1px solid rgba(255,255,255,0.28); font-size:0.73rem; font-weight:700; padding:4px 11px; border-radius:99px;">
                             Essencial
                         </span>
                     </div>
-                    <h3 style="font-size:1.3rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Starter</h3>
+                    <h3 style="font-size:1.3rem; font-weight:800; color:#FFFFFF; margin:0 0 4px 0;">Starter</h3>
                     <div style="display:flex; align-items:baseline; gap:6px; margin-bottom:2px;">
-                        <span style="font-size:2.35rem; font-weight:800; color:#101828; letter-spacing:-0.03em;">R$ 27</span>
-                        <span style="font-size:0.82rem; font-weight:600; color:#5849E8;">PIX único</span>
+                        <span style="font-size:2.35rem; font-weight:800; color:#FFFFFF; letter-spacing:-0.03em;">R$ 27</span>
+                        <span style="font-size:0.82rem; font-weight:600; color:#C4B5FD;">PIX único</span>
                     </div>
-                    <div style="color:#667085; font-size:0.83rem; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F2F4F7;">
+                    <div style="color:#DDD6FE; font-size:0.83rem; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid rgba(196,181,253,0.22);">
                         Ideal para validar campanhas e fechar os primeiros clientes
                     </div>
-                    <div style="color:#344054; font-size:0.89rem; line-height:1.95; margin-bottom:22px;">
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Até 100 empresas</strong> por busca (10x o grátis)</span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Exportação em <strong>Excel (.xlsx) e CSV</strong></span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Cópia 1-clique para <strong>Google Sheets</strong></span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Lista completa de <strong>Disparo WhatsApp</strong></span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Sócios decisores, CNPJ e diagnóstico</span></div>
+                    <div style="color:#FFFFFF; font-size:0.89rem; line-height:1.95; margin-bottom:22px;">
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Até 100 empresas</strong> por busca (10x o grátis)</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Exportação em <strong>Excel (.xlsx) e CSV</strong></span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Cópia 1-clique para <strong>Google Sheets</strong></span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Lista completa de <strong>Disparo WhatsApp</strong></span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Sócios decisores, CNPJ e diagnóstico</span></div>
                     </div>
                 </div>
                 """
@@ -4304,13 +4304,13 @@ def screen_planos() -> None:
                         </div>
                         <div style="color:#EDE9FE; font-size:0.82rem; margin-top:4px;">Melhor custo-benefício para prospecção recorrente</div>
                     </div>
-                    <div style="color:#101828; font-size:0.9rem; line-height:1.95; margin-bottom:20px; padding:0 2px;">
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Até 250 empresas</strong> por busca (25x o grátis)</span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Buscas ilimitadas em <strong>75+ cidades</strong></span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Exportação livre em <strong>Excel, CSV e Sheets</strong></span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Lista de disparo com <strong>Empresa + Sócio</strong></span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Esteira Rápida</strong> + Scripts com tags dinâmicas</span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Mini-CRM completo com funil de vendas</span></div>
+                    <div style="color:#FFFFFF; font-size:0.9rem; line-height:1.95; margin-bottom:20px; padding:0 2px;">
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Até 250 empresas</strong> por busca (25x o grátis)</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Buscas ilimitadas em <strong>75+ cidades</strong></span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Exportação livre em <strong>Excel, CSV e Sheets</strong></span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Lista de disparo com <strong>Empresa + Sócio</strong></span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Esteira Rápida</strong> + Scripts com tags dinâmicas</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Mini-CRM completo com funil de vendas</span></div>
                     </div>
                 </div>
                 """
@@ -4327,27 +4327,27 @@ def screen_planos() -> None:
                 f"""
                 <div>
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-                        <span style="width:40px; height:40px; border-radius:11px; background:#1E1B4B; display:inline-flex; align-items:center; justify-content:center;">
-                            {render_icon_svg("rocket", 20, "#C4B5FD")}
+                        <span style="width:40px; height:40px; border-radius:11px; background:#FFFFFF; display:inline-flex; align-items:center; justify-content:center;">
+                            {render_icon_svg("rocket", 20, "#5849E8")}
                         </span>
-                        <span style="background:#ECFDF3; color:#027A48; border:1px solid #A6F4C5; font-size:0.73rem; font-weight:700; padding:4px 11px; border-radius:99px;">
+                        <span style="background:#DCFCE7; color:#15803D; font-size:0.73rem; font-weight:700; padding:4px 11px; border-radius:99px;">
                             Alta Escala
                         </span>
                     </div>
-                    <h3 style="font-size:1.3rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Enterprise</h3>
+                    <h3 style="font-size:1.3rem; font-weight:800; color:#FFFFFF; margin:0 0 4px 0;">Enterprise</h3>
                     <div style="display:flex; align-items:baseline; gap:6px; margin-bottom:2px;">
-                        <span style="font-size:2.35rem; font-weight:800; color:#101828; letter-spacing:-0.03em;">R$ 97</span>
-                        <span style="font-size:0.82rem; font-weight:600; color:#5849E8;">vitalício</span>
+                        <span style="font-size:2.35rem; font-weight:800; color:#FFFFFF; letter-spacing:-0.03em;">R$ 97</span>
+                        <span style="font-size:0.82rem; font-weight:600; color:#C4B5FD;">vitalício</span>
                     </div>
-                    <div style="color:#667085; font-size:0.83rem; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F2F4F7;">
+                    <div style="color:#DDD6FE; font-size:0.83rem; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid rgba(196,181,253,0.22);">
                         Para agências, SDRs e operações comerciais de alto volume
                     </div>
-                    <div style="color:#344054; font-size:0.89rem; line-height:1.95; margin-bottom:22px;">
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Até 500 empresas</strong> por busca (50x o grátis)</span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Exportações massivas sem limite</span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Todos os recursos do plano PRO liberados</span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Roteiros avançados de vendas B2B</span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Suporte prioritário</strong> direto no WhatsApp</span></div>
+                    <div style="color:#FFFFFF; font-size:0.89rem; line-height:1.95; margin-bottom:22px;">
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Até 500 empresas</strong> por busca (50x o grátis)</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Exportações massivas sem limite</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Todos os recursos do plano PRO liberados</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Roteiros avançados de vendas B2B</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Suporte prioritário</strong> direto no WhatsApp</span></div>
                     </div>
                 </div>
                 """
@@ -4518,6 +4518,21 @@ def screen_pix() -> None:
             background: linear-gradient(135deg, #7C3AED 0%, #5849E8 100%) !important;
             box-shadow: 0 4px 10px rgba(88, 73, 232, 0.28) !important;
         }
+        [data-testid="stTextInput"] label,
+        [data-testid="stTextInput"] label p {
+            color: #FFFFFF !important;
+            font-weight: 600 !important;
+        }
+        div[data-testid="stExpander"] {
+            background: rgba(255, 255, 255, 0.08) !important;
+            border: 1px solid rgba(196, 181, 253, 0.28) !important;
+            border-radius: 12px !important;
+        }
+        div[data-testid="stExpander"] summary,
+        div[data-testid="stExpander"] summary p,
+        div[data-testid="stExpander"] summary svg {
+            color: #FFFFFF !important;
+        }
         </style>
         """
     )
@@ -4685,64 +4700,64 @@ def screen_pix() -> None:
                         </div>
                     </div>
 
-                    <div style="font-weight:800; font-size:0.96rem; color:#101828; margin-bottom:12px; display:flex; align-items:center; gap:7px;">
-                        {render_icon_svg("bolt", 16, "#5849E8")} Como ativar em 3 passos simples
+                    <div style="font-weight:800; font-size:0.96rem; color:#FFFFFF; margin-bottom:12px; display:flex; align-items:center; gap:7px;">
+                        {render_icon_svg("bolt", 16, "#C4B5FD")} Como ativar em 3 passos simples
                     </div>
                     <div class="pix-step-item">
                         <div class="pix-step-num">1</div>
-                        <div style="font-size:0.86rem; color:#475467; line-height:1.45;">
-                            <strong style="color:#101828;">Faça o PIX ao lado</strong><br>
+                        <div style="font-size:0.86rem; color:#DDD6FE; line-height:1.45;">
+                            <strong style="color:#FFFFFF;">Faça o PIX ao lado</strong><br>
                             Escaneie o QR Code no app do seu banco ou clique em <em>Copiar código PIX</em>.
                         </div>
                     </div>
                     <div class="pix-step-item">
                         <div class="pix-step-num">2</div>
-                        <div style="font-size:0.86rem; color:#475467; line-height:1.45;">
-                            <strong style="color:#101828;">Confirme o e-mail da conta</strong><br>
+                        <div style="font-size:0.86rem; color:#DDD6FE; line-height:1.45;">
+                            <strong style="color:#FFFFFF;">Confirme o e-mail da conta</strong><br>
                             Informe o e-mail que você usa no Qyxel Leads para ativarmos seu acesso.
                         </div>
                     </div>
                     <div class="pix-step-item" style="margin-bottom:18px;">
                         <div class="pix-step-num">3</div>
-                        <div style="font-size:0.86rem; color:#475467; line-height:1.45;">
-                            <strong style="color:#101828;">Envie o comprovante no WhatsApp</strong><br>
-                            Um clique abre o WhatsApp com seu pedido preenchido. Liberamos em minutos!
+                        <div style="font-size:0.86rem; color:#DDD6FE; line-height:1.45;">
+                            <strong style="color:#FFFFFF;">{"Clique em Verificar e Liberar Agora" if is_mp_live else "Envie o comprovante no WhatsApp"}</strong><br>
+                            {"Após pagar no app do seu banco, clique no botão ao lado e seu plano ativa instantaneamente!" if is_mp_live else "Um clique abre o WhatsApp com seu pedido preenchido. Liberamos em minutos!"}
                         </div>
                     </div>
 
-                    <div style="background:#F8F7FF; border:1px solid #DDD6FE; border-radius:12px; padding:13px 15px; font-size:0.82rem; color:#475467; line-height:1.6;">
+                    <div style="background:rgba(255,255,255,0.09); border:1px solid rgba(196,181,253,0.32); border-radius:12px; padding:13px 15px; font-size:0.82rem; color:#DDD6FE; line-height:1.6;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                            <span style="font-weight:700; color:#101828; display:inline-flex; align-items:center; gap:6px;">{render_icon_svg("shield_check", 16, "#5849E8")} Recebedor Oficial</span>
+                            <span style="font-weight:700; color:#FFFFFF; display:inline-flex; align-items:center; gap:6px;">{render_icon_svg("shield_check", 16, "#C4B5FD")} Recebedor Oficial</span>
                             <span style="background:#DCFCE7; color:#15803D; font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:99px;">Verificado</span>
                         </div>
-                        <div><strong>Favorecido:</strong> Qyxel Soluções Digitais</div>
-                        <div><strong>CNPJ:</strong> 39.903.641/0001-91 · <strong>Banco Inter</strong></div>
+                        <div><strong style="color:#FFFFFF;">Favorecido:</strong> Qyxel Soluções Digitais</div>
+                        <div><strong style="color:#FFFFFF;">CNPJ:</strong> 39.903.641/0001-91 · <strong style="color:#FFFFFF;">{"Mercado Pago" if is_mp_live else "Banco Inter"}</strong></div>
                     </div>
                 </div>
                 """
             )
 
-    # COLUNA DIREITA: QR Code com Viewfinder Roxo + Cópia 1-Clique + Confirmação Rápida
+    # COLUNA DIREITA: QR Code em Moldura Branca Nítida + Cópia 1-Clique + Confirmação Rápida
     with col_pay:
         with st.container(border=True):
             render_html(
                 f"""
                 <div style="text-align:center;">
-                    <div class="pix-badge-status" style="margin-bottom:12px; border:1px solid #DDD6FE;">
+                    <div class="pix-badge-status" style="margin-bottom:14px; background:#FFFFFF; color:#5849E8; border:1px solid #DDD6FE;">
                         <span class="qyxel-live-dot"></span>
                         {render_icon_svg("clock", 15, "#5849E8")}
                         Aguardando pagamento · <strong>{val_str}</strong>
                     </div>
 
-                    <div class="pix-viewfinder" style="margin:6px auto 14px auto;">
+                    <div class="pix-viewfinder" style="margin:6px auto 14px auto; background:#FFFFFF !important;">
                         <div class="vf-corner vf-tl"></div>
                         <div class="vf-corner vf-tr"></div>
                         <div class="vf-corner vf-bl"></div>
                         <div class="vf-corner vf-br"></div>
-                        <img src="{qr_img_src}" alt="QR Code PIX Oficial" style="width:192px; height:192px; display:block; mix-blend-mode:multiply;" />
+                        <img src="{qr_img_src}" alt="QR Code PIX Oficial" style="width:196px; height:196px; display:block;" />
                     </div>
-                    <div style="font-size:0.8rem; color:#667085; margin-bottom:14px; display:inline-flex; align-items:center; gap:5px;">
-                        {render_icon_svg("qr", 14, "#5849E8")} Aponte a câmera do app do seu banco ou copie o código abaixo
+                    <div style="font-size:0.82rem; color:#EDE9FE; margin-bottom:14px; display:inline-flex; align-items:center; gap:6px;">
+                        {render_icon_svg("qr", 15, "#C4B5FD")} Aponte a câmera do app do seu banco ou copie o código abaixo
                     </div>
                 </div>
                 """
@@ -4803,7 +4818,7 @@ def screen_pix() -> None:
             wa_pay_url = f"https://wa.me/5527992567995?text={wa_text}"
 
             wa_btn_style = (
-                "background:#F5F3FF; color:#5849E8 !important; border:1.5px solid #DDD6FE;"
+                "background:rgba(255,255,255,0.12); color:#FFFFFF !important; border:1px solid rgba(196,181,253,0.38);"
                 if is_mp_live
                 else "background:linear-gradient(135deg, #7C3AED 0%, #5849E8 100%); color:#FFFFFF !important; box-shadow:0 10px 24px rgba(88,73,232,0.34);"
             )
@@ -4812,7 +4827,7 @@ def screen_pix() -> None:
                 if is_mp_live
                 else "Já fiz o PIX · Enviar comprovante no WhatsApp →"
             )
-            wa_ico_color = "#5849E8" if is_mp_live else "#FFFFFF"
+            wa_ico_color = "#FFFFFF"
             render_html(
                 f"""
                 <div style="margin:12px 0 12px 0;">
