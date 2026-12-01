@@ -1094,7 +1094,7 @@ def init_session_state() -> None:
             user = st.session_state.get("current_user")
             if nav_req == "home":
                 st.session_state["nav_view"] = "search" if user else "home"
-            elif nav_req in ("my_searches", "search", "plans", "saved_leads", "account", "payments", "auth", "ready_lists", "leads"):
+            elif nav_req in ("my_searches", "search", "plans", "saved_leads", "account", "payments", "auth", "ready_lists", "leads", "privacy", "terms"):
                 st.session_state["nav_view"] = nav_req
 
         # Restauração automática de busca por URL (previne perda no F5 ou mobile reload)
@@ -1532,6 +1532,17 @@ def screen_home_hero() -> None:
                 st.session_state["auth_mode"] = "register"
                 st.session_state["nav_view"] = "auth"
             st.rerun()
+
+    render_html(
+        """
+        <div style="text-align:center; padding:28px 0 10px 0; margin-top:24px; border-top:1px solid #EAECF0; font-size:0.82rem; color:#667085;">
+            © 2026 Qyxel Soluções Digitais · CNPJ 39.903.641/0001-91 &nbsp;·&nbsp;
+            <a href="?nav=privacy" target="_self" style="color:#5849E8; text-decoration:none; font-weight:600;">Política de Privacidade</a>
+            &nbsp;·&nbsp;
+            <a href="?nav=terms" target="_self" style="color:#5849E8; text-decoration:none; font-weight:600;">Termos de Serviço</a>
+        </div>
+        """
+    )
 
 
 # ==============================================================================
@@ -4204,6 +4215,50 @@ def screen_login_cadastro() -> None:
 
 
 # ==============================================================================
+# PÁGINAS LEGAIS (POLÍTICA DE PRIVACIDADE & TERMOS DE SERVIÇO - GOOGLE OAUTH)
+# ==============================================================================
+def screen_legal(page_type: str = "privacy") -> None:
+    c_top_l, c_top_r = st.columns([3.5, 1.2])
+    with c_top_l:
+        render_html(f"<div style='display:flex; align-items:center; padding-top:4px;'>{render_logo_full(32)}</div>")
+    with c_top_r:
+        if st.button("← Voltar", key=f"btn_legal_back_{page_type}", use_container_width=True):
+            st.session_state["nav_view"] = "home"
+            st.rerun()
+
+    _, c_body, _ = st.columns([0.5, 3, 0.5])
+    with c_body:
+        with st.container(border=True):
+            if page_type == "privacy":
+                render_html(
+                    """
+                    <h2 style="font-size:1.75rem; font-weight:800; color:#101828; margin:0 0 8px 0;">Política de Privacidade — Qyxel Leads</h2>
+                    <p style="color:#667085; font-size:0.86rem; margin-bottom:20px;">Última atualização: Dezembro de 2026 · Qyxel Soluções Digitais (CNPJ 39.903.641/0001-91)</p>
+                    <div style="color:#344054; font-size:0.92rem; line-height:1.7;">
+                        <p><strong>1. Dados coletados:</strong> Ao criar sua conta ou entrar com o Google no Qyxel Leads, coletamos apenas seu nome, endereço de e-mail, foto de perfil (quando autorizada via Google OAuth) e, opcionalmente, seu WhatsApp e perfil de uso comercial.</p>
+                        <p><strong>2. Finalidade de uso:</strong> Seus dados são utilizados exclusivamente para autenticar seu acesso à plataforma, salvar seu histórico de buscas e leads favoritos (Mini-CRM), gerenciar seu plano (Gratuito, Starter, PRO ou Enterprise) e prestar suporte técnico.</p>
+                        <p><strong>3. Login com Google (Google OAuth 2.0):</strong> Utilizamos apenas os escopos básicos <code>openid</code>, <code>email</code> e <code>profile</code>. Não acessamos seus e-mails do Gmail, arquivos do Drive, contatos pessoais ou qualquer dado sensível da sua conta Google.</p>
+                        <p><strong>4. Compartilhamento e Segurança:</strong> Não vendemos nem compartilhamos seus dados cadastrais com terceiros. As senhas locais são armazenadas com criptografia de mão única (hash SHA-256).</p>
+                        <p><strong>5. Exclusão e Contato (LGPD):</strong> Você pode solicitar a atualização ou exclusão completa da sua conta a qualquer momento enviando um e-mail para <strong>qyxelbr@gmail.com</strong>.</p>
+                    </div>
+                    """
+                )
+            else:
+                render_html(
+                    """
+                    <h2 style="font-size:1.75rem; font-weight:800; color:#101828; margin:0 0 8px 0;">Termos de Serviço — Qyxel Leads</h2>
+                    <p style="color:#667085; font-size:0.86rem; margin-bottom:20px;">Última atualização: Dezembro de 2026 · Qyxel Soluções Digitais (CNPJ 39.903.641/0001-91)</p>
+                    <div style="color:#344054; font-size:0.92rem; line-height:1.7;">
+                        <p><strong>1. Objeto:</strong> O Qyxel Leads é uma plataforma de inteligência e prospecção comercial B2B que organiza informações empresariais públicas (estabelecimentos comerciais, telefones públicos, avaliações e dados empresariais) para facilitar o contato comercial legítimo.</p>
+                        <p><strong>2. Conta Gratuita e Planos Pagos:</strong> A conta gratuita permite explorar a plataforma com limite de até 10 empresas por busca. Os planos Starter (R$ 27), PRO (R$ 47) e Enterprise (R$ 97) são oferecidos mediante pagamento único via PIX, sem cobranças recorrentes, liberando maior volume de buscas e exportação em Excel/CSV/Google Sheets.</p>
+                        <p><strong>3. Uso Responsável:</strong> O usuário compromete-se a utilizar os dados empresariais obtidos de forma ética, respeitando a legislação brasileira (incluindo a LGPD) e as políticas dos canais de comunicação utilizados.</p>
+                        <p><strong>4. Suporte:</strong> Em caso de dúvidas, suporte técnico ou solicitações relacionadas à sua conta, entre em contato pelo e-mail <strong>qyxelbr@gmail.com</strong> ou pelo WhatsApp oficial informado na plataforma.</p>
+                    </div>
+                    """
+                )
+
+
+# ==============================================================================
 # ROUTER PRINCIPAL
 # ==============================================================================
 def main() -> None:
@@ -4229,6 +4284,8 @@ def main() -> None:
         screen_pix()
     elif view == "auth":
         screen_login_cadastro()
+    elif view in ("privacy", "terms"):
+        screen_legal(view)
     else:
         screen_home_hero()
 
