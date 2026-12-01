@@ -2274,13 +2274,21 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                             st.session_state["search_cidade"] = cid_nome
                             st.session_state["search_estado"] = est_sigla
 
-                            with st.spinner(f"Carregando {cat['nicho_busca']} em {sel_city_str}..."):
-                                df_leads = get_real_leads(
-                                    nicho=cat["nicho_busca"],
-                                    cidade=cid_nome,
-                                    estado=est_sigla,
-                                    max_results=int(sel_limit)
-                                )
+                            with st.spinner(f"Buscando empresas reais de {cat['nicho_busca']} em {sel_city_str}..."):
+                                if is_live_maps_api_configured():
+                                    df_leads = run_scrape_threaded(
+                                        nicho=cat["nicho_busca"],
+                                        cidade=sel_city_str,
+                                        max_results=int(sel_limit),
+                                        headless=True,
+                                    )
+                                else:
+                                    df_leads = get_real_leads(
+                                        nicho=cat["nicho_busca"],
+                                        cidade=cid_nome,
+                                        estado=est_sigla,
+                                        max_results=int(sel_limit),
+                                    )
                                 record_search(user_email, cat["nicho_busca"], sel_city_str, len(df_leads))
                                 st.session_state["leads_df"] = df_leads
                                 st.session_state["nav_view"] = "leads"

@@ -150,21 +150,29 @@ def fetch_serper_maps(
     max_results: int = 40,
     progress_cb: ProgressCallback | None = None,
 ) -> list[dict[str, Any]]:
-    """Extrai empresas reais do Google Maps usando a API Serper.dev com paginação."""
+    """Extrai empresas reais do Google Maps usando Serper.dev com expansão inteligente por bairros."""
+    from src.real_leads_db import resolve_city_metadata
+
     leads: list[dict[str, Any]] = []
     seen_keys: set[str] = set()
-    max_pages = max(1, min((max_results // 18) + 2, 12))
 
-    for page_num in range(1, max_pages + 1):
+    queries = [f"{nicho} em {cidade}"]
+    if max_results > 20:
+        meta = resolve_city_metadata(cidade)
+        for bairro in meta.get("bairros", []):
+            queries.append(f"{nicho} {bairro} {cidade}")
+
+    max_calls = max(1, min((max_results // 15) + 1, len(queries), 12))
+
+    for idx_q, q_text in enumerate(queries[:max_calls], start=1):
         if len(leads) >= max_results:
             break
 
         payload = json.dumps(
             {
-                "q": f"{nicho} em {cidade}, Brasil",
+                "q": q_text,
                 "gl": "br",
                 "hl": "pt-br",
-                "page": page_num,
             }
         ).encode("utf-8")
 
@@ -182,14 +190,15 @@ def fetch_serper_maps(
             with urlopen(req, timeout=15) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
         except (HTTPError, URLError, Exception) as exc:
-            logger.warning("Serper Maps falhou na página %s: %s", page_num, exc)
-            break
+            logger.warning("Serper Maps falhou na consulta %s ('%s'): %s", idx_q, q_text, exc)
+            if idx_q == 1:
+                break
+            continue
 
         places = data.get("places") or []
         if not places:
-            break
+            continue
 
-        added_this_page = 0
         for p in places:
             if len(leads) >= max_results:
                 break
@@ -216,7 +225,6 @@ def fetch_serper_maps(
                     cidade_fallback=cidade,
                 )
             )
-            added_this_page += 1
 
         if progress_cb:
             progress_cb(
@@ -224,9 +232,6 @@ def fetch_serper_maps(
                 max_results,
                 f"Coletando empresas reais no Google Maps ({len(leads)}/{max_results})...",
             )
-
-        if added_this_page == 0:
-            break
 
     return leads
 
