@@ -409,13 +409,33 @@ def run_scrape_threaded(
             eff_nicho = query.strip()
             eff_cidade = "São Paulo - SP"
 
-    # 1. Carregamento instantâneo se a consulta já estiver em cache
+    # 1. Carregamento instantâneo se a consulta já estiver em cache com volume suficiente
     cached = get_cached_search(eff_nicho, eff_cidade)
-    if cached:
+    if cached and len(cached) >= max_results:
         if cb:
             cb(100, 100, f"Carregando {min(len(cached), max_results)} empresas do cache qualificado...")
         cached_df = pd.DataFrame(cached)
         return enrich_lead_intelligence(cached_df.head(max_results))
+
+    # 2. Motor Ao Vivo via API Oficial (Serper Maps / Google Places API New)
+    try:
+        from src.live_maps_api import is_live_maps_api_configured, search_live_maps
+
+        if is_live_maps_api_configured():
+            if cb:
+                cb(15, 100, "Conectando à API oficial do Google Maps...")
+            live_df = search_live_maps(
+                nicho=eff_nicho,
+                cidade=eff_cidade,
+                max_results=max_results,
+                progress_cb=cb,
+            )
+            if live_df is not None and not live_df.empty:
+                enriched_live = enrich_lead_intelligence(live_df)
+                save_search_cache(eff_nicho, eff_cidade, enriched_live.to_dict(orient="records"))
+                return enriched_live
+    except Exception as live_exc:
+        logger.warning("API Ao Vivo retornou erro (%s). Continuando com próximo motor.", live_exc)
 
     output: dict[str, Any] = {"df": pd.DataFrame(), "error": None}
 

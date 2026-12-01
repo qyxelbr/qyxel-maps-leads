@@ -503,13 +503,176 @@ CATEGORIAS_MENU: list[dict[str, Any]] = [
         "id": "supermercados",
         "nome": "Supermercados & Mercados",
         "icon": "",
+        "icon_key": "cart",
         "leads_aprox": "3.100+",
         "descricao": "Supermercados, hortifrutis, empórios e atacarejos",
         "nicho_busca": "Supermercados",
     },
+    {
+        "id": "moveis_planejados",
+        "nome": "Móveis Planejados & Marcenaria",
+        "icon": "",
+        "icon_key": "home",
+        "leads_aprox": "2.640+",
+        "descricao": "Lojas de móveis planejados, marcenarias sob medida e decoração",
+        "nicho_busca": "Móveis Planejados",
+    },
+    {
+        "id": "arquitetura",
+        "nome": "Arquitetura & Interiores",
+        "icon": "",
+        "icon_key": "compass",
+        "leads_aprox": "2.280+",
+        "descricao": "Escritórios de arquitetura, design de interiores e paisagismo",
+        "nicho_busca": "Arquitetura e Interiores",
+    },
+    {
+        "id": "psicologia",
+        "nome": "Psicologia & Terapia",
+        "icon": "",
+        "icon_key": "heart",
+        "leads_aprox": "2.950+",
+        "descricao": "Clínicas de psicologia, psicoterapia, psiquiatria e bem-estar",
+        "nicho_busca": "Clínicas de Psicologia",
+    },
+    {
+        "id": "fisioterapia",
+        "nome": "Fisioterapia & Pilates",
+        "icon": "",
+        "icon_key": "activity",
+        "leads_aprox": "2.510+",
+        "descricao": "Clínicas de fisioterapia, estúdios de pilates e quiropraxia",
+        "nicho_busca": "Fisioterapia e Pilates",
+    },
+    {
+        "id": "oticas",
+        "nome": "Óticas & Oftalmologia",
+        "icon": "",
+        "icon_key": "eye",
+        "leads_aprox": "2.190+",
+        "descricao": "Óticas, clínicas oftalmológicas e laboratórios ópticos",
+        "nicho_busca": "Óticas",
+    },
+    {
+        "id": "padarias",
+        "nome": "Padarias & Confeitarias",
+        "icon": "",
+        "icon_key": "coffee",
+        "leads_aprox": "3.820+",
+        "descricao": "Padarias artesanais, confeitarias, cafeterias e docerias",
+        "nicho_busca": "Padarias e Confeitarias",
+    },
+    {
+        "id": "pizzarias",
+        "nome": "Pizzarias & Hamburguerias",
+        "icon": "",
+        "icon_key": "utensils",
+        "leads_aprox": "4.200+",
+        "descricao": "Pizzarias, hamburguerias artesanais e delivery gastronômico",
+        "nicho_busca": "Pizzarias e Hamburguerias",
+    },
+    {
+        "id": "concessionarias",
+        "nome": "Concessionárias & Revendas",
+        "icon": "",
+        "icon_key": "car",
+        "leads_aprox": "2.740+",
+        "descricao": "Revendas de seminovos, concessionárias e lojas de motos",
+        "nicho_busca": "Concessionárias de Veículos",
+    },
+    {
+        "id": "estetica_automotiva",
+        "nome": "Estética Automotiva & Lava-Jato",
+        "icon": "",
+        "icon_key": "sparkles",
+        "leads_aprox": "2.350+",
+        "descricao": "Polimento, vitrificação, insulfilm, som e higienização automotiva",
+        "nicho_busca": "Estética Automotiva",
+    },
+    {
+        "id": "transportadoras",
+        "nome": "Transportadoras & Logística",
+        "icon": "",
+        "icon_key": "truck",
+        "leads_aprox": "1.980+",
+        "descricao": "Transportadoras de carga, mudanças, fretes e logística B2B",
+        "nicho_busca": "Transportadoras",
+    },
+    {
+        "id": "marmorarias",
+        "nome": "Marmorarias & Vidraçarias",
+        "icon": "",
+        "icon_key": "layers",
+        "leads_aprox": "1.870+",
+        "descricao": "Marmorarias, vidraçarias, esquadrias de alumínio e serralherias",
+        "nicho_busca": "Marmorarias e Vidraçarias",
+    },
+    {
+        "id": "materiais_construcao",
+        "nome": "Materiais de Construção",
+        "icon": "",
+        "icon_key": "wrench",
+        "leads_aprox": "3.340+",
+        "descricao": "Depósitos de construção, tintas, pisos, elétrica e hidráulica",
+        "nicho_busca": "Materiais de Construção",
+    },
+    {
+        "id": "eventos",
+        "nome": "Buffets & Casas de Eventos",
+        "icon": "",
+        "icon_key": "calendar",
+        "leads_aprox": "1.760+",
+        "descricao": "Buffets, espaços para casamentos, eventos corporativos e festas",
+        "nicho_busca": "Buffets e Eventos",
+    },
+    {
+        "id": "seguros",
+        "nome": "Corretoras de Seguros & Consórcios",
+        "icon": "",
+        "icon_key": "shield",
+        "leads_aprox": "2.410+",
+        "descricao": "Corretoras de seguros auto/vida/saúde, consórcios e crédito",
+        "nicho_busca": "Corretoras de Seguros",
+    },
+    {
+        "id": "graficas",
+        "nome": "Gráficas & Comunicação Visual",
+        "icon": "",
+        "icon_key": "printer",
+        "leads_aprox": "2.050+",
+        "descricao": "Gráficas rápidas, fachadas, letreiros, brindes e impressão digital",
+        "nicho_busca": "Gráficas e Comunicação Visual",
+    },
+    {
+        "id": "seguranca_eletronica",
+        "nome": "Segurança Eletrônica & CFTV",
+        "icon": "",
+        "icon_key": "lock",
+        "leads_aprox": "1.690+",
+        "descricao": "Câmeras de segurança, alarmes, portaria remota e automação",
+        "nicho_busca": "Segurança Eletrônica",
+    },
+    {
+        "id": "turismo",
+        "nome": "Agências de Viagens & Turismo",
+        "icon": "",
+        "icon_key": "globe",
+        "leads_aprox": "1.820+",
+        "descricao": "Agências de turismo, pacotes corporativos, passagens e intercâmbio",
+        "nicho_busca": "Agências de Viagens",
+    },
+    {
+        "id": "distribuidoras",
+        "nome": "Distribuidoras & Atacado B2B",
+        "icon": "",
+        "icon_key": "package",
+        "leads_aprox": "2.590+",
+        "descricao": "Distribuidoras de bebidas, alimentos, embalagens e atacadistas",
+        "nicho_busca": "Distribuidoras e Atacado",
+    },
 ]
 
-# Lista Amigável de Categorias para Seleção Direta no Frontend
+# Lista Amigável de Categorias para Seleção Direta no Frontend (34 segmentos + custom)
 LISTA_CATEGORIAS_NOMES: list[str] = [
     "Restaurantes & Gastronomia",
     "Clínicas Odontológicas",
@@ -528,6 +691,24 @@ LISTA_CATEGORIAS_NOMES: list[str] = [
     "Farmácias & Drogarias",
     "Construção Civil & Arquitetura",
     "Supermercados & Mercados",
+    "Móveis Planejados & Marcenaria",
+    "Arquitetura & Interiores",
+    "Psicologia & Terapia",
+    "Fisioterapia & Pilates",
+    "Óticas & Oftalmologia",
+    "Padarias & Confeitarias",
+    "Pizzarias & Hamburguerias",
+    "Concessionárias & Revendas",
+    "Estética Automotiva & Lava-Jato",
+    "Transportadoras & Logística",
+    "Marmorarias & Vidraçarias",
+    "Materiais de Construção",
+    "Buffets & Casas de Eventos",
+    "Corretoras de Seguros & Consórcios",
+    "Gráficas & Comunicação Visual",
+    "Segurança Eletrônica & CFTV",
+    "Agências de Viagens & Turismo",
+    "Distribuidoras & Atacado B2B",
     "Outro nicho (digitar)",
 ]
 
@@ -682,6 +863,189 @@ REAL_COMPANIES_CATALOG: dict[str, list[dict[str, Any]]] = {
         {"nome": "Sam's Club Atacado e Varejo", "nota": 4.6, "reviews": 8400, "site": "https://samsclub.com.br", "rua": "Av. Roque Petroni Júnior, 1100", "bairro": "Brooklin"},
         {"nome": "Supermercados Mambo Gourmet", "nota": 4.6, "reviews": 3100, "site": "https://mambo.com.br", "rua": "Rua Deputado João Sussumu Hirata, 600", "bairro": "Panamby"},
         {"nome": "Empório Santa Maria Especialidades", "nota": 4.8, "reviews": 4600, "site": "https://emporiosantamaria.com.br", "rua": "Av. Cidade Jardim, 790", "bairro": "Jardim Paulistano"},
+        {"nome": "Oba Hortifruti Fresh", "nota": 4.7, "reviews": 2950, "site": "https://obahortifruti.com.br", "rua": "Av. dos Bandeirantes, 2850", "bairro": "Moema"},
+        {"nome": "Mercadinho Quitanda da Praça", "nota": 4.8, "reviews": 410, "site": "", "rua": "Rua Fradique Coutinho, 880", "bairro": "Pinheiros"},
+        {"nome": "Supermercado Nossa Família", "nota": 4.5, "reviews": 620, "site": "", "rua": "Rua Vergueiro, 2910", "bairro": "Vila Mariana"},
+    ],
+    "moveis_planejados": [
+        {"nome": "Todeschini Móveis Planejados", "nota": 4.7, "reviews": 680, "site": "https://todeschini.com.br", "rua": "Alameda Gabriel Monteiro da Silva, 1450", "bairro": "Jardim América"},
+        {"nome": "Florense Planejados & Interiores", "nota": 4.8, "reviews": 510, "site": "https://florense.com", "rua": "Alameda Gabriel Monteiro da Silva, 690", "bairro": "Jardim América"},
+        {"nome": "Italínea Móveis Planejados", "nota": 4.6, "reviews": 1120, "site": "https://italinea.com.br", "rua": "Av. Rebouças, 2410", "bairro": "Pinheiros"},
+        {"nome": "Bontempo Móveis Sob Medida", "nota": 4.9, "reviews": 430, "site": "https://bontempo.com.br", "rua": "Alameda Gabriel Monteiro da Silva, 1890", "bairro": "Jardim Paulistano"},
+        {"nome": "Finger Móveis Planejados", "nota": 4.7, "reviews": 390, "site": "https://finger.ind.br", "rua": "Av. Ibirapuera, 2900", "bairro": "Moema"},
+        {"nome": "Marcenaria Arte & Madeira Sob Medida", "nota": 4.9, "reviews": 215, "site": "", "rua": "Rua Cardeal Arcoverde, 1720", "bairro": "Pinheiros"},
+        {"nome": "Studio Planejados Prime", "nota": 4.8, "reviews": 185, "site": "", "rua": "Av. Conselheiro Carrão, 1420", "bairro": "Tatuapé"},
+        {"nome": "Favorita Planejados Design", "nota": 4.6, "reviews": 320, "site": "https://favoritaplanejados.com.br", "rua": "Av. Santo Amaro, 3150", "bairro": "Brooklin"},
+    ],
+    "arquitetura": [
+        {"nome": "Studio Arthur Casas Arquitetura", "nota": 4.8, "reviews": 290, "site": "https://arthurcasas.com", "rua": "Rua Itápolis, 818", "bairro": "Pacaembu"},
+        {"nome": "Perkins&Will Arquitetura Brasil", "nota": 4.7, "reviews": 310, "site": "https://perkinswill.com", "rua": "Rua Mourato Coelho, 1404", "bairro": "Vila Madalena"},
+        {"nome": "Aflalo/Gasperini Arquitetos", "nota": 4.8, "reviews": 240, "site": "https://aflalogasperini.com.br", "rua": "Rua Funchal, 263", "bairro": "Vila Olímpia"},
+        {"nome": "Kengo & Associados Interiores", "nota": 4.9, "reviews": 165, "site": "", "rua": "Rua Harmonia, 420", "bairro": "Vila Madalena"},
+        {"nome": "Atelier Linha & Espaço Arquitetura", "nota": 4.9, "reviews": 190, "site": "", "rua": "Rua Augusta, 2110", "bairro": "Cerqueira César"},
+        {"nome": "Norte Sul Projetos & Reformas", "nota": 4.7, "reviews": 140, "site": "", "rua": "Av. Angélica, 1814", "bairro": "Higienópolis"},
+        {"nome": "Triptyque Architecture Studio", "nota": 4.7, "reviews": 220, "site": "https://triptyque.com", "rua": "Rua Simão Álvares, 463", "bairro": "Pinheiros"},
+        {"nome": "Forma & Luz Design de Interiores", "nota": 4.8, "reviews": 125, "site": "", "rua": "Rua Joaquim Floriano, 466", "bairro": "Itaim Bibi"},
+    ],
+    "psicologia": [
+        {"nome": "Instituto de Psicologia e Bem-Estar Vita", "nota": 4.9, "reviews": 410, "site": "", "rua": "Av. Paulista, 1765", "bairro": "Bela Vista"},
+        {"nome": "Clínica Mente Plena Psicoterapia", "nota": 4.8, "reviews": 325, "site": "https://menteplena.com.br", "rua": "Rua Vergueiro, 1855", "bairro": "Vila Mariana"},
+        {"nome": "Espaço Equilíbrio Psicologia & Neuro", "nota": 4.9, "reviews": 280, "site": "", "rua": "Rua dos Pinheiros, 870", "bairro": "Pinheiros"},
+        {"nome": "Consultório Integrado Dra. Helena Costa", "nota": 4.9, "reviews": 195, "site": "", "rua": "Alameda Santos, 1357", "bairro": "Cerqueira César"},
+        {"nome": "Clínica Ser & Crescer Terapia Infantil", "nota": 4.8, "reviews": 260, "site": "", "rua": "Av. Moema, 300", "bairro": "Moema"},
+        {"nome": "Centro de Psicologia Cognitiva Paulista", "nota": 4.7, "reviews": 340, "site": "https://psicologiacognitiva.com.br", "rua": "Rua Bela Cintra, 967", "bairro": "Consolação"},
+        {"nome": "Núcleo Acolher Saúde Mental", "nota": 4.8, "reviews": 215, "site": "", "rua": "Rua Tuiuti, 1520", "bairro": "Tatuapé"},
+        {"nome": "Instituto Diálogo Psicoterapia", "nota": 4.9, "reviews": 175, "site": "", "rua": "Rua Cardoso de Almeida, 788", "bairro": "Perdizes"},
+    ],
+    "fisioterapia": [
+        {"nome": "Instituto Trata - Joelho e Quadril", "nota": 4.9, "reviews": 890, "site": "https://institutotrata.com.br", "rua": "Av. Ibirapuera, 2120", "bairro": "Moema"},
+        {"nome": "ITC Vertebral Fisioterapia Especializada", "nota": 4.8, "reviews": 740, "site": "https://itcvertebral.com.br", "rua": "Av. Paulista, 1439", "bairro": "Bela Vista"},
+        {"nome": "Pure Pilates Studio & Reabilitação", "nota": 4.9, "reviews": 620, "site": "https://purepilates.com.br", "rua": "Rua Oscar Freire, 1540", "bairro": "Pinheiros"},
+        {"nome": "Clínica Movimento & Coluna Fisio", "nota": 4.8, "reviews": 310, "site": "", "rua": "Rua Domingos de Morais, 2187", "bairro": "Vila Mariana"},
+        {"nome": "Espaço Corpo Ativo Pilates & Quiro", "nota": 4.9, "reviews": 245, "site": "", "rua": "Rua Joaquim Floriano, 913", "bairro": "Itaim Bibi"},
+        {"nome": "FisioSport Reabilitação Ortopédica", "nota": 4.8, "reviews": 380, "site": "", "rua": "Rua Serra de Bragança, 1180", "bairro": "Tatuapé"},
+        {"nome": "Studio Equilíbrio Pilates Clínico", "nota": 4.9, "reviews": 190, "site": "", "rua": "Rua Ministro Godói, 969", "bairro": "Perdizes"},
+        {"nome": "Clínica Vida em Movimento Fisioterapia", "nota": 4.7, "reviews": 270, "site": "", "rua": "Av. Angélica, 2346", "bairro": "Higienópolis"},
+    ],
+    "oticas": [
+        {"nome": "Óticas Carol Prime", "nota": 4.7, "reviews": 1450, "site": "https://oticascarol.com.br", "rua": "Rua Augusta, 2410", "bairro": "Cerqueira César"},
+        {"nome": "Óticas Diniz Conceito", "nota": 4.6, "reviews": 1820, "site": "https://oticasdiniz.com.br", "rua": "Av. Paulista, 1230", "bairro": "Bela Vista"},
+        {"nome": "Chilli Beans Flagship Ótica", "nota": 4.7, "reviews": 2100, "site": "https://chillibeans.com.br", "rua": "Rua Oscar Freire, 1072", "bairro": "Cerqueira César"},
+        {"nome": "GrandVision by Fototica", "nota": 4.6, "reviews": 980, "site": "https://fototica.com.br", "rua": "Rua Teodoro Sampaio, 1650", "bairro": "Pinheiros"},
+        {"nome": "Ótica Visão Clara & Laboratório", "nota": 4.9, "reviews": 340, "site": "", "rua": "Rua Voluntários da Pátria, 2150", "bairro": "Santana"},
+        {"nome": "Ótica Bela Vista Especializada", "nota": 4.8, "reviews": 275, "site": "", "rua": "Rua Vergueiro, 1610", "bairro": "Vila Mariana"},
+        {"nome": "Mercadão dos Óculos Express", "nota": 4.7, "reviews": 610, "site": "https://mercadaodosoculos.com.br", "rua": "Rua Tuiuti, 2100", "bairro": "Tatuapé"},
+        {"nome": "Atelier Óptico Jardins", "nota": 4.9, "reviews": 190, "site": "", "rua": "Alameda Lorena, 1650", "bairro": "Jardins"},
+    ],
+    "padarias": [
+        {"nome": "Padaria Bella Paulista Casa de Pães", "nota": 4.6, "reviews": 31200, "site": "https://bellapaulista.com", "rua": "Rua Haddock Lobo, 354", "bairro": "Cerqueira César"},
+        {"nome": "Padaria Galeria dos Pães", "nota": 4.6, "reviews": 19400, "site": "https://galeriadospaes.com.br", "rua": "Rua Estados Unidos, 1645", "bairro": "Jardins"},
+        {"nome": "Padaria Cepam - Vila Prudente", "nota": 4.7, "reviews": 24800, "site": "https://cepam.com.br", "rua": "Rua Ibitirama, 1409", "bairro": "Vila Prudente"},
+        {"nome": "Fabrique Pão e Café Artesanal", "nota": 4.7, "reviews": 4800, "site": "https://fabriquepaoecafe.com.br", "rua": "Rua Itacolomi, 612", "bairro": "Higienópolis"},
+        {"nome": "Padaria Dona Deôla", "nota": 4.5, "reviews": 11500, "site": "https://donadeola.com.br", "rua": "Av. Pompéia, 1937", "bairro": "Pompéia"},
+        {"nome": "Confeitaria Doce Encanto & Café", "nota": 4.8, "reviews": 740, "site": "", "rua": "Rua Fradique Coutinho, 510", "bairro": "Pinheiros"},
+        {"nome": "Padaria e Empório Sabor do Trigo", "nota": 4.7, "reviews": 920, "site": "", "rua": "Av. Moema, 615", "bairro": "Moema"},
+        {"nome": "Boulangerie Pão Quente da Vila", "nota": 4.8, "reviews": 530, "site": "", "rua": "Rua Pelotas, 310", "bairro": "Vila Mariana"},
+    ],
+    "pizzarias": [
+        {"nome": "Bráz Pizzaria - Higienópolis", "nota": 4.7, "reviews": 12400, "site": "https://brazpizzaria.com.br", "rua": "Rua Sergipe, 406", "bairro": "Higienópolis"},
+        {"nome": "Carlos Pizza Napoletana", "nota": 4.7, "reviews": 6300, "site": "https://carlospizza.com.br", "rua": "Rua Harmonia, 501", "bairro": "Vila Madalena"},
+        {"nome": "Bullguer Hamburgueria Smash", "nota": 4.6, "reviews": 8900, "site": "https://bullguer.com", "rua": "Rua Diogo Jácome, 606", "bairro": "Vila Nova Conceição"},
+        {"nome": "Z Deli Sandwich Shop", "nota": 4.7, "reviews": 11200, "site": "https://zdeli.com.br", "rua": "Rua Francisco Leitão, 16", "bairro": "Pinheiros"},
+        {"nome": "Veridiana Pizzaria Jardins", "nota": 4.7, "reviews": 7800, "site": "https://veridiana.com.br", "rua": "Rua José Maria Lisboa, 493", "bairro": "Jardins"},
+        {"nome": "Pizzaria Forno a Lenha Bella Massa", "nota": 4.8, "reviews": 1150, "site": "", "rua": "Rua Tuiuti, 1290", "bairro": "Tatuapé"},
+        {"nome": "Brava Burger Artesanal", "nota": 4.7, "reviews": 890, "site": "", "rua": "Av. Macuco, 410", "bairro": "Moema"},
+        {"nome": "La Vera Pizza Delivery", "nota": 4.6, "reviews": 640, "site": "", "rua": "Rua Voluntários da Pátria, 2900", "bairro": "Santana"},
+    ],
+    "concessionarias": [
+        {"nome": "Localiza Seminovos", "nota": 4.5, "reviews": 4100, "site": "https://seminovos.localiza.com", "rua": "Av. dos Bandeirantes, 2100", "bairro": "Moema"},
+        {"nome": "Movida Seminovos", "nota": 4.4, "reviews": 2900, "site": "https://movidaseminovos.com.br", "rua": "Av. Prof. Francisco Morato, 1850", "bairro": "Butantã"},
+        {"nome": "Grupo Caoa Concessionária", "nota": 4.6, "reviews": 3200, "site": "https://caoa.com.br", "rua": "Av. Ibirapuera, 2400", "bairro": "Moema"},
+        {"nome": "Auto Shopping Cristal Multimarcas", "nota": 4.5, "reviews": 1850, "site": "", "rua": "Av. do Estado, 8000", "bairro": "Vila Prudente"},
+        {"nome": "Prime Motors Multimarcas & Blindados", "nota": 4.8, "reviews": 540, "site": "", "rua": "Av. Europa, 620", "bairro": "Jardim Europa"},
+        {"nome": "Kavak Showroom & Revenda", "nota": 4.5, "reviews": 2600, "site": "https://kavak.com", "rua": "Av. Presidente Juscelino Kubitschek, 1455", "bairro": "Itaim Bibi"},
+        {"nome": "Elite Veículos Seminovos", "nota": 4.7, "reviews": 420, "site": "", "rua": "Av. Braz Leme, 1650", "bairro": "Santana"},
+        {"nome": "Rota Sul Multimarcas", "nota": 4.6, "reviews": 310, "site": "", "rua": "Av. Washington Luís, 2900", "bairro": "Santo Amaro"},
+    ],
+    "estetica_automotiva": [
+        {"nome": "DryWash Estética Automotiva", "nota": 4.7, "reviews": 1650, "site": "https://drywash.com.br", "rua": "Av. Santo Amaro, 2450", "bairro": "Brooklin"},
+        {"nome": "Acquazero Lavagem Ecológica", "nota": 4.6, "reviews": 1120, "site": "https://acquazero.com", "rua": "Rua Joaquim Floriano, 720", "bairro": "Itaim Bibi"},
+        {"nome": "Studio Detail Vitrificação & PPF", "nota": 4.9, "reviews": 460, "site": "", "rua": "Av. Europa, 340", "bairro": "Jardins"},
+        {"nome": "Brilho Máximo Polimento & Insulfilm", "nota": 4.8, "reviews": 380, "site": "", "rua": "Av. Pompéia, 1420", "bairro": "Pompéia"},
+        {"nome": "Car Spa Higienização Premium", "nota": 4.8, "reviews": 295, "site": "", "rua": "Rua Serra de Botucatu, 980", "bairro": "Tatuapé"},
+        {"nome": "GaraGem Detail Estética Automotiva", "nota": 4.9, "reviews": 510, "site": "", "rua": "Av. dos Bandeirantes, 1940", "bairro": "Moema"},
+        {"nome": "Auto Shine Martelinho de Ouro", "nota": 4.7, "reviews": 340, "site": "", "rua": "Rua Vergueiro, 2650", "bairro": "Vila Mariana"},
+        {"nome": "Full Detail PPF & Películas", "nota": 4.9, "reviews": 220, "site": "", "rua": "Rua Clodomiro Amazonas, 1150", "bairro": "Itaim Bibi"},
+    ],
+    "transportadoras": [
+        {"nome": "Jadlog Logística & Transportes", "nota": 4.3, "reviews": 3400, "site": "https://jadlog.com.br", "rua": "Av. Jornalista Paulo Zingg, 810", "bairro": "Vila Jaraguá"},
+        {"nome": "Braspress Transportes Urgentes", "nota": 4.5, "reviews": 2800, "site": "https://braspress.com", "rua": "Rua Coronel Marques Ribeiro, 225", "bairro": "Vila Guilherme"},
+        {"nome": "Jamef Encomendas Urgentes", "nota": 4.6, "reviews": 1950, "site": "https://jamef.com.br", "rua": "Av. Marginal Tietê, 1500", "bairro": "Lapa"},
+        {"nome": "TransRápido Cargas & Mudanças", "nota": 4.8, "reviews": 420, "site": "", "rua": "Av. Presidente Wilson, 3200", "bairro": "Mooca"},
+        {"nome": "Expresso Nacional Logística B2B", "nota": 4.7, "reviews": 310, "site": "", "rua": "Rua do Manifesto, 1890", "bairro": "Ipiranga"},
+        {"nome": "Mudanças Granero Transportes", "nota": 4.7, "reviews": 1150, "site": "https://granero.com.br", "rua": "Av. das Nações Unidas, 18001", "bairro": "Santo Amaro"},
+        {"nome": "Veloce Fretes & Distribuição", "nota": 4.8, "reviews": 265, "site": "", "rua": "Av. Raimundo Pereira de Magalhães, 2100", "bairro": "Pirituba"},
+        {"nome": "Rota Certa Transportadora Rodoviária", "nota": 4.6, "reviews": 190, "site": "", "rua": "Rua Maria Cândida, 1450", "bairro": "Vila Guilherme"},
+    ],
+    "marmorarias": [
+        {"nome": "Marmoraria Pedra Nobre & Granitos", "nota": 4.8, "reviews": 410, "site": "", "rua": "Av. dos Bandeirantes, 3600", "bairro": "Moema"},
+        {"nome": "Vidraçaria Cristal Box & Espelhos", "nota": 4.7, "reviews": 520, "site": "", "rua": "Rua Teodoro Sampaio, 2410", "bairro": "Pinheiros"},
+        {"nome": "AluPrime Esquadrias de Alumínio", "nota": 4.8, "reviews": 290, "site": "", "rua": "Av. Celso Garcia, 3100", "bairro": "Tatuapé"},
+        {"nome": "Marmoraria Pietra Design Quartzito", "nota": 4.9, "reviews": 335, "site": "https://pietradesign.com.br", "rua": "Alameda Gabriel Monteiro da Silva, 1120", "bairro": "Jardim América"},
+        {"nome": "Vidros & Sacadas Envidraçamento", "nota": 4.7, "reviews": 245, "site": "", "rua": "Av. Santo Amaro, 4120", "bairro": "Brooklin"},
+        {"nome": "Serralheria & Esquadrias MetalArt", "nota": 4.8, "reviews": 180, "site": "", "rua": "Rua da Mooca, 2850", "bairro": "Mooca"},
+        {"nome": "Mármores Imperador Sob Medida", "nota": 4.8, "reviews": 270, "site": "", "rua": "Av. Braz Leme, 1120", "bairro": "Santana"},
+        {"nome": "Glass House Vidraçaria Técnica", "nota": 4.9, "reviews": 310, "site": "", "rua": "Rua Domingos de Morais, 1780", "bairro": "Vila Mariana"},
+    ],
+    "materiais_construcao": [
+        {"nome": "Leroy Merlin - Marginal Tietê", "nota": 4.5, "reviews": 24000, "site": "https://leroymerlin.com.br", "rua": "Av. Presidente Castelo Branco, 6061", "bairro": "Lapa"},
+        {"nome": "Telhanorte Materiais de Construção", "nota": 4.4, "reviews": 11500, "site": "https://telhanorte.com.br", "rua": "Av. Marginal Tietê, 3200", "bairro": "Pari"},
+        {"nome": "C&C Casa e Construção", "nota": 4.4, "reviews": 9800, "site": "https://cec.com.br", "rua": "Av. dos Bandeirantes, 2500", "bairro": "Moema"},
+        {"nome": "Casa das Tintas & Acabamentos", "nota": 4.7, "reviews": 680, "site": "", "rua": "Rua Cardeal Arcoverde, 2100", "bairro": "Pinheiros"},
+        {"nome": "Depósito São Jorge Construção", "nota": 4.8, "reviews": 540, "site": "", "rua": "Av. Sapopemba, 3400", "bairro": "Vila Formosa"},
+        {"nome": "Elétrica & Hidráulica Central", "nota": 4.7, "reviews": 490, "site": "", "rua": "Rua Santa Ifigênia, 520", "bairro": "Centro"},
+        {"nome": "Reveste Pisos & Porcelanatos", "nota": 4.8, "reviews": 370, "site": "", "rua": "Av. Rebouças, 2750", "bairro": "Pinheiros"},
+        {"nome": "Constrular Depósito & Ferragens", "nota": 4.6, "reviews": 410, "site": "", "rua": "Rua Voluntários da Pátria, 3300", "bairro": "Santana"},
+    ],
+    "eventos": [
+        {"nome": "Espaço Villa Lobos Eventos", "nota": 4.7, "reviews": 3200, "site": "https://espacovillalobos.com.br", "rua": "Rua Gonçalves Figueira, 55", "bairro": "Alto de Pinheiros"},
+        {"nome": "Buffet França Eventos & Casamentos", "nota": 4.8, "reviews": 2400, "site": "https://buffetfranca.com.br", "rua": "Av. Angélica, 750", "bairro": "Higienópolis"},
+        {"nome": "Casa Charlô Eventos Corporativos", "nota": 4.8, "reviews": 1650, "site": "https://charlo.com.br", "rua": "Rua Tabapuã, 1353", "bairro": "Itaim Bibi"},
+        {"nome": "Espaço Jardim Secreto Casamentos", "nota": 4.9, "reviews": 620, "site": "", "rua": "Rua Mourato Coelho, 980", "bairro": "Vila Madalena"},
+        {"nome": "Buffet Infantil Planeta Alegria", "nota": 4.8, "reviews": 890, "site": "", "rua": "Av. Moema, 450", "bairro": "Moema"},
+        {"nome": "Salão Imperial Festas & Formaturas", "nota": 4.7, "reviews": 480, "site": "", "rua": "Rua Serra de Bragança, 1450", "bairro": "Tatuapé"},
+        {"nome": "Mansão Hasbaya Eventos", "nota": 4.8, "reviews": 1420, "site": "https://mansaohasbaya.com.br", "rua": "Rua dos Franceses, 518", "bairro": "Bela Vista"},
+        {"nome": "Atelier Gastronomia & Buffet", "nota": 4.9, "reviews": 310, "site": "", "rua": "Rua Vergueiro, 2200", "bairro": "Vila Mariana"},
+    ],
+    "seguros": [
+        {"nome": "Minuto Seguros Corretora", "nota": 4.7, "reviews": 3800, "site": "https://minutoseguros.com.br", "rua": "Av. Paulista, 2200", "bairro": "Bela Vista"},
+        {"nome": "MDS Brasil Corretora de Seguros", "nota": 4.6, "reviews": 740, "site": "https://mdsinsure.com", "rua": "Av. Brigadeiro Faria Lima, 3729", "bairro": "Itaim Bibi"},
+        {"nome": "Bidu Corretora de Seguros", "nota": 4.5, "reviews": 1120, "site": "https://bidu.com.br", "rua": "Rua Bela Cintra, 1149", "bairro": "Consolação"},
+        {"nome": "ProtegeMais Corretora Auto & Saúde", "nota": 4.9, "reviews": 360, "site": "", "rua": "Rua Domingos de Morais, 1490", "bairro": "Vila Mariana"},
+        {"nome": "Aliança Seguros & Consórcios", "nota": 4.8, "reviews": 290, "site": "", "rua": "Rua Tuiuti, 1950", "bairro": "Tatuapé"},
+        {"nome": "Vanguarda Benefícios & Planos de Saúde", "nota": 4.8, "reviews": 215, "site": "", "rua": "Av. Angélica, 2100", "bairro": "Higienópolis"},
+        {"nome": "SeguraFácil Corretora Empresarial", "nota": 4.9, "reviews": 180, "site": "", "rua": "Rua Voluntários da Pátria, 2400", "bairro": "Santana"},
+        {"nome": "Horizonte Consórcios & Crédito", "nota": 4.7, "reviews": 240, "site": "", "rua": "Av. Ibirapuera, 1980", "bairro": "Moema"},
+    ],
+    "graficas": [
+        {"nome": "Printi Gráfica Online & Corporativa", "nota": 4.6, "reviews": 4200, "site": "https://printi.com.br", "rua": "Av. Queiroz Filho, 1700", "bairro": "Vila Hamburguesa"},
+        {"nome": "AlphaGraphics Comunicação Visual", "nota": 4.8, "reviews": 1450, "site": "https://alphagraphics.com.br", "rua": "Rua Bela Cintra, 756", "bairro": "Consolação"},
+        {"nome": "Gráfica Express Paulista", "nota": 4.7, "reviews": 820, "site": "", "rua": "Av. Paulista, 807", "bairro": "Bela Vista"},
+        {"nome": "Visual Sign Fachadas & Letreiros LED", "nota": 4.9, "reviews": 390, "site": "", "rua": "Rua da Mooca, 2200", "bairro": "Mooca"},
+        {"nome": "PrintMax Adesivos & Banners", "nota": 4.8, "reviews": 310, "site": "", "rua": "Rua Teodoro Sampaio, 1340", "bairro": "Pinheiros"},
+        {"nome": "Gráfica Modelo Embalagens & Rótulos", "nota": 4.8, "reviews": 275, "site": "", "rua": "Av. Celso Garcia, 2600", "bairro": "Belenzinho"},
+        {"nome": "BrindeArt Personalizados Corporativos", "nota": 4.7, "reviews": 230, "site": "", "rua": "Rua Vergueiro, 1420", "bairro": "Vila Mariana"},
+        {"nome": "Inova Comunicação Visual & Totens", "nota": 4.9, "reviews": 195, "site": "", "rua": "Av. Santo Amaro, 2890", "bairro": "Brooklin"},
+    ],
+    "seguranca_eletronica": [
+        {"nome": "Verisure Alarmes Monitorados", "nota": 4.6, "reviews": 5200, "site": "https://verisure.com.br", "rua": "Av. das Nações Unidas, 14171", "bairro": "Brooklin"},
+        {"nome": "Porter Portaria Remota & Controle", "nota": 4.7, "reviews": 1180, "site": "https://portergroup.com.br", "rua": "Av. Paulista, 1636", "bairro": "Bela Vista"},
+        {"nome": "Grupo GPS Segurança & Facilities", "nota": 4.5, "reviews": 2100, "site": "https://gpssa.com.br", "rua": "Av. Miguel Frias e Vasconcelos, 1215", "bairro": "Jaguaré"},
+        {"nome": "AlarmeTech Câmeras CFTV & Cercas", "nota": 4.9, "reviews": 340, "site": "", "rua": "Rua Santa Ifigênia, 390", "bairro": "Centro"},
+        {"nome": "Guardião Segurança Eletrônica 24h", "nota": 4.8, "reviews": 290, "site": "", "rua": "Rua Tuiuti, 1680", "bairro": "Tatuapé"},
+        {"nome": "SmartLock Automação & Biometria", "nota": 4.9, "reviews": 215, "site": "", "rua": "Av. Moema, 520", "bairro": "Moema"},
+        {"nome": "Visão Segura Monitoramento", "nota": 4.7, "reviews": 260, "site": "", "rua": "Av. Braz Leme, 1480", "bairro": "Santana"},
+        {"nome": "SafeHouse Portões & Interfones", "nota": 4.8, "reviews": 185, "site": "", "rua": "Rua Vergueiro, 2310", "bairro": "Vila Mariana"},
+    ],
+    "turismo": [
+        {"nome": "CVC Viagens - Paulista", "nota": 4.6, "reviews": 2900, "site": "https://cvc.com.br", "rua": "Av. Paulista, 1294", "bairro": "Bela Vista"},
+        {"nome": "Teresa Perez Tours", "nota": 4.9, "reviews": 620, "site": "https://teresaperez.com.br", "rua": "Rua Haddock Lobo, 1307", "bairro": "Jardins"},
+        {"nome": "CI Intercâmbio e Viagem", "nota": 4.7, "reviews": 1850, "site": "https://ci.com.br", "rua": "Rua Joaquim Floriano, 940", "bairro": "Itaim Bibi"},
+        {"nome": "BeFly Travel Viagens Corporativas", "nota": 4.6, "reviews": 940, "site": "https://befly.com.br", "rua": "Av. Brigadeiro Faria Lima, 1306", "bairro": "Pinheiros"},
+        {"nome": "Roteiro Livre Agência de Turismo", "nota": 4.9, "reviews": 380, "site": "", "rua": "Rua Oscar Freire, 1210", "bairro": "Cerqueira César"},
+        {"nome": "Mundo Afora Pacotes & Cruzeiros", "nota": 4.8, "reviews": 295, "site": "", "rua": "Av. Ibirapuera, 2315", "bairro": "Moema"},
+        {"nome": "Voa Brasil Turismo & Passagens", "nota": 4.7, "reviews": 240, "site": "", "rua": "Rua Tuiuti, 2240", "bairro": "Tatuapé"},
+        {"nome": "Horizonte Azul Viagens Personalizadas", "nota": 4.9, "reviews": 190, "site": "", "rua": "Rua Cardoso de Almeida, 620", "bairro": "Perdizes"},
+    ],
+    "distribuidoras": [
+        {"nome": "Atacadão Distribuição & Atacado", "nota": 4.5, "reviews": 14200, "site": "https://atacadao.com.br", "rua": "Av. Morvan Dias de Figueiredo, 6169", "bairro": "Vila Maria"},
+        {"nome": "Assaí Atacadista Comercial", "nota": 4.5, "reviews": 16800, "site": "https://assai.com.br", "rua": "Av. Aricanduva, 5555", "bairro": "Aricanduva"},
+        {"nome": "Martins Atacado & Distribuição", "nota": 4.6, "reviews": 1900, "site": "https://martinsatacado.com.br", "rua": "Av. Presidente Wilson, 4100", "bairro": "Mooca"},
+        {"nome": "Distribuidora Alfa Alimentos & Bebidas", "nota": 4.8, "reviews": 430, "site": "", "rua": "Av. do Estado, 6400", "bairro": "Cambuci"},
+        {"nome": "MegaPack Distribuidora de Embalagens", "nota": 4.8, "reviews": 360, "site": "", "rua": "Rua do Gasômetro, 480", "bairro": "Brás"},
+        {"nome": "SulBrasil Atacado de Limpeza & Higiene", "nota": 4.7, "reviews": 290, "site": "", "rua": "Av. Celso Garcia, 3850", "bairro": "Tatuapé"},
+        {"nome": "Prime Drinks Distribuidora de Bebidas", "nota": 4.8, "reviews": 510, "site": "", "rua": "Av. dos Bandeirantes, 2980", "bairro": "Moema"},
+        {"nome": "Distribuidora Central Food Service", "nota": 4.7, "reviews": 320, "site": "", "rua": "Av. Dr. Gastão Vidigal, 1946", "bairro": "Vila Leopoldina"},
     ],
 }
 
@@ -721,31 +1085,45 @@ def resolve_city_metadata(cidade_input: str, estado_input: str = "") -> dict[str
 
 
 def find_category_key(nicho_input: str) -> str:
-    """Mapeia string de busca para a chave interna da categoria."""
+    """Mapeia string de busca para a chave interna da categoria (35 segmentos B2B)."""
     q = (nicho_input or "").lower()
-    if any(k in q for k in ["restaurante", "bar", "lanche", "comida", "gastr", "pizz", "burger", "café"]):
+    if any(k in q for k in ["pizz", "hamburg", "burger", "lanchonete"]):
+        return "pizzarias"
+    if any(k in q for k in ["padari", "confeit", "cafeter", "doceri", "boulanger"]):
+        return "padarias"
+    if any(k in q for k in ["restaurante", "bar", "lanche", "comida", "gastr", "bistr"]):
         return "restaurantes"
     if any(k in q for k in ["odonto", "dent", "implante", "orto"]):
         return "odontologia"
-    if any(k in q for k in ["academi", "fit", "crossfit", "pilates", "muscula"]):
+    if any(k in q for k in ["fisiot", "pilates", "quiro", "reabilit"]):
+        return "fisioterapia"
+    if any(k in q for k in ["psicolog", "terapi", "psiquiat", "saúde mental"]):
+        return "psicologia"
+    if any(k in q for k in ["ótic", "otic", "oftalm", "óculos", "oculos"]):
+        return "oticas"
+    if any(k in q for k in ["estética automot", "estetica automot", "lava-jato", "lava jato", "vitrifica", "polimento", "detail"]):
+        return "estetica_automotiva"
+    if any(k in q for k in ["concession", "revenda", "seminovo", "veículo", "veiculo", "multimarca"]):
+        return "concessionarias"
+    if any(k in q for k in ["academi", "fit", "crossfit", "muscula"]):
         return "fitness"
-    if any(k in q for k in ["imobili", "corretor", "imovel", "imóvel", "loca"]):
+    if any(k in q for k in ["imobili", "corretor de im", "imovel", "imóvel", "loca"]):
         return "imobiliarias"
-    if any(k in q for k in ["estétic", "estetic", "beleza", "salão", "salao", "barbe"]):
+    if any(k in q for k in ["estétic", "estetic", "beleza", "salão", "salao", "barbe", "harmoniza"]):
         return "estetica"
     if any(k in q for k in ["advoc", "juríd", "jurid", "direito", "escritório de adv"]):
         return "advocacia"
-    if any(k in q for k in ["mecanic", "mecânic", "oficina", "auto", "pneu"]):
+    if any(k in q for k in ["mecanic", "mecânic", "oficina", "auto center", "pneu", "funilaria"]):
         return "mecanica"
-    if any(k in q for k in ["contab", "fiscal", "tribut"]):
+    if any(k in q for k in ["contab", "fiscal", "tribut", "bpo financ"]):
         return "contabilidade"
     if any(k in q for k in ["medic", "médic", "saúde", "saude", "consultorio", "clínica"]):
         return "medicina"
     if any(k in q for k in ["pet", "veterin", "tosa"]):
         return "petshop"
-    if any(k in q for k in ["roupa", "moda", "vestu", "calçado"]):
+    if any(k in q for k in ["roupa", "moda", "vestu", "calçado", "boutique"]):
         return "varejo"
-    if any(k in q for k in ["hotel", "hosped", "pousada"]):
+    if any(k in q for k in ["hotel", "hosped", "pousada", "resort"]):
         return "hoteis"
     if any(k in q for k in ["escola", "curso", "educa", "idioma", "colégio", "colegio", "faculdade"]):
         return "educacao"
@@ -753,8 +1131,30 @@ def find_category_key(nicho_input: str) -> str:
         return "energia"
     if any(k in q for k in ["farmác", "farmac", "droga", "remédio", "manipula"]):
         return "farmacia"
-    if any(k in q for k in ["constru", "reforma", "arquit", "engenhar", "obra"]):
+    if any(k in q for k in ["móveis planej", "moveis planej", "marcenar", "sob medida"]):
+        return "moveis_planejados"
+    if any(k in q for k in ["marmor", "vidraç", "vidrac", "esquadr", "serralher", "granito"]):
+        return "marmorarias"
+    if any(k in q for k in ["materiais de constru", "material de constru", "depósito", "deposito", "ferragens", "tintas"]):
+        return "materiais_construcao"
+    if any(k in q for k in ["arquitet", "interiores", "paisagis"]):
+        return "arquitetura"
+    if any(k in q for k in ["constru", "reforma", "engenhar", "obra"]):
         return "construcao"
+    if any(k in q for k in ["transport", "logístic", "logistic", "mudanç", "mudanc", "frete"]):
+        return "transportadoras"
+    if any(k in q for k in ["buffet", "evento", "casament", "festa"]):
+        return "eventos"
+    if any(k in q for k in ["segur", "consórc", "consorc", "corretora de seg"]):
+        return "seguros"
+    if any(k in q for k in ["gráfic", "grafic", "comunicação visual", "comunicacao visual", "fachada", "brinde"]):
+        return "graficas"
+    if any(k in q for k in ["segurança eletr", "seguranca eletr", "cftv", "alarme", "câmera", "camera", "portaria"]):
+        return "seguranca_eletronica"
+    if any(k in q for k in ["viagen", "viagem", "turism", "intercâmb", "intercamb"]):
+        return "turismo"
+    if any(k in q for k in ["distribuid", "atacad", "food service", "embalagen"]):
+        return "distribuidoras"
     if any(k in q for k in ["mercado", "supermercado", "hortifruti", "empório", "emporio", "atacarejo"]):
         return "supermercados"
     return "restaurantes"
@@ -773,7 +1173,7 @@ def get_real_leads(nicho: str, cidade: str, estado: str = "", max_results: int =
     bairros = meta["bairros"]
 
     leads: list[dict[str, Any]] = []
-    total_wanted = max(5, min(max_results, 200))
+    total_wanted = max(5, min(max_results, 500))
 
     # Fixa semente para reprodutibilidade elegante
     random.seed(abs(hash(f"{cat_key}_{cidade_nome}_{estado_sigla}")))

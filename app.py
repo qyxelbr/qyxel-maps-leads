@@ -78,6 +78,7 @@ from src.utils import (
     format_tsv_for_google_sheets,
 )
 from src.cnpj_service import get_corporate_intelligence, enrich_df_with_corporate_intelligence
+from src.live_maps_api import get_live_data_source_label, is_live_maps_api_configured
 
 FAVICON_PATH = os.path.join(os.path.dirname(__file__), "assets", "favicon.png")
 
@@ -87,6 +88,69 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+
+def render_icon_svg(name: str = "layers", size: int = 18, color: str = "#5849E8") -> str:
+    """Retorna ícone SVG minimalista e clean (estilo Lucide) na identidade roxa Qyxel."""
+    paths: dict[str, str] = {
+        "chat": '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+        "target": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+        "user": '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+        "table": '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/>',
+        "bolt": '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+        "folder": '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+        "lock": '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+        "shield": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+        "search": '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+        "building": '<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="22" x2="9" y2="18"/><line x1="15" y1="22" x2="15" y2="18"/><line x1="8" y1="6" x2="8.01" y2="6"/><line x1="12" y1="6" x2="12.01" y2="6"/><line x1="16" y1="6" x2="16.01" y2="6"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/>',
+        "briefcase": '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+        "heart": '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+        "activity": '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+        "home": '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+        "cart": '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>',
+        "truck": '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+        "wrench": '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+        "utensils": '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
+        "coffee": '<path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>',
+        "car": '<path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
+        "compass": '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+        "eye": '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+        "calendar": '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+        "printer": '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+        "globe": '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+        "package": '<line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+        "book": '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+        "layers": '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+        "award": '<circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>',
+        "check": '<polyline points="20 6 9 17 4 12"/>',
+    }
+    cat_fallback = {
+        "restaurantes": "utensils",
+        "odontologia": "heart",
+        "fitness": "activity",
+        "imobiliarias": "building",
+        "estetica": "award",
+        "advocacia": "briefcase",
+        "mecanica": "wrench",
+        "contabilidade": "table",
+        "medicina": "heart",
+        "petshop": "heart",
+        "varejo": "cart",
+        "hoteis": "building",
+        "educacao": "book",
+        "energia": "bolt",
+        "farmacia": "shield",
+        "construcao": "building",
+        "supermercados": "cart",
+        "sparkles": "bolt",
+    }
+    key = cat_fallback.get(name, name)
+    inner = paths.get(key, paths["layers"])
+    return (
+        f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
+        f'stroke="{color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" '
+        f'style="display:inline-block; vertical-align:middle; flex-shrink:0;">{inner}</svg>'
+    )
 
 
 def render_html(html_str: str) -> None:
@@ -830,6 +894,18 @@ render_html(
         margin-top: 1px;
     }
 
+    /* Ícones Material nativos do Streamlit na cor roxa Qyxel */
+    div.stButton > button[kind="secondary"] span[data-testid="stIconMaterial"],
+    div[data-testid="stDownloadButton"] > button span[data-testid="stIconMaterial"] {
+        color: #5849E8 !important;
+    }
+    section[data-testid="stSidebar"] button[kind="secondary"] span[data-testid="stIconMaterial"] {
+        color: #A5B4FC !important;
+    }
+    section[data-testid="stSidebar"] button[kind="primary"] span[data-testid="stIconMaterial"] {
+        color: #FFFFFF !important;
+    }
+
     /* ==========================================================================
        RESPONSIVIDADE MOBILE & TABLET (TELAS ATÉ 768px E 480px)
        ========================================================================== */
@@ -1215,9 +1291,9 @@ def screen_home_hero() -> None:
 
     with h_col1:
         render_html(
-            """
+            f"""
             <div style="padding-top: 12px;">
-                <div class="lp-pill">✦ Prospecção B2B Inteligente no Brasil</div>
+                <div class="lp-pill">{render_icon_svg("target", 14, "#5849E8")} Prospecção B2B Inteligente no Brasil</div>
                 <h1 style="font-size: 2.85rem; font-weight: 800; color: #101828; line-height: 1.12; letter-spacing: -0.035em; margin: 0 0 18px 0;">
                     Encontre empresas e decisores prontos para prospectar
                 </h1>
@@ -1331,7 +1407,7 @@ def screen_home_hero() -> None:
                 <div class="lp-stat-lbl">Cidades e capitais no Brasil</div>
             </div>
             <div class="lp-stat-item">
-                <div class="lp-stat-num">16+</div>
+                <div class="lp-stat-num">35+</div>
                 <div class="lp-stat-lbl">Segmentos B2B de alta demanda</div>
             </div>
             <div class="lp-stat-item">
@@ -1401,21 +1477,21 @@ def screen_home_hero() -> None:
     )
 
     features = [
-        ("💬", "WhatsApp Direto + Lista de Disparo", "Extraia contatos no formato internacional (55 + DDD) com nome da empresa e sócio para colar no disparador ou salvar na agenda."),
-        ("🎯", "Filtro de Leads Ouro (Sem Site)", "Encontre automaticamente empresas bem avaliadas que ainda não têm site cadastrado — o gancho perfeito para fechar contratos."),
-        ("👤", "Sócio Decisor & Dados de CNPJ", "Saiba com quem falar antes de mandar a primeira mensagem: nome do sócio-administrador, cargo, porte e capital social."),
-        ("📊", "Excel, CSV e Google Sheets", "Exporte planilhas profissionais formatadas (.xlsx / .csv) ou copie a tabela inteira para colar direto no Google Sheets."),
-        ("⚡", "Esteira Rápida & Scripts", "Aborde lead por lead com mensagens prontas e tags automáticas ({Empresa}, {Sócio}, {Cidade}) sem perder tempo digitando."),
-        ("🗂️", "Mini-CRM de Prospecção", "Salve seus melhores contatos nos favoritos e acompanhe o status de cada negociação: Novo, Contatado, Respondeu ou Fechado."),
+        ("chat", "WhatsApp Direto + Lista de Disparo", "Extraia contatos no formato internacional (55 + DDD) com nome da empresa e sócio para colar no disparador ou salvar na agenda."),
+        ("target", "Filtro de Leads Ouro (Sem Site)", "Encontre automaticamente empresas bem avaliadas que ainda não têm site cadastrado — o gancho perfeito para fechar contratos."),
+        ("user", "Sócio Decisor & Dados de CNPJ", "Saiba com quem falar antes de mandar a primeira mensagem: nome do sócio-administrador, cargo, porte e capital social."),
+        ("table", "Excel, CSV e Google Sheets", "Exporte planilhas profissionais formatadas (.xlsx / .csv) ou copie a tabela inteira para colar direto no Google Sheets."),
+        ("bolt", "Esteira Rápida & Scripts", "Aborde lead por lead com mensagens prontas e tags automáticas ({Empresa}, {Sócio}, {Cidade}) sem perder tempo digitando."),
+        ("folder", "Mini-CRM de Prospecção", "Salve seus melhores contatos nos favoritos e acompanhe o status de cada negociação: Novo, Contatado, Respondeu ou Fechado."),
     ]
     for row_start in range(0, len(features), 3):
         f_cols = st.columns(3, gap="medium")
-        for col, (ico, title, desc) in zip(f_cols, features[row_start : row_start + 3]):
+        for col, (ico_name, title, desc) in zip(f_cols, features[row_start : row_start + 3]):
             with col:
                 render_html(
                     f"""
                     <div class="lp-card" style="margin-bottom:14px;">
-                        <div class="lp-icon-box">{ico}</div>
+                        <div class="lp-icon-box">{render_icon_svg(ico_name, 20, "#5849E8")}</div>
                         <h3 style="font-size:1.05rem; font-weight:700; color:#101828; margin:0 0 6px 0;">{title}</h3>
                         <p style="font-size:0.88rem; color:#475467; line-height:1.55; margin:0;">{desc}</p>
                     </div>
@@ -1468,7 +1544,7 @@ def screen_home_hero() -> None:
             render_html(
                 """
                 <div style="padding:4px 2px;">
-                    <span style="background:#EEECFD; color:#5849E8; font-size:0.75rem; font-weight:700; padding:4px 10px; border-radius:99px;">✦ DESBLOQUEIE TODO O POTENCIAL</span>
+                    <span style="background:#EEECFD; color:#5849E8; font-size:0.75rem; font-weight:700; padding:4px 10px; border-radius:99px;">DESBLOQUEIE TODO O POTENCIAL</span>
                     <h3 style="font-size:1.45rem; font-weight:800; color:#101828; margin:12px 0 4px 0;">Planos Starter, PRO e Enterprise</h3>
                     <div style="font-size:2rem; font-weight:800; color:#5849E8; margin-bottom:4px;">A partir de R$ 27 <span style="font-size:0.88rem; font-weight:500; color:#667085;">· pagamento único</span></div>
                     <p style="color:#475467; font-size:0.88rem; margin:0 0 18px 0;">Sem mensalidade recorrente. Um único cliente fechado já paga a ferramenta várias vezes.</p>
@@ -1508,8 +1584,10 @@ def screen_home_hero() -> None:
                     render_html(
                         f"""
                         <div style="min-height: 92px;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                                <span style="font-size:1.15rem;">{item.get('icon', '✦')}</span>
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                                <span style="width:32px; height:32px; border-radius:8px; background:#F4F3FF; border:1px solid #EBE9FE; display:inline-flex; align-items:center; justify-content:center;">
+                                    {render_icon_svg(item.get('icon_key') or item.get('id', 'layers'), 16, '#5849E8')}
+                                </span>
                                 <span style="background: #F4F3FF; color: #5849E8; font-weight: 700; font-size: 0.72rem; padding: 2px 8px; border-radius: 6px;">
                                     {item['leads_aprox']}
                                 </span>
@@ -1617,7 +1695,7 @@ def render_app_sidebar(active_tab: str = "my_searches") -> None:
             st.markdown(
                 f"""
                 <div style="background:#1D2939; border:1px solid #344054; border-radius:10px; padding:10px 12px; margin-bottom:14px;">
-                    <div style="font-size:0.7rem; color:#A5B4FC; font-weight:700; text-transform:uppercase; letter-spacing:0.04em;">✦ Plano Ativo</div>
+                    <div style="font-size:0.7rem; color:#A5B4FC; font-weight:700; text-transform:uppercase; letter-spacing:0.04em;">Plano Ativo</div>
                     <div style="font-size:0.95rem; font-weight:800; color:#FFFFFF; margin-top:2px;">{plan_info['title']} · Vitalício</div>
                     <div style="font-size:0.74rem; color:#98A2B3; margin-top:2px;">Até {plan_info['max_leads']} empresas/busca</div>
                 </div>
@@ -1635,43 +1713,43 @@ def render_app_sidebar(active_tab: str = "my_searches") -> None:
                 """,
                 unsafe_allow_html=True,
             )
-            if st.button("✦ Fazer Upgrade", key="side_btn_upgrade_top", type="primary", use_container_width=True):
+            if st.button("Fazer Upgrade", key="side_btn_upgrade_top", icon=":material/bolt:", type="primary", use_container_width=True):
                 st.session_state["nav_view"] = "plans"
                 st.rerun()
             st.markdown("<div style='margin-bottom:10px;'></div>", unsafe_allow_html=True)
 
         is_search = active_tab == "search"
-        if st.button("🔍  Nova busca", key="side_btn_nova_busca", type="primary" if is_search else "secondary", use_container_width=True):
+        if st.button("Nova busca", key="side_btn_nova_busca", icon=":material/search:", type="primary" if is_search else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "search"
             st.rerun()
 
         is_ready = active_tab == "ready_lists"
-        if st.button("📋  Listas prontas", key="side_btn_ready_lists", type="primary" if is_ready else "secondary", use_container_width=True):
+        if st.button("Listas prontas", key="side_btn_ready_lists", icon=":material/list_alt:", type="primary" if is_ready else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "ready_lists"
             st.rerun()
 
         is_searches = active_tab == "my_searches"
-        if st.button("🕘  Minhas buscas", key="side_btn_searches", type="primary" if is_searches else "secondary", use_container_width=True):
+        if st.button("Minhas buscas", key="side_btn_searches", icon=":material/history:", type="primary" if is_searches else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "my_searches"
             st.rerun()
 
         is_leads = active_tab == "saved_leads"
-        if st.button("⭐  Leads salvos (CRM)", key="side_btn_leads", type="primary" if is_leads else "secondary", use_container_width=True):
+        if st.button("Leads salvos (CRM)", key="side_btn_leads", icon=":material/star:", type="primary" if is_leads else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "saved_leads"
             st.rerun()
 
         is_payments = active_tab == "payments"
-        if st.button("💳  Pagamentos", key="side_btn_payments", type="primary" if is_payments else "secondary", use_container_width=True):
+        if st.button("Pagamentos", key="side_btn_payments", icon=":material/credit_card:", type="primary" if is_payments else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "payments"
             st.rerun()
 
         is_account = active_tab == "account"
-        if st.button("👤  Minha conta", key="side_btn_account", type="primary" if is_account else "secondary", use_container_width=True):
+        if st.button("Minha conta", key="side_btn_account", icon=":material/person:", type="primary" if is_account else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "account"
             st.rerun()
 
         is_help = active_tab == "help"
-        if st.button("❓  Ajuda", key="side_btn_help", type="primary" if is_help else "secondary", use_container_width=True):
+        if st.button("Ajuda", key="side_btn_help", icon=":material/help:", type="primary" if is_help else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "help"
             st.rerun()
 
@@ -1792,19 +1870,20 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                     if not df_saved.empty:
                         excel_saved_bytes = export_to_excel_bytes(df_saved, nicho="Leads Salvos", cidade="Meus Contatos")
                         st.download_button(
-                            label="📊 Exportar Salvos (.xlsx)",
+                            label="Exportar Salvos (.xlsx)",
                             data=excel_saved_bytes,
                             file_name="meus_leads_salvos.xlsx",
                             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             key="btn_dl_saved_leads",
+                            icon=":material/download:",
                             use_container_width=True,
                         )
                 else:
-                    if st.button("🔒 Exportar Excel (Upgrade)", key="btn_dl_saved_upgrade", use_container_width=True):
+                    if st.button("Exportar Excel (Upgrade)", key="btn_dl_saved_upgrade", icon=":material/lock:", use_container_width=True):
                         st.session_state["nav_view"] = "plans"
                         st.rerun()
             with c_exp_s2:
-                if st.button("💬 Copiar WhatsApps Salvos", key="btn_copy_saved_wa", use_container_width=True):
+                if st.button("Copiar WhatsApps Salvos", key="btn_copy_saved_wa", icon=":material/chat:", use_container_width=True):
                     st.session_state["show_saved_dispatch"] = not st.session_state.get("show_saved_dispatch", False)
 
             if st.session_state.get("show_saved_dispatch", False):
@@ -1941,8 +2020,9 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                     render_html(
                         f"""
                         <h3 style='font-size:1.15rem; font-weight:700; color:#101828; margin:0 0 14px 0;'>Seu plano</h3>
-                        <div style='display:flex; align-items:center; gap:10px; margin-bottom:10px;'>
-                            <span style='font-size:1.55rem; font-weight:800; color:#5849E8;'>✦ {plan_info['title']}</span>
+                        <div style='display:flex; align-items:center; gap:8px; margin-bottom:10px;'>
+                            {render_icon_svg("award", 22, "#5849E8")}
+                            <span style='font-size:1.55rem; font-weight:800; color:#5849E8;'>{plan_info['title']}</span>
                         </div>
                         <div style='background:#ECFDF3; color:#027A48; font-size:0.8rem; font-weight:700; padding:4px 10px; border-radius:6px; display:inline-block; margin-bottom:14px;'>
                             ✓ Plano ativo · Acesso vitalício
@@ -1974,7 +2054,7 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                         </div>
                         """
                     )
-                    if st.button("✦ Fazer upgrade de plano →", key="btn_acc_plans", type="primary", use_container_width=True):
+                    if st.button("Fazer upgrade de plano →", key="btn_acc_plans", icon=":material/bolt:", type="primary", use_container_width=True):
                         st.session_state["nav_view"] = "plans"
                         st.rerun()
 
@@ -1992,7 +2072,7 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
             )
         with p_head2:
             if not is_paid:
-                if st.button("✦ Fazer Upgrade", key="btn_pay_tab_upgrade", type="primary", use_container_width=True):
+                if st.button("Fazer Upgrade", key="btn_pay_tab_upgrade", icon=":material/bolt:", type="primary", use_container_width=True):
                     st.session_state["nav_view"] = "plans"
                     st.rerun()
 
@@ -2131,7 +2211,7 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                 """
             )
         with c_action:
-            if st.button("🔍 Busca personalizada", key="btn_ready_to_search", type="primary", use_container_width=True):
+            if st.button("Busca personalizada", key="btn_ready_to_search", icon=":material/search:", type="primary", use_container_width=True):
                 st.session_state["nav_view"] = "search"
                 st.rerun()
 
@@ -2147,7 +2227,7 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                 sel_city_str = st.selectbox("1. Escolha a cidade da lista", options=cidades_opts, index=0, key="sb_ready_city")
             with rc_col2:
                 max_p = plan_info["max_leads"]
-                limit_opts = [10, 25, 50, 100, 200] if is_paid else [10, 30]
+                limit_opts = [10, 25, 50, 100, 200, 500] if is_paid else [10, 30]
                 sel_limit = st.selectbox(
                     "2. Volume de empresas",
                     options=[opt for opt in limit_opts if opt <= max(max_p, 30)],
@@ -2160,7 +2240,7 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                 if is_paid:
                     render_html(f"<div style='background:#ECFDF3; color:#027A48; font-weight:700; font-size:0.84rem; padding:9px 12px; border-radius:8px; text-align:center;'>✓ Plano {plan_info['title']} ativo</div>")
                 else:
-                    if st.button("✦ Liberar até 250 leads", key="btn_ready_upgrade", use_container_width=True):
+                    if st.button("Liberar até 250 leads", key="btn_ready_upgrade", icon=":material/bolt:", use_container_width=True):
                         st.session_state["nav_view"] = "plans"
                         st.rerun()
 
@@ -2174,8 +2254,10 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                     with st.container(border=True):
                         render_html(
                             f"""
-                            <div style='display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;'>
-                                <span style='font-size:1.5rem;'>{cat['icon']}</span>
+                            <div style='display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;'>
+                                <span style='width:36px; height:36px; border-radius:9px; background:#F4F3FF; border:1px solid #EBE9FE; display:inline-flex; align-items:center; justify-content:center;'>
+                                    {render_icon_svg(cat.get('icon_key') or cat.get('id', 'layers'), 18, '#5849E8')}
+                                </span>
                                 <span style='font-size:0.74rem; background:#F4F3FF; color:#5849E8; font-weight:700; padding:3px 8px; border-radius:8px;'>{cat['leads_aprox']}</span>
                             </div>
                             <h4 style='font-size:1.05rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>{cat['nome']}</h4>
@@ -2408,19 +2490,28 @@ def screen_nova_busca() -> None:
     if st.session_state.get("just_registered"):
         st.session_state["just_registered"] = False
         render_html(
-            """
-            <div style="background:#ECFDF3; border:1px solid #A6F4C5; border-radius:12px; padding:14px 18px; margin-bottom:16px; color:#027A48; font-size:0.92rem;">
-                <strong>✦ Conta gratuita ativada com sucesso!</strong> Escolha um segmento e uma cidade abaixo para gerar seus primeiros leads reais agora.
+            f"""
+            <div style="background:#ECFDF3; border:1px solid #A6F4C5; border-radius:12px; padding:14px 18px; margin-bottom:16px; color:#027A48; font-size:0.92rem; display:flex; align-items:center; gap:8px;">
+                {render_icon_svg("check", 18, "#027A48")}
+                <span><strong>Conta gratuita ativada com sucesso!</strong> Escolha um segmento e uma cidade abaixo para gerar seus primeiros leads reais agora.</span>
             </div>
             """
         )
 
     c_title, c_badge = st.columns([2.8, 1.5])
     with c_title:
+        live_badge = (
+            f"<span style='display:inline-flex; align-items:center; gap:5px; background:#ECFDF3; color:#027A48; font-size:0.75rem; font-weight:700; padding:3px 10px; border-radius:99px; margin-left:8px;'>{render_icon_svg('globe', 13, '#027A48')} {get_live_data_source_label()}</span>"
+            if is_live_maps_api_configured()
+            else f"<span style='display:inline-flex; align-items:center; gap:5px; background:#F4F3FF; color:#5849E8; font-size:0.75rem; font-weight:700; padding:3px 10px; border-radius:99px; margin-left:8px;'>{render_icon_svg('layers', 13, '#5849E8')} 35 segmentos · 75+ cidades</span>"
+        )
         render_html(
-            """
+            f"""
             <div style="margin-bottom:12px;">
-                <h2 style="font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Nova busca de leads</h2>
+                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;">
+                    <h2 style="font-size:1.8rem; font-weight:800; color:#101828; margin:0;">Nova busca de leads</h2>
+                    {live_badge}
+                </div>
                 <p style="color:#667085; font-size:0.94rem; margin:0;">Siga os 2 passos abaixo para encontrar empresas qualificadas com WhatsApp, sócio decisor e CNPJ.</p>
             </div>
             """
@@ -2436,11 +2527,11 @@ def screen_nova_busca() -> None:
             """
         )
         if not is_paid:
-            if st.button("✦ Liberar até 250 empresas + Excel", key="btn_search_top_upgrade", use_container_width=True):
+            if st.button("Liberar até 250 empresas + Excel", key="btn_search_top_upgrade", icon=":material/bolt:", use_container_width=True):
                 st.session_state["nav_view"] = "plans"
                 st.rerun()
         else:
-            if st.button("📋 Ver Listas Prontas", key="btn_switch_ready_lists", use_container_width=True):
+            if st.button("Ver Listas Prontas", key="btn_switch_ready_lists", icon=":material/list_alt:", use_container_width=True):
                 st.session_state["nav_view"] = "ready_lists"
                 st.rerun()
 
@@ -2464,6 +2555,10 @@ def screen_nova_busca() -> None:
             ("Advocacia", "Advocacia"),
             ("Oficinas Mecânicas", "Oficinas Mecânicas"),
             ("Contabilidade", "Contabilidade"),
+            ("Móveis Planejados", "Móveis Planejados"),
+            ("Psicologia", "Clínicas de Psicologia"),
+            ("Energia Solar", "Energia Solar"),
+            ("Concessionárias", "Concessionárias de Veículos"),
         ]
         for row_start in range(0, len(quick_niches), 4):
             chunk = quick_niches[row_start : row_start + 4]
@@ -2534,9 +2629,10 @@ def screen_nova_busca() -> None:
 
         if not is_paid:
             render_html(
-                """
-                <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:10px 14px; margin:10px 0 12px 0; font-size:0.83rem; color:#3730A3;">
-                    <strong>✦ Dica de escala:</strong> Sua conta gratuita busca até <strong>10 empresas completas</strong> por vez. Com o upgrade único (a partir de R$ 27 no PIX), você aumenta para <strong>100 a 500 empresas</strong> e libera <strong>Excel, CSV e Google Sheets</strong>.
+                f"""
+                <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:10px 14px; margin:10px 0 12px 0; font-size:0.83rem; color:#3730A3; display:flex; align-items:center; gap:8px;">
+                    {render_icon_svg("bolt", 16, "#5849E8")}
+                    <span><strong>Dica de escala:</strong> Sua conta gratuita busca até <strong>10 empresas completas</strong> por vez. Com o upgrade único (a partir de R$ 27 no PIX), você aumenta para <strong>100 a 500 empresas</strong> e libera <strong>Excel, CSV e Google Sheets</strong>.</span>
                 </div>
                 """
             )
@@ -2836,7 +2932,7 @@ def render_esteira_prospeccao(
                     """
                 )
             elif show_masked:
-                if st.button("✦ Fazer upgrade para liberar este contato (a partir de R$ 27)", key=f"btn_pro_est_{cur_idx}", type="primary", use_container_width=True):
+                if st.button("Fazer upgrade para liberar este contato (a partir de R$ 27)", key=f"btn_pro_est_{cur_idx}", icon=":material/bolt:", type="primary", use_container_width=True):
                     st.session_state["nav_view"] = "plans"
                     st.rerun()
             else:
@@ -3058,8 +3154,9 @@ def screen_resultados() -> None:
             if is_free_user:
                 render_html(
                     f"""
-                    <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:10px 14px; margin-bottom:10px; font-size:0.84rem; color:#3730A3;">
-                        ✦ <strong>Conta Gratuita:</strong> exibindo até <strong>{len(df_for_dispatch)} contatos</strong> desta busca. Com o upgrade único (a partir de R$ 27), você extrai de <strong>100 a 500 contatos</strong> de uma vez!
+                    <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:10px 14px; margin-bottom:10px; font-size:0.84rem; color:#3730A3; display:flex; align-items:center; gap:8px;">
+                        {render_icon_svg("bolt", 15, "#5849E8")}
+                        <span><strong>Conta Gratuita:</strong> exibindo até <strong>{len(df_for_dispatch)} contatos</strong> desta busca. Com o upgrade único (a partir de R$ 27), você extrai de <strong>100 a 500 contatos</strong> de uma vez!</span>
                     </div>
                     """
                 )
@@ -3091,12 +3188,12 @@ def screen_resultados() -> None:
     # 3. Ferramenta: Caixa de Cópia para Google Sheets / Excel (Ctrl+V)
     if st.session_state.get("show_sheets_box", False):
         with st.container(border=True):
-            st.markdown("#### 📊 Copiar Tabela para Google Sheets ou Excel (Ctrl+V)")
+            render_html(f"<div style='display:flex; align-items:center; gap:8px; font-size:1.1rem; font-weight:800; color:#101828; margin-bottom:8px;'>{render_icon_svg('table', 18, '#5849E8')} Copiar Tabela para Google Sheets ou Excel (Ctrl+V)</div>")
             if not plan_limits.get("allow_export", False):
                 render_html(
-                    """
+                    f"""
                     <div class="upgrade-soft-banner">
-                        <div style="font-size:0.78rem; font-weight:800; color:#5849E8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:4px;">✦ Recurso de Upgrade</div>
+                        <div style="font-size:0.78rem; font-weight:800; color:#5849E8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:4px; display:flex; align-items:center; gap:5px;">{render_icon_svg("bolt", 14, "#5849E8")} Recurso de Upgrade</div>
                         <div style="font-size:1.08rem; font-weight:800; color:#101828; margin-bottom:6px;">Cópia em 1 clique para Google Sheets & Excel</div>
                         <p style="color:#475467; font-size:0.9rem; margin:0; line-height:1.5;">
                             Com o plano <strong>Starter (R$ 27)</strong> ou <strong>PRO (R$ 47 — pagamento único)</strong>, você copia toda a tabela tabulada (empresa, telefone, WhatsApp, sócio e CNPJ) e cola direto no Google Sheets com Ctrl+V.
@@ -3106,7 +3203,7 @@ def screen_resultados() -> None:
                 )
                 cs_u1, cs_u2 = st.columns([1.5, 1])
                 with cs_u1:
-                    if st.button("✦ Liberar Google Sheets & Excel (R$ 27 PIX) →", key="btn_unlock_sheets_pix", type="primary", use_container_width=True):
+                    if st.button("Liberar Google Sheets & Excel (R$ 27 PIX) →", key="btn_unlock_sheets_pix", icon=":material/bolt:", type="primary", use_container_width=True):
                         st.session_state["selected_plan"] = "starter"
                         st.session_state["nav_view"] = "pix"
                         st.rerun()
@@ -3139,7 +3236,7 @@ def screen_resultados() -> None:
         with st.container(border=True):
             render_html(
                 f"""
-                <h3 style="font-size:1.25rem; font-weight:700; color:#101828; margin:0 0 4px 0;">📊 Preparar exportação</h3>
+                <h3 style="font-size:1.25rem; font-weight:700; color:#101828; margin:0 0 4px 0; display:flex; align-items:center; gap:8px;">{render_icon_svg("table", 20, "#5849E8")} Preparar exportação</h3>
                 <p style="color:#475467; font-size:0.9rem; margin-bottom:14px;">{total_count} empresas com os filtros atuais.</p>
                 """
             )
@@ -3148,7 +3245,7 @@ def screen_resultados() -> None:
                 render_html(
                     f"""
                     <div class="upgrade-soft-banner">
-                        <div style="font-size:0.78rem; font-weight:800; color:#5849E8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:4px;">✦ Desbloqueie a Exportação Completa</div>
+                        <div style="font-size:0.78rem; font-weight:800; color:#5849E8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:4px; display:flex; align-items:center; gap:5px;">{render_icon_svg("bolt", 14, "#5849E8")} Desbloqueie a Exportação Completa</div>
                         <h4 style="color:#101828; margin:0 0 8px 0; font-size:1.12rem; font-weight:800;">Baixe sua planilha em Excel (.xlsx) e CSV em 1 clique</h4>
                         <p style="color:#475467; font-size:0.9rem; margin:0 0 10px 0; line-height:1.5;">
                             Na conta gratuita você pode abordar leads diretamente na tela. Para baixar a planilha completa em <strong>Excel (.xlsx)</strong> ou <strong>CSV</strong> com WhatsApp, sócios decisores, CNPJ e aumentar o limite para <strong>100 a 500 empresas</strong>, faça o upgrade único no PIX.
@@ -3163,7 +3260,7 @@ def screen_resultados() -> None:
 
                 col_exp_pix1, col_exp_pix2, col_exp_pix3 = st.columns([1.4, 1.2, 0.8])
                 with col_exp_pix1:
-                    if st.button("✦ Liberar no PIX · Starter (R$ 27) →", key="btn_unlock_pix_export", type="primary", use_container_width=True):
+                    if st.button("Liberar no PIX · Starter (R$ 27) →", key="btn_unlock_pix_export", icon=":material/bolt:", type="primary", use_container_width=True):
                         st.session_state["selected_plan"] = "starter"
                         st.session_state["nav_view"] = "pix"
                         st.rerun()
@@ -3302,9 +3399,10 @@ def screen_resultados() -> None:
         render_html(
             f"""
             <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:12px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                <div>
-                    <span style="font-weight:800; color:#4338CA; font-size:0.92rem;">✦ {banner_title}</span>
-                    <span style="color:#3730A3; font-size:0.88rem; margin-left:6px;">{banner_desc}</span>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    {render_icon_svg("bolt", 15, "#5849E8")}
+                    <span style="font-weight:800; color:#4338CA; font-size:0.92rem;">{banner_title}</span>
+                    <span style="color:#3730A3; font-size:0.88rem;">{banner_desc}</span>
                 </div>
                 <span style="background:#5849E8; color:#FFFFFF; font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:12px;">
                     {shown_now} de {total_count} empresas
@@ -3417,7 +3515,7 @@ def screen_resultados() -> None:
         render_html(
             f"""
             <div style="background:#FFFFFF; border:1.5px solid #C7D2FE; border-radius:16px; padding:26px 22px; text-align:center; margin:24px 0 14px 0; box-shadow:0 8px 24px rgba(88, 73, 232, 0.08);">
-                <span class="lp-pill" style="margin-bottom:10px;">✦ Upgrade Único via PIX · Sem Mensalidade</span>
+                <span class="lp-pill" style="margin-bottom:10px;">{render_icon_svg("bolt", 14, "#5849E8")} Upgrade Único via PIX · Sem Mensalidade</span>
                 <h3 style="font-size:1.4rem; font-weight:800; color:#101828; margin:0 0 8px 0;">
                     {headline_up}
                 </h3>
@@ -3431,7 +3529,7 @@ def screen_resultados() -> None:
 
         pw_c1, pw_c2, pw_c3 = st.columns([1.4, 1.3, 1.1], gap="small")
         with pw_c1:
-            if st.button("✦ Liberar Starter · R$ 27 (PIX) →", key="btn_unlock_all_pix", type="primary", use_container_width=True):
+            if st.button("Liberar Starter · R$ 27 (PIX) →", key="btn_unlock_all_pix", icon=":material/bolt:", type="primary", use_container_width=True):
                 st.session_state["selected_plan"] = "starter"
                 st.session_state["nav_view"] = "pix"
                 st.rerun()
@@ -3496,7 +3594,7 @@ def screen_planos() -> None:
     render_html(
         f"""
         <div style="text-align:center; max-width:720px; margin:16px auto 28px auto;">
-            <span class="lp-pill">✦ {plan_status_pill}</span>
+            <span class="lp-pill">{render_icon_svg("award", 14, "#5849E8")} {plan_status_pill}</span>
             <h2 style="font-size:2.2rem; font-weight:800; color:#101828; letter-spacing:-0.025em; margin:0 0 10px 0;">
                 Escolha o plano ideal para escalar sua prospecção
             </h2>
@@ -3547,7 +3645,7 @@ def screen_planos() -> None:
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                         <h3 style="font-size:1.35rem; font-weight:800; color:#5849E8; margin:0;">PRO</h3>
                         <span style="background:#EEECFD; color:#5849E8; font-size:0.74rem; font-weight:700; padding:4px 10px; border-radius:99px;">
-                            ✦ Mais escolhido
+                            Mais escolhido
                         </span>
                     </div>
                     <div style="font-size:2.4rem; font-weight:800; color:#101828; margin-bottom:2px;">R$ 47</div>
@@ -3599,10 +3697,10 @@ def screen_planos() -> None:
 
     # Comparativo Rápido e Didático (Gratuito vs Upgrade)
     render_html(
-        """
+        f"""
         <div style="background:#FFFFFF; border:1px solid #EAECF0; border-radius:14px; padding:22px 24px; margin-top:26px;">
-            <div style="font-size:1.05rem; font-weight:800; color:#101828; margin-bottom:14px;">
-                📊 Comparativo rápido: Conta Gratuita vs. Upgrade
+            <div style="font-size:1.05rem; font-weight:800; color:#101828; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
+                {render_icon_svg("table", 18, "#5849E8")} Comparativo rápido: Conta Gratuita vs. Upgrade
             </div>
             <div style="overflow-x:auto;">
                 <table style="width:100%; border-collapse:collapse; font-size:0.88rem; color:#344054;">
@@ -3744,7 +3842,7 @@ def screen_pix() -> None:
             st.session_state["selected_plan"] = "starter"
             st.rerun()
     with sw2:
-        if st.button("✦ PRO · R$ 47", key="pix_sw_pro", type="primary" if selected_plan == "pro" else "secondary", use_container_width=True):
+        if st.button("PRO · R$ 47", key="pix_sw_pro", icon=":material/star:", type="primary" if selected_plan == "pro" else "secondary", use_container_width=True):
             st.session_state["selected_plan"] = "pro"
             st.rerun()
     with sw3:
@@ -3808,7 +3906,7 @@ def screen_pix() -> None:
                     </div>
 
                     <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px; font-size:0.82rem; color:#475467; line-height:1.6;">
-                        <div style="font-weight:700; color:#101828; margin-bottom:2px;">🔒 Dados oficiais do recebedor</div>
+                        <div style="font-weight:700; color:#101828; margin-bottom:4px; display:flex; align-items:center; gap:6px;">{render_icon_svg("shield", 15, "#5849E8")} Dados oficiais do recebedor</div>
                         <div><strong>Favorecido:</strong> Qyxel Soluções Digitais</div>
                         <div><strong>CNPJ:</strong> 39.903.641/0001-91 · <strong>Banco Inter</strong></div>
                     </div>
@@ -3957,7 +4055,7 @@ def screen_login_cadastro() -> None:
                 badge_html = (
                     "<span style='background:#ECFDF3; color:#027A48; font-size:0.76rem; font-weight:700; padding:4px 10px; border-radius:99px;'>✓ Conta Google verificada</span>"
                     if is_verified_google
-                    else "<span style='background:#F4F3FF; color:#5849E8; font-size:0.76rem; font-weight:700; padding:4px 10px; border-radius:99px;'>✦ Novo cadastro gratuito</span>"
+                    else "<span style='background:#F4F3FF; color:#5849E8; font-size:0.76rem; font-weight:700; padding:4px 10px; border-radius:99px;'>Novo cadastro gratuito</span>"
                 )
 
                 render_html(
@@ -4149,7 +4247,7 @@ def screen_login_cadastro() -> None:
                 render_html(
                     """
                     <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:11px 14px; margin-bottom:14px; font-size:0.82rem; color:#3730A3; line-height:1.55;">
-                        <strong style="color:#4338CA;">✦ Incluso na conta gratuita:</strong>
+                        <strong style="color:#4338CA;">Incluso na conta gratuita:</strong>
                         Buscas reais em 75+ cidades · Até 10 empresas completas/busca · WhatsApp direto, Sócio Decisor e Mini-CRM
                     </div>
                     """
@@ -4185,7 +4283,7 @@ def screen_login_cadastro() -> None:
                     render_html(
                         f"""
                         <div style="background:#F5F3FF; border:1px solid #C7D2FE; border-radius:10px; padding:12px 14px; margin-top:12px; font-size:0.86rem; color:#3730A3;">
-                            <strong>✦ Já encontramos uma conta para {ex_mail}!</strong><br>
+                            <strong>Já encontramos uma conta para {ex_mail}!</strong><br>
                             Você pode entrar diretamente na sua conta existente abaixo.
                         </div>
                         """
@@ -4242,7 +4340,7 @@ def screen_login_cadastro() -> None:
                     render_html(
                         f"""
                         <div style="background:#F5F3FF; border:1.5px solid #C7D2FE; border-radius:12px; padding:14px 16px; margin-top:14px; font-size:0.86rem; color:#3730A3; line-height:1.5;">
-                            <div style="font-weight:800; color:#4338CA; margin-bottom:4px;">✦ Ainda não encontramos uma conta para {nf_email}</div>
+                            <div style="font-weight:800; color:#4338CA; margin-bottom:4px;">Ainda não encontramos uma conta para {nf_email}</div>
                             Quer criar sua conta gratuita agora com este e-mail? Leva menos de 10 segundos!
                         </div>
                         """

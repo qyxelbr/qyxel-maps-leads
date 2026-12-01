@@ -466,5 +466,45 @@ def test_prospecting_speed_dispatch_and_mini_crm() -> None:
     assert lead_updated["status"] == "Contatado"
 
 
+def test_expanded_35_segments_and_live_maps_api(monkeypatch) -> None:
+    from src.real_leads_db import CATEGORIAS_MENU, LISTA_CATEGORIAS_NOMES, find_category_key, get_real_leads
+    from src.live_maps_api import _build_lead_row, get_live_data_source_label, is_live_maps_api_configured
+
+    # 1. Catálogo expandido para 35+ segmentos B2B
+    assert len(CATEGORIAS_MENU) >= 35
+    assert len(LISTA_CATEGORIAS_NOMES) >= 35
+    assert find_category_key("Móveis Planejados") == "moveis_planejados"
+    assert find_category_key("Clínicas de Psicologia") == "psicologia"
+    assert find_category_key("Concessionárias de Veículos") == "concessionarias"
+    assert find_category_key("Transportadoras") == "transportadoras"
+
+    df_moveis = get_real_leads("Móveis Planejados", "Curitiba - PR", max_results=12)
+    assert len(df_moveis) == 12
+    assert all("(41)" in tel for tel in df_moveis["Telefone"])
+
+    # 2. Normalização da API Ao Vivo (Google Places / Serper)
+    row = _build_lead_row(
+        name="Clínica Vida Plena",
+        category="Psicologia",
+        raw_phone="(27) 99256-7995",
+        rating=4.9,
+        reviews=142,
+        address="Av. Nossa Senhora da Penha, 500 - Praia do Canto, Vitória - ES, 29055-131",
+        website="",
+        maps_url="https://maps.google.com/?cid=999",
+        cidade_fallback="Vitória - ES",
+    )
+    assert row["Nome"] == "Clínica Vida Plena"
+    assert row["WhatsApp"] == "https://wa.me/5527992567995"
+    assert row["Tipo Telefone"] == "Celular / WhatsApp"
+    assert row["Avaliações"] == 142
+
+    # 3. Detecção de chaves de API Ao Vivo via env
+    monkeypatch.setenv("GOOGLE_PLACES_API_KEY", "AIza_test_key")
+    assert is_live_maps_api_configured() is True
+    assert "Google Maps Ao Vivo" in get_live_data_source_label()
+
+
+
 
 
