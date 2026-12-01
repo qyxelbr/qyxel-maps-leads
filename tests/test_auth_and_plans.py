@@ -95,3 +95,71 @@ def test_payments_and_admin_validation():
     p1042 = next(p for p in updated if p["order_id"] == "QL-1042")
     assert p1042["status"] == "Confirmado"
 
+
+def test_google_smart_detection_and_onboarding(monkeypatch):
+    from src.auth import (
+        complete_google_registration,
+        handle_google_identity,
+        update_user_profile,
+    )
+    from src.google_oauth import build_google_auth_url, is_google_oauth_configured
+
+    ts = int(time.time() * 1000)
+    g_email = f"google_user_{ts}@gmail.com"
+
+    # 1. Conta Google nova: detecta que não existe e devolve pending_google
+    id_res = handle_google_identity(g_email, "Maria Oliveira", google_sub=f"sub_{ts}", avatar_url="https://example.com/pic.png")
+    assert id_res["success"] is True
+    assert id_res["exists"] is False
+    assert id_res["pending_google"]["email"] == g_email
+    assert id_res["pending_google"]["name"] == "Maria Oliveira"
+
+    # 2. Completa onboarding simples e cria conta gratuita
+    reg = complete_google_registration(
+        name="Maria Oliveira",
+        email=g_email,
+        whatsapp="(11) 99999-8888",
+        business_role="Agência de Marketing / Tráfego",
+        google_sub=f"sub_{ts}",
+        avatar_url="https://example.com/pic.png",
+    )
+    assert reg["success"] is True
+    assert reg["user"]["plan"] == "free"
+    assert reg["user"]["auth_provider"] == "google"
+    assert reg["user"]["whatsapp"] == "(11) 99999-8888"
+
+    # 3. Se tentar entrar com senha em conta Google-only, avisa corretamente
+    pw_try = authenticate_user(g_email, "qualquer123")
+    assert pw_try["success"] is False
+    assert pw_try["error_code"] == "google_only"
+
+    # 4. Novo clique em Continuar com Google: agora detecta que JÁ existe e loga direto
+    upgrade_user_plan(g_email, "pro")
+    id_existing = handle_google_identity(g_email, "Maria Oliveira", google_sub=f"sub_{ts}")
+    assert id_existing["success"] is True
+    assert id_existing["exists"] is True
+    assert id_existing["user"]["plan"] == "pro"
+
+    # 5. Tentativa de login com e-mail inexistente retorna error_code='not_found'
+    nf = authenticate_user(f"nao_existe_{ts}@empresa.com.br", "123456")
+    assert nf["success"] is False
+    assert nf["error_code"] == "not_found"
+
+    # 6. Atualização de perfil persiste no banco
+    assert update_user_profile(g_email, "Maria Silva", "(11) 98888-7777", "Representante / Vendas B2B") is True
+    u_ref = get_user_by_email(g_email)
+    assert u_ref is not None
+    assert u_ref["name"] == "Maria Silva"
+    assert u_ref["whatsapp"] == "(11) 98888-7777"
+
+    # 7. Montagem da URL OAuth 2.0 oficial quando env vars estão presentes
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.com")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-secret")
+    monkeypatch.setenv("GOOGLE_REDIRECT_URI", "https://qyxel-leads.streamlit.app")
+    assert is_google_oauth_configured() is True
+    url = build_google_auth_url(state="qyxel_login")
+    assert "accounts.google.com/o/oauth2/v2/auth" in url
+    assert "test-client-id.apps.googleusercontent.com" in url
+    assert "prompt=select_account" in url
+
+

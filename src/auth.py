@@ -47,10 +47,28 @@ def _init_db() -> None:
                     email TEXT UNIQUE NOT NULL,
                     password_hash TEXT NOT NULL,
                     plan TEXT NOT NULL DEFAULT 'free',
+                    auth_provider TEXT NOT NULL DEFAULT 'email',
+                    google_sub TEXT DEFAULT '',
+                    whatsapp TEXT DEFAULT '',
+                    business_role TEXT DEFAULT '',
+                    avatar_url TEXT DEFAULT '',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
                 """
             )
+            # Migrações seguras para bancos existentes
+            for col_def in (
+                "auth_provider TEXT NOT NULL DEFAULT 'email'",
+                "google_sub TEXT DEFAULT ''",
+                "whatsapp TEXT DEFAULT ''",
+                "business_role TEXT DEFAULT ''",
+                "avatar_url TEXT DEFAULT ''",
+            ):
+                try:
+                    conn.execute(f"ALTER TABLE users ADD COLUMN {col_def}")
+                    conn.commit()
+                except Exception:
+                    pass
             # Tabela de Histórico de Buscas (Mockup 2: Minhas buscas)
             conn.execute(
                 """
@@ -175,28 +193,74 @@ def _hash_password(password: str) -> str:
     return hashlib.sha256((password + salt).encode("utf-8")).hexdigest()
 
 
-def register_user(name: str, email: str, password: str) -> dict[str, Any]:
-    """Cadastra um novo usuário no sistema."""
+def _row_to_user_dict(row: tuple[Any, ...]) -> dict[str, Any]:
+    return {
+        "id": row[0],
+        "name": row[1],
+        "email": row[2],
+        "plan": row[3],
+        "auth_provider": row[4] if len(row) > 4 and row[4] else "email",
+        "google_sub": row[5] if len(row) > 5 and row[5] else "",
+        "whatsapp": row[6] if len(row) > 6 and row[6] else "",
+        "business_role": row[7] if len(row) > 7 and row[7] else "",
+        "avatar_url": row[8] if len(row) > 8 and row[8] else "",
+    }
+
+
+def register_user(
+    name: str,
+    email: str,
+    password: str = "",
+    whatsapp: str = "",
+    business_role: str = "",
+    auth_provider: str = "email",
+    google_sub: str = "",
+    avatar_url: str = "",
+) -> dict[str, Any]:
+    """Cadastra um novo usuário no sistema (e-mail/senha ou Google)."""
+    import secrets
+
     name_clean = name.strip()
     email_clean = email.strip().lower()
+    provider_clean = (auth_provider or "email").strip().lower()
+    whatsapp_clean = (whatsapp or "").strip()
+    role_clean = (business_role or "").strip()
 
-    if not name_clean or not email_clean or not password:
-        return {"success": False, "error": "Todos os campos são obrigatórios."}
+    if not name_clean or not email_clean:
+        return {"success": False, "error_code": "invalid_input", "error": "Nome e e-mail são obrigatórios."}
 
     if "@" not in email_clean or "." not in email_clean:
-        return {"success": False, "error": "Endereço de e-mail inválido."}
+        return {"success": False, "error_code": "invalid_email", "error": "Endereço de e-mail inválido."}
 
-    if len(password) < 6:
-        return {"success": False, "error": "A senha deve ter no mínimo 6 caracteres."}
-
-    pwd_hash = _hash_password(password)
+    if provider_clean == "google":
+        # Conta Google verificada não exige senha local (usa segredo interno aleatório se não informada)
+        pwd_hash = _hash_password(password) if password and len(password) >= 6 else f"google_oauth_{secrets.token_hex(24)}"
+    else:
+        if not password:
+            return {"success": False, "error_code": "invalid_input", "error": "Todos os campos são obrigatórios."}
+        if len(password) < 6:
+            return {"success": False, "error_code": "weak_password", "error": "A senha deve ter no mínimo 6 caracteres."}
+        pwd_hash = _hash_password(password)
 
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             cursor = conn.cursor()
             cursor.execute(
-                "INSERT INTO users (name, email, password_hash, plan) VALUES (?, ?, ?, ?)",
-                (name_clean, email_clean, pwd_hash, "free"),
+                """
+                INSERT INTO users (name, email, password_hash, plan, auth_provider, google_sub, whatsapp, business_role, avatar_url)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    name_clean,
+                    email_clean,
+                    pwd_hash,
+                    "free",
+                    provider_clean,
+                    (google_sub or "").strip(),
+                    whatsapp_clean,
+                    role_clean,
+                    (avatar_url or "").strip(),
+                ),
             )
             conn.commit()
             user_id = cursor.lastrowid
@@ -208,43 +272,160 @@ def register_user(name: str, email: str, password: str) -> dict[str, Any]:
                     "name": name_clean,
                     "email": email_clean,
                     "plan": "free",
+                    "auth_provider": provider_clean,
+                    "google_sub": (google_sub or "").strip(),
+                    "whatsapp": whatsapp_clean,
+                    "business_role": role_clean,
+                    "avatar_url": (avatar_url or "").strip(),
                 },
             }
     except sqlite3.IntegrityError:
-        return {"success": False, "error": "Este e-mail já está cadastrado no sistema."}
+        return {
+            "success": False,
+            "error_code": "already_exists",
+            "error": "Este e-mail já está cadastrado no sistema.",
+        }
     except Exception as exc:
-        return {"success": False, "error": f"Erro interno: {exc}"}
+        return {"success": False, "error_code": "internal_error", "error": f"Erro interno: {exc}"}
 
 
 def authenticate_user(email: str, password: str) -> dict[str, Any]:
-    """Valida as credenciais de login de um usuário."""
+    """Valida as credenciais de login e informa claramente se a conta não existe ou é vinculada ao Google."""
     email_clean = email.strip().lower()
-    pwd_hash = _hash_password(password)
+    if not email_clean or "@" not in email_clean or "." not in email_clean:
+        return {"success": False, "error_code": "invalid_input", "error": "Informe um endereço de e-mail válido."}
 
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             cursor = conn.cursor()
             cursor.execute(
-                "SELECT id, name, email, plan FROM users WHERE email = ? AND password_hash = ?",
-                (email_clean, pwd_hash),
+                """
+                SELECT id, name, email, plan, auth_provider, google_sub, whatsapp, business_role, avatar_url, password_hash
+                FROM users
+                WHERE email = ?
+                """,
+                (email_clean,),
             )
             row = cursor.fetchone()
 
             if not row:
-                return {"success": False, "error": "E-mail ou senha incorretos."}
+                return {
+                    "success": False,
+                    "error_code": "not_found",
+                    "error": "Não encontramos uma conta com este e-mail.",
+                }
+
+            stored_hash = str(row[9] or "")
+            provider = str(row[4] or "email").lower()
+
+            if stored_hash.startswith("google_oauth_") and provider == "google":
+                return {
+                    "success": False,
+                    "error_code": "google_only",
+                    "error": "Esta conta foi criada com o Google. Clique em 'Continuar com Google' acima para entrar.",
+                }
+
+            if not password:
+                return {"success": False, "error_code": "wrong_password", "error": "Informe sua senha para continuar."}
+
+            pwd_hash = _hash_password(password)
+            if stored_hash != pwd_hash:
+                return {"success": False, "error_code": "wrong_password", "error": "E-mail ou senha incorretos."}
 
             seed_demo_data(email_clean)
             return {
                 "success": True,
-                "user": {
-                    "id": row[0],
-                    "name": row[1],
-                    "email": row[2],
-                    "plan": row[3],
-                },
+                "user": _row_to_user_dict(row[:9]),
             }
     except Exception as exc:
-        return {"success": False, "error": f"Erro de conexão: {exc}"}
+        return {"success": False, "error_code": "internal_error", "error": f"Erro de conexão: {exc}"}
+
+
+def handle_google_identity(
+    email: str,
+    name: str = "",
+    google_sub: str = "",
+    avatar_url: str = "",
+) -> dict[str, Any]:
+    """Verifica se uma conta Google já existe no banco: se existir, faz login; se não, solicita onboarding simples."""
+    email_clean = (email or "").strip().lower()
+    name_clean = (name or "").strip() or (email_clean.split("@")[0].replace(".", " ").title() if "@" in email_clean else "Usuário")
+
+    if not email_clean or "@" not in email_clean or "." not in email_clean:
+        return {"success": False, "exists": False, "error": "E-mail Google inválido."}
+
+    existing = get_user_by_email(email_clean)
+    if existing:
+        # Atualiza google_sub / avatar se ainda estiverem vazios
+        try:
+            with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+                conn.execute(
+                    """
+                    UPDATE users
+                    SET google_sub = CASE WHEN COALESCE(google_sub, '') = '' THEN ? ELSE google_sub END,
+                        avatar_url = CASE WHEN COALESCE(avatar_url, '') = '' THEN ? ELSE avatar_url END
+                    WHERE email = ?
+                    """,
+                    ((google_sub or "").strip(), (avatar_url or "").strip(), email_clean),
+                )
+                conn.commit()
+        except Exception:
+            pass
+        refreshed = get_user_by_email(email_clean) or existing
+        seed_demo_data(email_clean)
+        return {"success": True, "exists": True, "user": refreshed}
+
+    return {
+        "success": True,
+        "exists": False,
+        "pending_google": {
+            "provider": "google",
+            "email": email_clean,
+            "name": name_clean,
+            "google_sub": (google_sub or "").strip(),
+            "avatar_url": (avatar_url or "").strip(),
+        },
+    }
+
+
+def complete_google_registration(
+    name: str,
+    email: str,
+    whatsapp: str = "",
+    business_role: str = "",
+    google_sub: str = "",
+    avatar_url: str = "",
+) -> dict[str, Any]:
+    """Conclui o cadastro rápido de um novo usuário autenticado com o Google."""
+    return register_user(
+        name=name,
+        email=email,
+        password="",
+        whatsapp=whatsapp,
+        business_role=business_role,
+        auth_provider="google",
+        google_sub=google_sub,
+        avatar_url=avatar_url,
+    )
+
+
+def update_user_profile(email: str, name: str, whatsapp: str = "", business_role: str = "") -> bool:
+    """Atualiza nome, WhatsApp e perfil comercial do usuário."""
+    try:
+        with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+            cur = conn.cursor()
+            cur.execute(
+                """
+                UPDATE users
+                SET name = ?, whatsapp = ?, business_role = ?
+                WHERE email = ?
+                """,
+                (name.strip(), whatsapp.strip(), business_role.strip(), email.strip().lower()),
+            )
+            conn.commit()
+            return cur.rowcount > 0
+    except Exception:
+        return False
 
 
 def get_user_by_email(email: str) -> dict[str, Any] | None:
@@ -253,13 +434,17 @@ def get_user_by_email(email: str) -> dict[str, Any] | None:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             cursor = conn.cursor()
             cursor.execute(
-                "SELECT id, name, email, plan FROM users WHERE email = ?",
+                """
+                SELECT id, name, email, plan, auth_provider, google_sub, whatsapp, business_role, avatar_url
+                FROM users
+                WHERE email = ?
+                """,
                 (email.strip().lower(),),
             )
             row = cursor.fetchone()
             if not row:
                 return None
-            return {"id": row[0], "name": row[1], "email": row[2], "plan": row[3]}
+            return _row_to_user_dict(row)
     except Exception:
         return None
 

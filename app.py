@@ -38,6 +38,7 @@ import streamlit as st
 
 from src.auth import (
     authenticate_user,
+    complete_google_registration,
     create_payment_order,
     get_all_payments_admin,
     get_plan_limits,
@@ -45,14 +46,21 @@ from src.auth import (
     get_user_by_email,
     get_user_payments,
     get_user_searches,
+    handle_google_identity,
     record_search,
     register_user,
     save_lead,
     update_lead_status,
     update_payment_status,
+    update_user_profile,
     upgrade_user_plan,
 )
 from src.exporter import export_to_csv_bytes, export_to_excel_bytes
+from src.google_oauth import (
+    build_google_auth_url,
+    exchange_code_for_userinfo,
+    is_google_oauth_configured,
+)
 from src.mailer import send_activation_confirmation_email, send_pix_order_receipt
 from src.real_leads_db import (
     CATEGORIAS_MENU,
@@ -1014,8 +1022,73 @@ def render_logo_svg(color: str = "#5849E8", size: int = 32) -> str:
 
 
 def init_session_state() -> None:
-    # Captura navegação por clique na Logo ou parâmetros de URL
+    defaults = {
+        "current_user": None,
+        "nav_view": "home",  # home | search | my_searches | saved_leads | plans | pix | auth | reset_password | details | payments | admin_pix | account | help
+        "selected_plan": "pro",  # starter | pro | enterprise
+        "auth_mode": "register",
+        "search_segmento": "Restaurantes",
+        "search_cidade": "São Paulo",
+        "search_estado": "SP",
+        "search_limite": 10,
+        "filter_only_mobile": False,
+        "filter_no_website": False,
+        "filter_min_rating": "Todas",
+        "filter_bairro": "",
+        "leads_df": pd.DataFrame(),
+        "is_running": False,
+        "saved_leads_query": "",
+        "selected_lead": None,
+        "export_modal_open": False,
+        "just_registered": False,
+        "pending_onboarding": None,
+        "auth_prefill_email": "",
+        "auth_not_found_email": "",
+        "auth_not_found_pass": "",
+        "auth_exists_email": "",
+        "show_google_quick_box": False,
+        "google_auth_error": "",
+    }
+    for k, v in defaults.items():
+        if k not in st.session_state:
+            st.session_state[k] = v
+
+    # Captura callback oficial do Google OAuth 2.0 (?code=...&state=...)
     try:
+        oauth_code = st.query_params.get("code")
+        oauth_error = st.query_params.get("error")
+        if oauth_error:
+            st.session_state["google_auth_error"] = "Autenticação com Google cancelada. Você pode tentar novamente ou usar seu e-mail."
+            st.session_state["nav_view"] = "auth"
+            st.query_params.clear()
+        elif oauth_code and is_google_oauth_configured():
+            g_res = exchange_code_for_userinfo(str(oauth_code))
+            st.query_params.clear()
+            if g_res.get("success"):
+                identity = handle_google_identity(
+                    email=g_res["email"],
+                    name=g_res["name"],
+                    google_sub=g_res.get("sub", ""),
+                    avatar_url=g_res.get("picture", ""),
+                )
+                if identity.get("exists") and identity.get("user"):
+                    st.session_state["current_user"] = identity["user"]
+                    st.session_state["pending_onboarding"] = None
+                    st.session_state["google_auth_error"] = ""
+                    st.session_state["nav_view"] = "search"
+                elif identity.get("pending_google"):
+                    # Conta Google nova: redireciona para o preenchimento simples de onboarding
+                    st.session_state["pending_onboarding"] = identity["pending_google"]
+                    st.session_state["google_auth_error"] = ""
+                    st.session_state["nav_view"] = "auth"
+                else:
+                    st.session_state["google_auth_error"] = identity.get("error", "Erro ao verificar conta Google.")
+                    st.session_state["nav_view"] = "auth"
+            else:
+                st.session_state["google_auth_error"] = g_res.get("error", "Não foi possível validar sua conta Google.")
+                st.session_state["nav_view"] = "auth"
+
+        # Captura navegação por clique na Logo ou parâmetros de URL
         nav_req = st.query_params.get("nav")
         if nav_req:
             user = st.session_state.get("current_user")
@@ -1043,30 +1116,6 @@ def init_session_state() -> None:
             st.session_state["nav_view"] = "auth"
     except Exception:
         pass
-
-    defaults = {
-        "current_user": None,
-        "nav_view": "home",  # home | search | my_searches | saved_leads | plans | pix | auth | reset_password | details | payments | admin_pix | account | help
-        "selected_plan": "pro",  # starter | pro | enterprise
-        "auth_mode": "register",
-        "search_segmento": "Restaurantes",
-        "search_cidade": "São Paulo",
-        "search_estado": "SP",
-        "search_limite": 10,
-        "filter_only_mobile": False,
-        "filter_no_website": False,
-        "filter_min_rating": "Todas",
-        "filter_bairro": "",
-        "leads_df": pd.DataFrame(),
-        "is_running": False,
-        "saved_leads_query": "",
-        "selected_lead": None,
-        "export_modal_open": False,
-        "just_registered": False,
-    }
-    for k, v in defaults.items():
-        if k not in st.session_state:
-            st.session_state[k] = v
 
 
 # ==============================================================================
@@ -1782,16 +1831,45 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
 
         with acc_c1:
             with st.container(border=True):
-                render_html("<h3 style='font-size:1.15rem; font-weight:700; color:#101828; margin:0 0 16px 0;'>Dados do perfil</h3>")
+                provider_badge = ""
+                if user and user.get("auth_provider") == "google":
+                    provider_badge = "<span style='background:#ECFDF3; color:#027A48; font-size:0.74rem; font-weight:700; padding:3px 9px; border-radius:99px;'>✓ Conta Google</span>"
+                render_html(
+                    f"""
+                    <div style='display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;'>
+                        <h3 style='font-size:1.15rem; font-weight:700; color:#101828; margin:0;'>Dados do perfil</h3>
+                        {provider_badge}
+                    </div>
+                    """
+                )
                 user_name = user.get("name", "Visitante") if user else "Visitante"
                 user_mail = user.get("email", "Não conectado") if user else "Não conectado"
+                user_wa = user.get("whatsapp", "") if user else ""
+                user_role = user.get("business_role", "") if user else ""
 
-                st.text_input("Nome", value=user_name, key="acc_name_val")
+                new_name = st.text_input("Nome", value=user_name, key="acc_name_val")
                 st.text_input("E-mail", value=user_mail, disabled=True, key="acc_email_val")
+                new_wa = st.text_input("WhatsApp (opcional)", value=user_wa, placeholder="(11) 99999-9999", key="acc_wa_val")
+                role_opts = [
+                    "Agência de Marketing / Tráfego",
+                    "Freelancer / Criação de Sites",
+                    "Representante / Vendas B2B",
+                    "Empresário / Negócio Local",
+                    "Outro",
+                ]
+                role_idx = role_opts.index(user_role) if user_role in role_opts else 0
+                new_role = st.selectbox("Perfil de uso", options=role_opts, index=role_idx, key="acc_role_val")
 
                 if user:
                     if st.button("Salvar alterações", key="btn_save_acc", type="primary", use_container_width=True):
-                        st.success("Alterações salvas com sucesso.")
+                        if new_name.strip():
+                            update_user_profile(user_mail, new_name, new_wa, new_role)
+                            st.session_state["current_user"]["name"] = new_name.strip()
+                            st.session_state["current_user"]["whatsapp"] = new_wa.strip()
+                            st.session_state["current_user"]["business_role"] = new_role
+                            st.success("Alterações salvas com sucesso.")
+                        else:
+                            st.error("Informe um nome válido.")
                 else:
                     if st.button("Criar minha conta gratuita →", key="btn_acc_create_free", type="primary", use_container_width=True):
                         st.session_state["auth_mode"] = "register"
@@ -3759,37 +3837,169 @@ def screen_pix() -> None:
 
 
 # ==============================================================================
-# LOGIN & CRIAÇÃO DE CONTA GRATUITA
+# LOGIN, GOOGLE OAUTH & CRIAÇÃO DE CONTA GRATUITA COM DETECÇÃO INTELIGENTE
 # ==============================================================================
+def _render_google_action_button(label: str, state_tag: str, key_prefix: str) -> None:
+    """Renderiza botão oficial clean do Google (OAuth 2.0 real se configurado, ou detecção inteligente de conta Google)."""
+    if is_google_oauth_configured():
+        google_url = build_google_auth_url(state=state_tag)
+        render_html(
+            f"""
+            <a href="{google_url}" target="_self" class="btn-google-auth" style="margin-bottom:14px !important;">
+                <img src="https://www.gstatic.com/images/branding/product/1x/googleg_48dp.png" width="19" height="19" alt="Google" style="vertical-align:middle; display:inline-block;" />
+                <span>{label}</span>
+            </a>
+            """
+        )
+    else:
+        if st.button(f"G  ·  {label}", key=f"{key_prefix}_google_quick_btn", use_container_width=True):
+            st.session_state["show_google_quick_box"] = not st.session_state.get("show_google_quick_box", False)
+            st.rerun()
+
+
 def screen_login_cadastro() -> None:
     logo_img = render_logo_svg("#5849E8", 42)
     auth_mode = st.session_state.get("auth_mode", "register")
+    pending = st.session_state.get("pending_onboarding")
 
     c_back, _ = st.columns([1.4, 5])
     with c_back:
         if st.button("← Voltar ao início", key="btn_auth_back_home"):
+            st.session_state["pending_onboarding"] = None
+            st.session_state["auth_not_found_email"] = ""
+            st.session_state["auth_exists_email"] = ""
+            st.session_state["show_google_quick_box"] = False
             st.session_state["nav_view"] = "home"
             st.rerun()
 
-    _, c_card, _ = st.columns([0.9, 1.55, 0.9])
+    _, c_card, _ = st.columns([0.85, 1.65, 0.85])
     with c_card:
         with st.container(border=True):
+            # ------------------------------------------------------------------
+            # FLUXO INTELIGENTE: CONTA NÃO ENCONTRADA → ONBOARDING SIMPLES
+            # (Ativado automaticamente via Google OAuth ou ao clicar em Entrar sem conta)
+            # ------------------------------------------------------------------
+            if pending:
+                is_verified_google = pending.get("provider") == "google" and bool(pending.get("verified_oauth", True))
+                p_email = pending.get("email", "")
+                p_name = pending.get("name", "")
+                p_avatar = pending.get("avatar_url", "")
+                p_pass_prefill = pending.get("password", "")
+
+                avatar_html = (
+                    f"<img src='{p_avatar}' width='48' height='48' style='border-radius:999px; border:2px solid #DDD6FE; margin-bottom:8px;' />"
+                    if p_avatar
+                    else f"<div style='display:inline-block; margin-bottom:8px;'>{logo_img}</div>"
+                )
+                badge_html = (
+                    "<span style='background:#ECFDF3; color:#027A48; font-size:0.76rem; font-weight:700; padding:4px 10px; border-radius:99px;'>✓ Conta Google verificada</span>"
+                    if is_verified_google
+                    else "<span style='background:#F4F3FF; color:#5849E8; font-size:0.76rem; font-weight:700; padding:4px 10px; border-radius:99px;'>✦ Novo cadastro gratuito</span>"
+                )
+
+                render_html(
+                    f"""
+                    <div style="text-align: center; margin-bottom: 18px;">
+                        {avatar_html}
+                        <div style="margin-bottom:8px;">{badge_html}</div>
+                        <h2 style="font-size: 1.45rem; font-weight: 800; color: #101828; margin: 6px 0 6px 0;">
+                            Quase lá! Complete seu cadastro gratuito
+                        </h2>
+                        <p style="color: #667085; font-size: 0.9rem; margin: 0; line-height:1.5;">
+                            Detectamos que <strong>{p_email}</strong> ainda não tem conta no Qyxel Leads.<br>
+                            Confirme rapidinho abaixo para liberar seu acesso gratuito:
+                        </p>
+                    </div>
+                    """
+                )
+
+                ob_name = st.text_input("Como podemos te chamar?", value=p_name, placeholder="Ex: João Silva", key="ob_nome_input")
+                st.text_input("E-mail da conta", value=p_email, disabled=True, key="ob_email_display")
+
+                ob_pass = ""
+                if not is_verified_google:
+                    ob_pass = st.text_input(
+                        "Crie uma senha de acesso",
+                        value=p_pass_prefill,
+                        type="password",
+                        placeholder="Mínimo de 6 caracteres",
+                        key="ob_pass_input",
+                    )
+
+                ob_wa = st.text_input("Seu WhatsApp (opcional)", placeholder="Ex: (11) 99999-9999", key="ob_wa_input")
+                ob_role = st.selectbox(
+                    "Como você pretende usar o Qyxel Leads?",
+                    options=[
+                        "Agência de Marketing / Tráfego",
+                        "Freelancer / Criação de Sites",
+                        "Representante / Vendas B2B",
+                        "Empresário / Negócio Local",
+                        "Outro",
+                    ],
+                    index=0,
+                    key="ob_role_input",
+                )
+
+                st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
+                if st.button("Concluir e liberar minha conta gratuita →", key="btn_complete_onboarding", type="primary", use_container_width=True):
+                    if is_verified_google:
+                        res_ob = complete_google_registration(
+                            name=ob_name,
+                            email=p_email,
+                            whatsapp=ob_wa,
+                            business_role=ob_role,
+                            google_sub=pending.get("google_sub", ""),
+                            avatar_url=p_avatar,
+                        )
+                    else:
+                        res_ob = register_user(
+                            name=ob_name,
+                            email=p_email,
+                            password=ob_pass,
+                            whatsapp=ob_wa,
+                            business_role=ob_role,
+                            auth_provider="email",
+                        )
+
+                    if res_ob.get("success"):
+                        st.session_state["current_user"] = res_ob["user"]
+                        st.session_state["pending_onboarding"] = None
+                        st.session_state["auth_not_found_email"] = ""
+                        st.session_state["auth_not_found_pass"] = ""
+                        st.session_state["just_registered"] = True
+                        st.session_state["nav_view"] = "search"
+                        st.rerun()
+                    else:
+                        st.error(res_ob.get("error", "Verifique os dados informados."))
+
+                if st.button("← Usar outro e-mail ou voltar", key="btn_cancel_onboarding", use_container_width=True):
+                    st.session_state["pending_onboarding"] = None
+                    st.rerun()
+                return
+
+            # ------------------------------------------------------------------
+            # CABEÇALHO PADRÃO (CRIAR CONTA GRÁTIS | JÁ TENHO CONTA)
+            # ------------------------------------------------------------------
             render_html(
                 f"""
-                <div style="text-align: center; margin-bottom: 18px;">
+                <div style="text-align: center; margin-bottom: 16px;">
                     <div style="display:inline-block; margin-bottom: 8px;">
                         {logo_img}
                     </div>
                     <div style="font-weight: 800; font-size: 1.15rem; color: #101828; line-height: 1.2;">Qyxel Leads</div>
-                    <h2 style="font-size: 1.5rem; font-weight: 800; color: #101828; margin: 12px 0 6px 0;">
+                    <h2 style="font-size: 1.5rem; font-weight: 800; color: #101828; margin: 10px 0 6px 0;">
                         {"Crie sua conta gratuita" if auth_mode == "register" else "Entrar na sua conta"}
                     </h2>
                     <p style="color: #667085; font-size: 0.9rem; margin: 0;">
-                        {"Comece a prospectar empresas reais agora — sem cartão de crédito." if auth_mode == "register" else "Acesse suas buscas, leads salvos e exportações."}
+                        {"Use sua conta Google ou seu e-mail — sem cartão de crédito." if auth_mode == "register" else "Entre com Google ou e-mail. Se ainda não tiver conta, detectamos na hora."}
                     </p>
                 </div>
                 """
             )
+
+            if st.session_state.get("google_auth_error"):
+                st.warning(st.session_state["google_auth_error"])
+                st.session_state["google_auth_error"] = ""
 
             # Abas limpas de alternância Cadastro / Login
             t_reg, t_log = st.columns(2, gap="small")
@@ -3801,6 +4011,8 @@ def screen_login_cadastro() -> None:
                     use_container_width=True,
                 ):
                     st.session_state["auth_mode"] = "register"
+                    st.session_state["auth_not_found_email"] = ""
+                    st.session_state["show_google_quick_box"] = False
                     st.rerun()
             with t_log:
                 if st.button(
@@ -3810,23 +4022,83 @@ def screen_login_cadastro() -> None:
                     use_container_width=True,
                 ):
                     st.session_state["auth_mode"] = "login"
+                    st.session_state["auth_exists_email"] = ""
+                    st.session_state["show_google_quick_box"] = False
                     st.rerun()
 
             st.markdown("<div style='margin-top:14px;'></div>", unsafe_allow_html=True)
 
+            # Botão Google (presente tanto no Criar Conta quanto no Entrar!)
+            google_btn_label = "Criar conta com Google" if auth_mode == "register" else "Continuar com Google"
+            _render_google_action_button(google_btn_label, state_tag=f"qyxel_{auth_mode}", key_prefix=auth_mode)
+
+            # Fluxo de detecção inteligente quando o OAuth Google ainda não tem chaves configuradas no servidor
+            if st.session_state.get("show_google_quick_box") and not is_google_oauth_configured():
+                with st.container(border=True):
+                    render_html(
+                        """
+                        <div style="font-size:0.86rem; font-weight:700; color:#101828; margin-bottom:4px;">
+                            Continuar com sua conta Google
+                        </div>
+                        <div style="font-size:0.8rem; color:#667085; margin-bottom:10px;">
+                            Informe seu e-mail Google abaixo — detectamos automaticamente se você já tem conta ou se deseja criar uma agora.
+                        </div>
+                        """
+                    )
+                    g_email_in = st.text_input(
+                        "Seu e-mail Google",
+                        placeholder="seuemail@gmail.com",
+                        key="quick_google_email_input",
+                        label_visibility="collapsed",
+                    )
+                    if st.button("Verificar conta Google →", key="btn_verify_quick_google", type="primary", use_container_width=True):
+                        g_clean = g_email_in.strip().lower()
+                        if not g_clean or "@" not in g_clean or "." not in g_clean:
+                            st.error("Informe um e-mail válido (ex: voce@gmail.com).")
+                        else:
+                            existing_u = get_user_by_email(g_clean)
+                            if existing_u:
+                                st.session_state["auth_prefill_email"] = g_clean
+                                st.session_state["auth_mode"] = "login"
+                                st.session_state["show_google_quick_box"] = False
+                                st.session_state["google_auth_error"] = (
+                                    f"Conta encontrada para {g_clean}! Informe sua senha abaixo para entrar com segurança."
+                                )
+                                st.rerun()
+                            else:
+                                suggested_name = g_clean.split("@")[0].replace(".", " ").replace("_", " ").title()
+                                st.session_state["pending_onboarding"] = {
+                                    "provider": "email",
+                                    "verified_oauth": False,
+                                    "email": g_clean,
+                                    "name": suggested_name,
+                                    "password": "",
+                                }
+                                st.session_state["show_google_quick_box"] = False
+                                st.rerun()
+
+            render_html('<div class="auth-divider">ou com e-mail e senha</div>')
+
+            # ------------------------------------------------------------------
+            # ABA 1: CRIAR CONTA GRÁTIS
+            # ------------------------------------------------------------------
             if auth_mode == "register":
                 render_html(
                     """
-                    <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:12px 14px; margin-bottom:16px; font-size:0.83rem; color:#3730A3; line-height:1.6;">
-                        <strong style="color:#4338CA;">✦ O que você já libera gratuitamente:</strong><br>
-                        ✓ Buscas reais em 75+ cidades · ✓ Até 10 empresas completas por busca<br>
-                        ✓ WhatsApp direto, Sócio Decisor e CNPJ · ✓ Mini-CRM de favoritos
+                    <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:11px 14px; margin-bottom:14px; font-size:0.82rem; color:#3730A3; line-height:1.55;">
+                        <strong style="color:#4338CA;">✦ Incluso na conta gratuita:</strong>
+                        Buscas reais em 75+ cidades · Até 10 empresas completas/busca · WhatsApp direto, Sócio Decisor e Mini-CRM
                     </div>
                     """
                 )
 
                 nome_in = st.text_input("Seu nome", placeholder="Ex: João Silva", key="reg_nome")
-                email_in = st.text_input("Seu melhor e-mail", placeholder="voce@suaempresa.com.br", key="reg_email")
+                email_in = st.text_input(
+                    "Seu melhor e-mail",
+                    value=st.session_state.get("auth_prefill_email", ""),
+                    placeholder="voce@suaempresa.com.br",
+                    key="reg_email",
+                )
                 pass_in = st.text_input("Crie uma senha", type="password", placeholder="Mínimo de 6 caracteres", key="reg_pass")
 
                 st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
@@ -3834,11 +4106,32 @@ def screen_login_cadastro() -> None:
                     reg_res = register_user(nome_in, email_in, pass_in)
                     if reg_res["success"]:
                         st.session_state["current_user"] = reg_res["user"]
+                        st.session_state["auth_exists_email"] = ""
                         st.session_state["just_registered"] = True
                         st.session_state["nav_view"] = "search"
                         st.rerun()
+                    elif reg_res.get("error_code") == "already_exists":
+                        st.session_state["auth_exists_email"] = email_in.strip().lower()
+                        st.rerun()
                     else:
                         st.error(reg_res["error"])
+
+                # Detecção inteligente: tentou criar conta com e-mail que JÁ existe
+                if st.session_state.get("auth_exists_email"):
+                    ex_mail = st.session_state["auth_exists_email"]
+                    render_html(
+                        f"""
+                        <div style="background:#F5F3FF; border:1px solid #C7D2FE; border-radius:10px; padding:12px 14px; margin-top:12px; font-size:0.86rem; color:#3730A3;">
+                            <strong>✦ Já encontramos uma conta para {ex_mail}!</strong><br>
+                            Você pode entrar diretamente na sua conta existente abaixo.
+                        </div>
+                        """
+                    )
+                    if st.button("Entrar com este e-mail →", key="btn_go_login_existing", type="primary", use_container_width=True):
+                        st.session_state["auth_prefill_email"] = ex_mail
+                        st.session_state["auth_exists_email"] = ""
+                        st.session_state["auth_mode"] = "login"
+                        st.rerun()
 
                 render_html(
                     """
@@ -3847,8 +4140,17 @@ def screen_login_cadastro() -> None:
                     </div>
                     """
                 )
+
+            # ------------------------------------------------------------------
+            # ABA 2: JÁ TENHO CONTA (ENTRAR + DETECÇÃO SE CONTA NÃO EXISTE)
+            # ------------------------------------------------------------------
             else:
-                email_in = st.text_input("E-mail cadastrado", placeholder="voce@suaempresa.com.br", key="auth_email")
+                email_in = st.text_input(
+                    "E-mail cadastrado",
+                    value=st.session_state.get("auth_prefill_email", ""),
+                    placeholder="voce@suaempresa.com.br",
+                    key="auth_email",
+                )
                 pass_in = st.text_input("Senha", type="password", placeholder="Sua senha", key="auth_pass")
 
                 st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
@@ -3856,10 +4158,44 @@ def screen_login_cadastro() -> None:
                     res = authenticate_user(email_in, pass_in)
                     if res["success"]:
                         st.session_state["current_user"] = res["user"]
+                        st.session_state["auth_not_found_email"] = ""
+                        st.session_state["auth_not_found_pass"] = ""
                         st.session_state["nav_view"] = "search"
                         st.rerun()
+                    elif res.get("error_code") == "not_found":
+                        st.session_state["auth_not_found_email"] = email_in.strip().lower()
+                        st.session_state["auth_not_found_pass"] = pass_in
+                        st.rerun()
+                    elif res.get("error_code") == "google_only":
+                        st.info(res["error"])
                     else:
+                        st.session_state["auth_not_found_email"] = ""
                         st.error(res["error"])
+
+                # Detecção inteligente: clicou em Entrar, mas a conta NÃO existe ainda!
+                if st.session_state.get("auth_not_found_email"):
+                    nf_email = st.session_state["auth_not_found_email"]
+                    nf_pass = st.session_state.get("auth_not_found_pass", "")
+                    render_html(
+                        f"""
+                        <div style="background:#F5F3FF; border:1.5px solid #C7D2FE; border-radius:12px; padding:14px 16px; margin-top:14px; font-size:0.86rem; color:#3730A3; line-height:1.5;">
+                            <div style="font-weight:800; color:#4338CA; margin-bottom:4px;">✦ Ainda não encontramos uma conta para {nf_email}</div>
+                            Quer criar sua conta gratuita agora com este e-mail? Leva menos de 10 segundos!
+                        </div>
+                        """
+                    )
+                    if st.button("Criar conta gratuita com este e-mail →", key="btn_create_from_not_found", type="primary", use_container_width=True):
+                        suggested_name = nf_email.split("@")[0].replace(".", " ").replace("_", " ").title() if "@" in nf_email else ""
+                        st.session_state["pending_onboarding"] = {
+                            "provider": "email",
+                            "verified_oauth": False,
+                            "email": nf_email,
+                            "name": suggested_name,
+                            "password": nf_pass,
+                        }
+                        st.session_state["auth_not_found_email"] = ""
+                        st.session_state["auth_not_found_pass"] = ""
+                        st.rerun()
 
                 st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
                 if st.button("Esqueci minha senha", key="btn_forgot_pass", use_container_width=True):
