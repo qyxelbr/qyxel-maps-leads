@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import base64
 from datetime import datetime
+from functools import lru_cache
 import os
 import re
 import sys
@@ -90,10 +91,12 @@ st.set_page_config(
 )
 
 
-def render_icon_svg(name: str = "layers", size: int = 18, color: str = "#5849E8") -> str:
-    """Retorna ícone SVG minimalista e clean (estilo Lucide) na identidade roxa Qyxel."""
+@lru_cache(maxsize=256)
+def _build_icon_data_uri(key: str, size: int, color: str, stroke_width: str = "2") -> str:
+    """Gera data URI base64 de ícone SVG (imune ao sanitizer DOMPurify do st.html)."""
     paths: dict[str, str] = {
         "chat": '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+        "whatsapp": '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M9.5 9.2c.2-.5.4-.5.7-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.2.1.4-.1.6l-.5.6c-.1.1-.1.3 0 .5.4.7 1.1 1.4 1.8 1.8.2.1.4.1.5 0l.6-.5c.2-.2.4-.2.6-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3 0 .5-.5.7-.5.2-1.6.4-3.1-.3-1.5-.7-2.8-2-3.5-3.5-.7-1.5-.5-2.6-.2-3z"/>',
         "target": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
         "user": '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
         "table": '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/>',
@@ -101,6 +104,7 @@ def render_icon_svg(name: str = "layers", size: int = 18, color: str = "#5849E8"
         "folder": '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
         "lock": '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
         "shield": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+        "shield_check": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>',
         "search": '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
         "building": '<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="22" x2="9" y2="18"/><line x1="15" y1="22" x2="15" y2="18"/><line x1="8" y1="6" x2="8.01" y2="6"/><line x1="12" y1="6" x2="12.01" y2="6"/><line x1="16" y1="6" x2="16.01" y2="6"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/>',
         "briefcase": '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
@@ -123,7 +127,30 @@ def render_icon_svg(name: str = "layers", size: int = 18, color: str = "#5849E8"
         "layers": '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
         "award": '<circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>',
         "check": '<polyline points="20 6 9 17 4 12"/>',
+        "check_circle": '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+        "clock": '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+        "upload": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+        "cpu": '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>',
+        "map_pin": '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+        "crown": '<path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/>',
+        "qr": '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><line x1="14" y1="14" x2="14" y2="14.01"/><line x1="18" y1="14" x2="21" y2="14"/><line x1="14" y1="18" x2="14" y2="21"/><line x1="18" y1="18" x2="21" y2="18"/><line x1="21" y1="18" x2="21" y2="21"/>',
+        "star": '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+        "rocket": '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+        "credit_card": '<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>',
+        "mail": '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>',
     }
+    inner = paths.get(key, paths["layers"])
+    svg_str = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+        f'viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="{stroke_width}" '
+        f'stroke-linecap="round" stroke-linejoin="round">{inner}</svg>'
+    )
+    b64 = base64.b64encode(svg_str.encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{b64}"
+
+
+def render_icon_svg(name: str = "layers", size: int = 18, color: str = "#5849E8", stroke_width: str = "2") -> str:
+    """Retorna ícone vetorial clean (estilo Lucide) via data URI base64 (100% compatível com st.html)."""
     cat_fallback = {
         "restaurantes": "utensils",
         "odontologia": "heart",
@@ -145,11 +172,10 @@ def render_icon_svg(name: str = "layers", size: int = 18, color: str = "#5849E8"
         "sparkles": "bolt",
     }
     key = cat_fallback.get(name, name)
-    inner = paths.get(key, paths["layers"])
+    uri = _build_icon_data_uri(key, size, color, stroke_width)
     return (
-        f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
-        f'stroke="{color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" '
-        f'style="display:inline-block; vertical-align:middle; flex-shrink:0;">{inner}</svg>'
+        f'<img src="{uri}" width="{size}" height="{size}" alt="" '
+        f'style="display:inline-block; vertical-align:middle; flex-shrink:0;" />'
     )
 
 
@@ -289,8 +315,25 @@ render_html(
     
     html, body, [class*="css"] {
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
-        background-color: #F5F7FA !important;
         color: #101828;
+    }
+    html, body, .stApp, [data-testid="stAppViewContainer"] {
+        background-color: #F5F7FA !important;
+    }
+
+    @keyframes qyxelPulse {
+        0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+        70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    .qyxel-live-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #22C55E;
+        display: inline-block;
+        animation: qyxelPulse 1.8s infinite;
+        flex-shrink: 0;
     }
 
     /* Mantém o botão de abrir o menu lateral no mobile visível SEM bloquear cliques nos botões do topo */
@@ -1292,12 +1335,254 @@ def init_session_state() -> None:
 
 
 # ==============================================================================
-# LANDING PAGE MODERNA DE ALTA CONVERSÃO
+# LANDING PAGE INTERATIVA TECH — TEMA ROXO/BRANCO DE ALTA CONVERSÃO
 # ==============================================================================
 def screen_home_hero() -> None:
     user = st.session_state.get("current_user")
+    if "lp_preview_niche" not in st.session_state:
+        st.session_state["lp_preview_niche"] = "Restaurantes"
 
-    # 1. Navbar Clean
+    # Tema exclusivo Roxo Tech + Contraste Branco para a Landing Page
+    render_html(
+        """
+        <style>
+        html, body, .stApp, [data-testid="stAppViewContainer"] {
+            background-color: #140F3D !important;
+            background-image:
+                radial-gradient(circle at 12% 8%, rgba(139, 92, 246, 0.42) 0%, transparent 42%),
+                radial-gradient(circle at 88% 16%, rgba(88, 73, 232, 0.40) 0%, transparent 46%),
+                radial-gradient(circle at 50% 62%, rgba(109, 40, 217, 0.25) 0%, transparent 52%),
+                linear-gradient(180deg, #161046 0%, #1E165C 38%, #150F42 75%, #110C35 100%) !important;
+            background-attachment: fixed !important;
+        }
+        [data-testid="stAppViewContainer"]::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+            background-size: 46px 46px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        section[data-testid="stMain"] .block-container {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Botões na tela roxa (Glass White-on-Purple + Primary Glow) */
+        div.stButton > button[kind="primary"] {
+            background: linear-gradient(135deg, #7C3AED 0%, #5849E8 100%) !important;
+            color: #FFFFFF !important;
+            border: 1px solid rgba(196, 181, 253, 0.45) !important;
+            border-radius: 10px !important;
+            font-weight: 700 !important;
+            box-shadow: 0 8px 24px rgba(124, 58, 237, 0.42) !important;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease !important;
+        }
+        div.stButton > button[kind="primary"]:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 12px 30px rgba(124, 58, 237, 0.58) !important;
+            filter: brightness(1.06) !important;
+        }
+        div.stButton > button[kind="secondary"] {
+            background: rgba(255, 255, 255, 0.10) !important;
+            color: #FFFFFF !important;
+            border: 1px solid rgba(255, 255, 255, 0.24) !important;
+            border-radius: 10px !important;
+            font-weight: 600 !important;
+            backdrop-filter: blur(8px) !important;
+            transition: all 0.18s ease !important;
+        }
+        div.stButton > button[kind="secondary"]:hover {
+            background: rgba(255, 255, 255, 0.18) !important;
+            border-color: rgba(196, 181, 253, 0.65) !important;
+            transform: translateY(-1px) !important;
+        }
+
+        /* Containers brancos elevados sobre o fundo roxo */
+        div[data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #FFFFFF !important;
+            border: 1px solid rgba(221, 214, 254, 0.55) !important;
+            border-radius: 18px !important;
+            padding: 24px 22px !important;
+            box-shadow: 0 18px 44px rgba(10, 6, 36, 0.34) !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+            transform: translateY(-3px) !important;
+            border-color: #A78BFA !important;
+            box-shadow: 0 24px 52px rgba(88, 73, 232, 0.34) !important;
+        }
+        /* Botões secondary dentro de cards BRANCOS ficam brancos com texto roxo */
+        div[data-testid="stVerticalBlockBorderWrapper"] div.stButton > button[kind="secondary"] {
+            background: #F5F3FF !important;
+            color: #5849E8 !important;
+            border: 1.5px solid #DDD6FE !important;
+            backdrop-filter: none !important;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"] div.stButton > button[kind="secondary"]:hover {
+            background: #EDE9FE !important;
+            border-color: #7C3AED !important;
+            color: #4338CA !important;
+        }
+
+        /* Pills e Títulos no tema Roxo */
+        .lp-pill-dark {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(167, 139, 250, 0.16);
+            color: #EDE9FE;
+            border: 1px solid rgba(196, 181, 253, 0.34);
+            font-size: 0.79rem;
+            font-weight: 700;
+            padding: 6px 14px;
+            border-radius: 999px;
+            margin-bottom: 16px;
+            letter-spacing: 0.02em;
+            backdrop-filter: blur(8px);
+        }
+        .lp-section-title-dark {
+            font-size: 2.05rem;
+            font-weight: 800;
+            color: #FFFFFF;
+            letter-spacing: -0.028em;
+            margin: 6px 0 10px 0;
+            line-height: 1.18;
+        }
+        .lp-section-sub-dark {
+            color: #C4B5FD;
+            font-size: 1rem;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        /* Cards Glass Tech Translúcidos (Passos) */
+        .lp-glass-card {
+            background: rgba(255, 255, 255, 0.065);
+            border: 1px solid rgba(196, 181, 253, 0.22);
+            border-radius: 16px;
+            padding: 24px 22px;
+            height: 100%;
+            backdrop-filter: blur(12px);
+            transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+        .lp-glass-card:hover {
+            transform: translateY(-4px);
+            background: rgba(255, 255, 255, 0.105);
+            border-color: rgba(167, 139, 250, 0.65);
+            box-shadow: 0 16px 38px rgba(88, 73, 232, 0.32);
+        }
+
+        /* Cards BRANCOS nítidos sobre fundo Roxo (Recursos) */
+        .lp-white-card {
+            background: #FFFFFF;
+            border: 1px solid rgba(221, 214, 254, 0.65);
+            border-radius: 16px;
+            padding: 24px 22px;
+            height: 100%;
+            box-shadow: 0 16px 38px rgba(10, 6, 36, 0.28);
+            transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+        }
+        .lp-white-card:hover {
+            transform: translateY(-5px);
+            border-color: #8B5CF6;
+            box-shadow: 0 22px 46px rgba(124, 58, 237, 0.36);
+        }
+        .lp-icon-box-tech {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%);
+            border: 1px solid #DDD6FE;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 12px rgba(88, 73, 232, 0.12);
+        }
+
+        /* Faixa de Métricas BRANCA flutuante */
+        .lp-stat-strip-tech {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            background: #FFFFFF;
+            border: 1px solid rgba(221, 214, 254, 0.7);
+            border-radius: 18px;
+            padding: 22px 26px;
+            margin: 34px 0 14px 0;
+            box-shadow: 0 20px 50px rgba(10, 6, 36, 0.35);
+        }
+        .lp-stat-tech-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 8px;
+            border-right: 1px solid #F2F4F7;
+        }
+        .lp-stat-tech-item:last-child {
+            border-right: none;
+        }
+
+        /* Mockup Tablet Tech com Brilho Roxo */
+        .tablet-outer-bezel {
+            background: linear-gradient(145deg, #0F0D2E 0%, #1E1B4B 100%) !important;
+            border: 1.5px solid rgba(167, 139, 250, 0.42) !important;
+            box-shadow: 0 28px 68px rgba(8, 5, 30, 0.65), 0 0 38px rgba(124, 58, 237, 0.32) !important;
+            transform: rotateY(-3deg) rotateX(2deg);
+        }
+        .tablet-outer-bezel:hover {
+            transform: rotateY(0deg) rotateX(0deg) translateY(-3px);
+        }
+        .tablet-row {
+            transition: background 0.15s ease;
+            border-radius: 8px;
+            padding: 9px 6px !important;
+        }
+        .tablet-row:not(.tablet-row-head):hover {
+            background: #F5F3FF;
+        }
+
+        /* FAQ Expanders sobre o Roxo */
+        div[data-testid="stExpander"] {
+            background: rgba(255, 255, 255, 0.07) !important;
+            border: 1px solid rgba(196, 181, 253, 0.25) !important;
+            border-radius: 14px !important;
+            margin-bottom: 10px !important;
+            backdrop-filter: blur(8px) !important;
+        }
+        div[data-testid="stExpander"] summary,
+        div[data-testid="stExpander"] summary p,
+        div[data-testid="stExpander"] summary span,
+        div[data-testid="stExpander"] summary svg {
+            color: #FFFFFF !important;
+            font-weight: 600 !important;
+        }
+        div[data-testid="stExpander"] div[data-testid="stExpanderDetails"] p {
+            color: #DDD6FE !important;
+            line-height: 1.6 !important;
+        }
+
+        @media (max-width: 768px) {
+            .lp-stat-strip-tech {
+                grid-template-columns: repeat(2, 1fr) !important;
+                padding: 16px 14px !important;
+            }
+            .lp-stat-tech-item {
+                border-right: none !important;
+            }
+            .lp-section-title-dark {
+                font-size: 1.5rem !important;
+            }
+        }
+        </style>
+        """
+    )
+
+    # 1. Navbar Tech (Logo Branca sobre Fundo Roxo)
     if user:
         col_nav_l, col_nav_r1, col_nav_r2 = st.columns([4.2, 1.1, 1.4])
     else:
@@ -1307,7 +1592,7 @@ def screen_home_hero() -> None:
         render_html(
             f"""
             <div style="display:flex; align-items:center; padding-top:2px;">
-                {render_logo_full(34)}
+                {render_logo_full(34, dark=True)}
             </div>
             """
         )
@@ -1333,21 +1618,25 @@ def screen_home_hero() -> None:
                 st.session_state["nav_view"] = "auth"
                 st.rerun()
 
-    st.markdown("<div style='margin-bottom: 28px;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='margin-bottom: 24px;'></div>", unsafe_allow_html=True)
 
-    # 2. Hero Principal (Landing Page Clean — Sem Formulário Poluído)
-    h_col1, h_col2 = st.columns([1.08, 1.25], gap="large")
+    # 2. Hero Principal (Roxo Profundo Tech + Simulador Interativo Branco)
+    h_col1, h_col2 = st.columns([1.06, 1.24], gap="large")
 
     with h_col1:
         render_html(
             f"""
-            <div style="padding-top: 12px;">
-                <div class="lp-pill">{render_icon_svg("target", 14, "#5849E8")} Prospecção B2B Inteligente no Brasil</div>
-                <h1 style="font-size: 2.85rem; font-weight: 800; color: #101828; line-height: 1.12; letter-spacing: -0.035em; margin: 0 0 18px 0;">
-                    Encontre empresas e decisores prontos para prospectar
+            <div style="padding-top: 8px;">
+                <div class="lp-pill-dark">
+                    <span class="qyxel-live-dot"></span>
+                    {render_icon_svg("cpu", 14, "#C4B5FD")}
+                    Prospecção B2B Inteligente · Brasil
+                </div>
+                <h1 style="font-size: 2.95rem; font-weight: 800; color: #FFFFFF; line-height: 1.1; letter-spacing: -0.035em; margin: 0 0 18px 0;">
+                    Encontre <span style="background: linear-gradient(90deg, #C4B5FD 0%, #FFFFFF 55%, #A78BFA 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">empresas e decisores</span> prontos para fechar
                 </h1>
-                <p style="font-size: 1.08rem; color: #475467; line-height: 1.65; margin: 0 0 26px 0;">
-                    Gere listas qualificadas em segundos com <strong>WhatsApp direto</strong>, <strong>sócio-administrador</strong>, CNPJ e diagnóstico comercial. Comece grátis hoje mesmo e escale quando precisar.
+                <p style="font-size: 1.06rem; color: #DDD6FE; line-height: 1.65; margin: 0 0 26px 0;">
+                    Extraia listas B2B em segundos com <strong style="color:#FFFFFF;">WhatsApp direto</strong>, <strong style="color:#FFFFFF;">sócio-administrador</strong>, CNPJ e diagnóstico comercial. Comece grátis hoje e escale com pagamento único.
                 </p>
             </div>
             """
@@ -1370,40 +1659,112 @@ def screen_home_hero() -> None:
                 st.rerun()
 
         render_html(
-            """
-            <div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:18px; color:#667085; font-size:0.84rem; font-weight:500;">
-                <span>✓ Conta gratuita liberada na hora</span>
-                <span>✓ Sem cartão de crédito</span>
-                <span>✓ Upgrade único via PIX</span>
+            f"""
+            <div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:20px; color:#DDD6FE; font-size:0.84rem; font-weight:500;">
+                <span style="display:inline-flex; align-items:center; gap:5px;">{render_icon_svg("check_circle", 15, "#34D399")} Conta gratuita na hora</span>
+                <span style="display:inline-flex; align-items:center; gap:5px;">{render_icon_svg("check_circle", 15, "#34D399")} Sem cartão de crédito</span>
+                <span style="display:inline-flex; align-items:center; gap:5px;">{render_icon_svg("check_circle", 15, "#34D399")} Upgrade único via PIX</span>
             </div>
             """
         )
 
     with h_col2:
-        render_html(
+        # Seletor interativo de nicho para o preview ao vivo
+        preview_samples = {
+            "Restaurantes": {
+                "city": "São Paulo - SP",
+                "wa_pct": "84%",
+                "nosite_pct": "34%",
+                "rows": [
+                    ("Terraço Itália Restaurante", "Sérgio Comolatti · Sócio", "4.7", "WhatsApp", "#DCFCE7", "#15803D"),
+                    ("Osteria Nonna Rosa", "Marcelo Fernandes · Sócio", "4.8", "WhatsApp", "#DCFCE7", "#15803D"),
+                    ("Villa Gourmet Bistrô", "Ricardo Almeida · Sócio", "4.6", "Lead Ouro", "#FEF3C7", "#B45309"),
+                ],
+            },
+            "Odontologia": {
+                "city": "Curitiba - PR",
+                "wa_pct": "91%",
+                "nosite_pct": "29%",
+                "rows": [
+                    ("Clínica Odonto Prime", "Dra. Camila Ferreira · Sócia", "4.9", "WhatsApp", "#DCFCE7", "#15803D"),
+                    ("Instituto Sorriso Studio", "Dr. Eduardo Nogueira · Sócio", "4.8", "Lead Ouro", "#FEF3C7", "#B45309"),
+                    ("OrtoCare Implantes", "Dra. Beatriz Lima · Sócia", "4.7", "WhatsApp", "#DCFCE7", "#15803D"),
+                ],
+            },
+            "Academias": {
+                "city": "Belo Horizonte - MG",
+                "wa_pct": "88%",
+                "nosite_pct": "41%",
+                "rows": [
+                    ("Iron Peak Fitness", "Lucas Vasconcelos · Sócio", "4.8", "WhatsApp", "#DCFCE7", "#15803D"),
+                    ("Studio Movimento Pilates", "Fernanda Rocha · Sócia", "4.9", "Lead Ouro", "#FEF3C7", "#B45309"),
+                    ("CrossForce Arena BH", "Rafael Mendes · Sócio", "4.7", "WhatsApp", "#DCFCE7", "#15803D"),
+                ],
+            },
+        }
+        active_preview = st.session_state.get("lp_preview_niche", "Restaurantes")
+        if active_preview not in preview_samples:
+            active_preview = "Restaurantes"
+
+        p_tabs = st.columns(3, gap="small")
+        for idx, p_name in enumerate(["Restaurantes", "Odontologia", "Academias"]):
+            with p_tabs[idx]:
+                if st.button(
+                    p_name,
+                    key=f"lp_prev_tab_{p_name}",
+                    type="primary" if active_preview == p_name else "secondary",
+                    use_container_width=True,
+                ):
+                    st.session_state["lp_preview_niche"] = p_name
+                    st.rerun()
+
+        pdata = preview_samples[active_preview]
+        rows_html = ""
+        for emp, soc, nota, badge, b_bg, b_fg in pdata["rows"]:
+            rows_html += f"""
+            <div class="tablet-row">
+                <div style="flex:1.9;">
+                    <div class="tablet-emp-name">{emp}</div>
+                    <div style="font-size:0.71rem; color:#5849E8; font-weight:600;">{soc}</div>
+                </div>
+                <span style="flex:0.85; color:#D97706; font-weight:700; font-size:0.76rem;">★ {nota}</span>
+                <span style="flex:0.95; text-align:right;"><span style="background:{b_bg}; color:{b_fg}; font-weight:700; font-size:0.7rem; padding:3px 9px; border-radius:6px;">{badge}</span></span>
+            </div>
             """
-            <div class="tablet-frame-wrapper">
+
+        render_html(
+            f"""
+            <div class="tablet-frame-wrapper" style="padding-top:4px;">
                 <div class="tablet-outer-bezel">
-                    <div class="tablet-camera-notch"></div>
+                    <div style="display:flex; align-items:center; justify-content:space-between; padding:0 6px 10px 6px;">
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <span style="width:8px; height:8px; border-radius:50%; background:#F87171;"></span>
+                            <span style="width:8px; height:8px; border-radius:50%; background:#FBBF24;"></span>
+                            <span style="width:8px; height:8px; border-radius:50%; background:#34D399;"></span>
+                        </div>
+                        <div style="display:inline-flex; align-items:center; gap:6px; font-size:0.68rem; color:#C4B5FD; font-weight:600; letter-spacing:0.04em; text-transform:uppercase;">
+                            <span class="qyxel-live-dot"></span> Preview Interativo
+                        </div>
+                    </div>
                     <div class="tablet-screen-content">
                         <div class="tablet-top-bar">
-                            <div class="tablet-chip">Nicho: <strong>Restaurantes</strong></div>
-                            <div class="tablet-chip">Cidade: <strong>São Paulo - SP</strong></div>
+                            <div class="tablet-chip">{render_icon_svg("search", 12, "#5849E8")} Nicho: <strong>{active_preview}</strong></div>
+                            <div class="tablet-chip">{render_icon_svg("map_pin", 12, "#5849E8")} <strong>{pdata['city']}</strong></div>
                             <div class="tablet-btn-search">Buscar</div>
                         </div>
 
                         <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
-                            <div style="background:#F8FAFC; border:1px solid #EAECF0; border-radius:8px; padding:8px 10px;">
-                                <div style="font-size:0.65rem; font-weight:700; color:#64748B; text-transform:uppercase;">WhatsApp Direto</div>
-                                <div style="font-size:1.05rem; font-weight:800; color:#16A34A;">78%</div>
+                            <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:8px 10px;">
+                                <div style="font-size:0.64rem; font-weight:700; color:#15803D; text-transform:uppercase;">WhatsApp Direto</div>
+                                <div style="font-size:1.1rem; font-weight:800; color:#16A34A;">{pdata['wa_pct']}</div>
                             </div>
-                            <div style="background:#F8FAFC; border:1px solid #EAECF0; border-radius:8px; padding:8px 10px;">
-                                <div style="font-size:0.65rem; font-weight:700; color:#64748B; text-transform:uppercase;">Sem Website</div>
-                                <div style="font-size:1.05rem; font-weight:800; color:#D97706;">32%</div>
+                            <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:10px; padding:8px 10px;">
+                                <div style="font-size:0.64rem; font-weight:700; color:#B45309; text-transform:uppercase;">Sem Website</div>
+                                <div style="font-size:1.1rem; font-weight:800; color:#D97706;">{pdata['nosite_pct']}</div>
                             </div>
-                            <div style="background:#F4F3FF; border:1px solid #DDD6FE; border-radius:8px; padding:8px 10px;">
-                                <div style="font-size:0.65rem; font-weight:700; color:#5849E8; text-transform:uppercase;">Decisor + CNPJ</div>
-                                <div style="font-size:1.05rem; font-weight:800; color:#5849E8;">100%</div>
+                            <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:8px 10px;">
+                                <div style="font-size:0.64rem; font-weight:700; color:#5849E8; text-transform:uppercase;">Decisor + CNPJ</div>
+                                <div style="font-size:1.1rem; font-weight:800; color:#5849E8;">100%</div>
                             </div>
                         </div>
 
@@ -1413,71 +1774,60 @@ def screen_home_hero() -> None:
                         </div>
 
                         <div class="tablet-row tablet-row-head">
-                            <span style="flex:1.8;">Empresa & Decisor</span>
-                            <span style="flex:1;">Nota</span>
-                            <span style="flex:0.9; text-align:right;">Contato</span>
+                            <span style="flex:1.9;">Empresa & Decisor</span>
+                            <span style="flex:0.85;">Nota</span>
+                            <span style="flex:0.95; text-align:right;">Contato</span>
                         </div>
-                        <div class="tablet-row">
-                            <div style="flex:1.8;">
-                                <div class="tablet-emp-name">Terraço Itália Restaurante</div>
-                                <div style="font-size:0.7rem; color:#5849E8; font-weight:600;">Sérgio Comolatti · Sócio</div>
-                            </div>
-                            <span style="flex:1; color:#D97706; font-weight:700; font-size:0.76rem;">★ 4.7</span>
-                            <span style="flex:0.9; text-align:right;"><span style="background:#DCFCE7; color:#15803D; font-weight:700; font-size:0.7rem; padding:3px 8px; border-radius:6px;">WhatsApp</span></span>
-                        </div>
-                        <div class="tablet-row">
-                            <div style="flex:1.8;">
-                                <div class="tablet-emp-name">Clínica Odonto Prime</div>
-                                <div style="font-size:0.7rem; color:#5849E8; font-weight:600;">Dra. Camila Ferreira · Sócia</div>
-                            </div>
-                            <span style="flex:1; color:#D97706; font-weight:700; font-size:0.76rem;">★ 4.9</span>
-                            <span style="flex:0.9; text-align:right;"><span style="background:#DCFCE7; color:#15803D; font-weight:700; font-size:0.7rem; padding:3px 8px; border-radius:6px;">WhatsApp</span></span>
-                        </div>
-                        <div class="tablet-row">
-                            <div style="flex:1.8;">
-                                <div class="tablet-emp-name">Villa Gourmet Bistrô</div>
-                                <div style="font-size:0.7rem; color:#5849E8; font-weight:600;">Ricardo Almeida · Sócio</div>
-                            </div>
-                            <span style="flex:1; color:#D97706; font-weight:700; font-size:0.76rem;">★ 4.6</span>
-                            <span style="flex:0.9; text-align:right;"><span style="background:#FEF3C7; color:#B45309; font-weight:700; font-size:0.7rem; padding:3px 8px; border-radius:6px;">Lead Ouro</span></span>
-                        </div>
+                        {rows_html}
                     </div>
                 </div>
             </div>
             """
         )
 
-    # 3. Faixa de Números / Confiança
+    # 3. Faixa de Números BRANCA Flutuante com Ícones Roxos
     render_html(
-        """
-        <div class="lp-stat-strip">
-            <div class="lp-stat-item">
-                <div class="lp-stat-num">75+</div>
-                <div class="lp-stat-lbl">Cidades e capitais no Brasil</div>
+        f"""
+        <div class="lp-stat-strip-tech">
+            <div class="lp-stat-tech-item">
+                <div class="lp-icon-box-tech" style="margin-bottom:0; width:42px; height:42px;">{render_icon_svg("map_pin", 20, "#5849E8")}</div>
+                <div>
+                    <div class="lp-stat-num">75+</div>
+                    <div class="lp-stat-lbl">Cidades e capitais</div>
+                </div>
             </div>
-            <div class="lp-stat-item">
-                <div class="lp-stat-num">35+</div>
-                <div class="lp-stat-lbl">Segmentos B2B de alta demanda</div>
+            <div class="lp-stat-tech-item">
+                <div class="lp-icon-box-tech" style="margin-bottom:0; width:42px; height:42px;">{render_icon_svg("layers", 20, "#5849E8")}</div>
+                <div>
+                    <div class="lp-stat-num">35+</div>
+                    <div class="lp-stat-lbl">Segmentos B2B</div>
+                </div>
             </div>
-            <div class="lp-stat-item">
-                <div class="lp-stat-num">1 clique</div>
-                <div class="lp-stat-lbl">WhatsApp, Disparo e Google Sheets</div>
+            <div class="lp-stat-tech-item">
+                <div class="lp-icon-box-tech" style="margin-bottom:0; width:42px; height:42px;">{render_icon_svg("bolt", 20, "#5849E8")}</div>
+                <div>
+                    <div class="lp-stat-num">1 clique</div>
+                    <div class="lp-stat-lbl">WhatsApp & Sheets</div>
+                </div>
             </div>
-            <div class="lp-stat-item">
-                <div class="lp-stat-num" style="color:#5849E8;">R$ 0</div>
-                <div class="lp-stat-lbl">Para criar sua conta e começar</div>
+            <div class="lp-stat-tech-item">
+                <div class="lp-icon-box-tech" style="margin-bottom:0; width:42px; height:42px;">{render_icon_svg("rocket", 20, "#5849E8")}</div>
+                <div>
+                    <div class="lp-stat-num" style="color:#5849E8;">R$ 0</div>
+                    <div class="lp-stat-lbl">Para criar sua conta</div>
+                </div>
             </div>
         </div>
         """
     )
 
-    # 4. Como Funciona em 3 Passos (Didático)
+    # 4. Como Funciona em 3 Passos (Glass Tech Roxo)
     render_html(
-        """
+        f"""
         <div class="lp-section-head">
-            <span class="lp-pill">Simples e direto</span>
-            <h2 class="lp-section-title">Como prospectar clientes em 3 passos</h2>
-            <p class="lp-section-sub">Sem planilhas quebradas ou horas copiando dados manualmente. Do cadastro ao primeiro contato no WhatsApp em menos de 2 minutos.</p>
+            <span class="lp-pill-dark">{render_icon_svg("bolt", 14, "#C4B5FD")} Simples e direto</span>
+            <h2 class="lp-section-title-dark">Como prospectar clientes em 3 passos</h2>
+            <p class="lp-section-sub-dark">Sem planilhas quebradas ou horas copiando dados manualmente. Do cadastro ao primeiro contato no WhatsApp em menos de 2 minutos.</p>
         </div>
         """
     )
@@ -1486,47 +1836,55 @@ def screen_home_hero() -> None:
     steps_data = [
         (
             "01",
+            "user",
             "Crie sua conta gratuita",
-            "Cadastre seu nome e e-mail em segundos, sem cartão de crédito. Seu acesso ao painel já libera buscas reais na hora.",
+            "Entre com Google ou e-mail em segundos, sem cartão de crédito. Seu painel já libera buscas reais imediatamente.",
         ),
         (
             "02",
+            "search",
             "Escolha nicho e cidade",
-            "Selecione o segmento desejado (ex: Dentistas, Restaurantes, Academias) e filtre por empresas com WhatsApp ou sem site.",
+            "Selecione entre 35+ segmentos B2B e filtre por empresas com WhatsApp direto ou Leads Ouro sem website.",
         ),
         (
             "03",
+            "whatsapp",
             "Aborde ou exporte em 1 clique",
-            "Chame direto no WhatsApp com mensagem personalizada ou faça upgrade para baixar Excel completo e copiar listas de disparo.",
+            "Envie mensagens personalizadas no WhatsApp ou faça upgrade único para baixar Excel completo e copiar listas de disparo.",
         ),
     ]
-    for col, (num, title, desc) in zip((s1, s2, s3), steps_data):
+    for col, (num, ico, title, desc) in zip((s1, s2, s3), steps_data):
         with col:
             render_html(
                 f"""
-                <div class="lp-card">
-                    <div style="font-size:0.82rem; font-weight:800; color:#5849E8; background:#F4F3FF; border:1px solid #DDD6FE; display:inline-block; padding:4px 10px; border-radius:8px; margin-bottom:14px;">
-                        PASSO {num}
+                <div class="lp-glass-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                        <span style="font-size:0.78rem; font-weight:800; color:#EDE9FE; background:rgba(124,58,237,0.35); border:1px solid rgba(196,181,253,0.4); padding:4px 11px; border-radius:99px; letter-spacing:0.04em;">
+                            PASSO {num}
+                        </span>
+                        <span style="width:36px; height:36px; border-radius:10px; background:rgba(255,255,255,0.10); border:1px solid rgba(196,181,253,0.28); display:inline-flex; align-items:center; justify-content:center;">
+                            {render_icon_svg(ico, 18, "#E9D5FF")}
+                        </span>
                     </div>
-                    <h3 style="font-size:1.12rem; font-weight:700; color:#101828; margin:0 0 8px 0;">{title}</h3>
-                    <p style="font-size:0.9rem; color:#475467; line-height:1.55; margin:0;">{desc}</p>
+                    <h3 style="font-size:1.12rem; font-weight:700; color:#FFFFFF; margin:0 0 8px 0;">{title}</h3>
+                    <p style="font-size:0.9rem; color:#DDD6FE; line-height:1.58; margin:0;">{desc}</p>
                 </div>
                 """
             )
 
-    # 5. Recursos Principais (Grid Clean 3x2 com ícones sutis)
+    # 5. Recursos Principais (Cards BRANCOS de alto contraste + Ícones ROXOS nítidos)
     render_html(
-        """
+        f"""
         <div class="lp-section-head">
-            <span class="lp-pill">Feito para fechar vendas</span>
-            <h2 class="lp-section-title">Tudo o que seu comercial precisa em um só lugar</h2>
-            <p class="lp-section-sub">Ferramentas pensadas para agências, freelancers, representantes B2B e times de vendas que querem velocidade.</p>
+            <span class="lp-pill-dark">{render_icon_svg("target", 14, "#C4B5FD")} Feito para fechar vendas</span>
+            <h2 class="lp-section-title-dark">Tudo o que seu comercial precisa em um só lugar</h2>
+            <p class="lp-section-sub-dark">Ferramentas pensadas para agências, freelancers, representantes B2B e times de vendas que querem velocidade.</p>
         </div>
         """
     )
 
     features = [
-        ("chat", "WhatsApp Direto + Lista de Disparo", "Extraia contatos no formato internacional (55 + DDD) com nome da empresa e sócio para colar no disparador ou salvar na agenda."),
+        ("whatsapp", "WhatsApp Direto + Lista de Disparo", "Extraia contatos no formato internacional (55 + DDD) com nome da empresa e sócio para colar no disparador ou salvar na agenda."),
         ("target", "Filtro de Leads Ouro (Sem Site)", "Encontre automaticamente empresas bem avaliadas que ainda não têm site cadastrado — o gancho perfeito para fechar contratos."),
         ("user", "Sócio Decisor & Dados de CNPJ", "Saiba com quem falar antes de mandar a primeira mensagem: nome do sócio-administrador, cargo, porte e capital social."),
         ("table", "Excel, CSV e Google Sheets", "Exporte planilhas profissionais formatadas (.xlsx / .csv) ou copie a tabela inteira para colar direto no Google Sheets."),
@@ -1539,21 +1897,21 @@ def screen_home_hero() -> None:
             with col:
                 render_html(
                     f"""
-                    <div class="lp-card" style="margin-bottom:14px;">
-                        <div class="lp-icon-box">{render_icon_svg(ico_name, 20, "#5849E8")}</div>
-                        <h3 style="font-size:1.05rem; font-weight:700; color:#101828; margin:0 0 6px 0;">{title}</h3>
-                        <p style="font-size:0.88rem; color:#475467; line-height:1.55; margin:0;">{desc}</p>
+                    <div class="lp-white-card" style="margin-bottom:14px;">
+                        <div class="lp-icon-box-tech">{render_icon_svg(ico_name, 21, "#5849E8")}</div>
+                        <h3 style="font-size:1.05rem; font-weight:700; color:#101828; margin:0 0 8px 0;">{title}</h3>
+                        <p style="font-size:0.88rem; color:#475467; line-height:1.58; margin:0;">{desc}</p>
                     </div>
                     """
                 )
 
-    # 6. Comparativo Direto: Conta Gratuita vs Benefícios do Upgrade
+    # 6. Comparativo Direto: Conta Gratuita (Branco) vs Upgrade PRO (Destaque Roxo Elétrico)
     render_html(
-        """
+        f"""
         <div class="lp-section-head">
-            <span class="lp-pill">Transparente e sem mensalidade</span>
-            <h2 class="lp-section-title">Comece grátis. Faça upgrade quando quiser escalar.</h2>
-            <p class="lp-section-sub">Teste a plataforma de verdade com sua conta gratuita. Quando quiser volume e exportação completa, pague apenas uma vez via PIX.</p>
+            <span class="lp-pill-dark">{render_icon_svg("credit_card", 14, "#C4B5FD")} Transparente e sem mensalidade</span>
+            <h2 class="lp-section-title-dark">Comece grátis. Faça upgrade quando quiser escalar.</h2>
+            <p class="lp-section-sub-dark">Teste a plataforma de verdade com sua conta gratuita. Quando quiser volume e exportação completa, pague apenas uma vez via PIX.</p>
         </div>
         """
     )
@@ -1562,20 +1920,25 @@ def screen_home_hero() -> None:
     with cmp1:
         with st.container(border=True):
             render_html(
-                """
+                f"""
                 <div style="padding:4px 2px;">
-                    <span style="background:#F2F4F7; color:#344054; font-size:0.75rem; font-weight:700; padding:4px 10px; border-radius:99px;">PARA VALIDAR NA PRÁTICA</span>
-                    <h3 style="font-size:1.45rem; font-weight:800; color:#101828; margin:12px 0 4px 0;">Conta Gratuita</h3>
-                    <div style="font-size:2rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 0 <span style="font-size:0.88rem; font-weight:500; color:#667085;">· para sempre</span></div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="background:#F2F4F7; color:#344054; font-size:0.74rem; font-weight:700; padding:5px 12px; border-radius:99px;">PARA VALIDAR NA PRÁTICA</span>
+                        <span style="width:36px; height:36px; border-radius:10px; background:#F5F3FF; border:1px solid #DDD6FE; display:inline-flex; align-items:center; justify-content:center;">
+                            {render_icon_svg("rocket", 18, "#5849E8")}
+                        </span>
+                    </div>
+                    <h3 style="font-size:1.45rem; font-weight:800; color:#101828; margin:14px 0 4px 0;">Conta Gratuita</h3>
+                    <div style="font-size:2.1rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 0 <span style="font-size:0.88rem; font-weight:500; color:#667085;">· para sempre</span></div>
                     <p style="color:#667085; font-size:0.88rem; margin:0 0 18px 0;">Ideal para testar a qualidade dos dados e fazer suas primeiras abordagens.</p>
-                    <div style="color:#344054; font-size:0.9rem; line-height:1.95; margin-bottom:20px;">
-                        ✓ Buscas reais em 75+ cidades do Brasil<br>
-                        ✓ Até <strong>10 empresas completas</strong> por busca<br>
-                        ✓ WhatsApp direto, Sócio Decisor e CNPJ visíveis<br>
-                        ✓ Scripts prontos de abordagem comercial<br>
-                        ✓ Mini-CRM para salvar e organizar leads<br>
-                        <span style="color:#98A2B3;">✕ Exportação Excel (.xlsx) e Google Sheets</span><br>
-                        <span style="color:#98A2B3;">✕ Listas grandes (100 a 500 empresas/busca)</span>
+                    <div style="color:#344054; font-size:0.9rem; line-height:2; margin-bottom:20px;">
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#16A34A")} Buscas reais em 75+ cidades do Brasil</div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#16A34A")} Até <strong>10 empresas completas</strong> por busca</div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#16A34A")} WhatsApp direto, Sócio Decisor e CNPJ visíveis</div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#16A34A")} Scripts prontos de abordagem comercial</div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#16A34A")} Mini-CRM para salvar e organizar leads</div>
+                        <div style="color:#98A2B3; padding-left:24px;">✕ Exportação Excel (.xlsx) e Google Sheets</div>
+                        <div style="color:#98A2B3; padding-left:24px;">✕ Listas grandes (100 a 500 empresas/busca)</div>
                     </div>
                 </div>
                 """
@@ -1591,20 +1954,25 @@ def screen_home_hero() -> None:
     with cmp2:
         with st.container(border=True):
             render_html(
-                """
-                <div style="padding:4px 2px;">
-                    <span style="background:#EEECFD; color:#5849E8; font-size:0.75rem; font-weight:700; padding:4px 10px; border-radius:99px;">DESBLOQUEIE TODO O POTENCIAL</span>
-                    <h3 style="font-size:1.45rem; font-weight:800; color:#101828; margin:12px 0 4px 0;">Planos Starter, PRO e Enterprise</h3>
-                    <div style="font-size:2rem; font-weight:800; color:#5849E8; margin-bottom:4px;">A partir de R$ 27 <span style="font-size:0.88rem; font-weight:500; color:#667085;">· pagamento único</span></div>
-                    <p style="color:#475467; font-size:0.88rem; margin:0 0 18px 0;">Sem mensalidade recorrente. Um único cliente fechado já paga a ferramenta várias vezes.</p>
-                    <div style="color:#101828; font-size:0.9rem; line-height:1.95; margin-bottom:20px;">
-                        ✓ <strong>10x a 50x mais leads:</strong> de 100 até 500 empresas por busca<br>
-                        ✓ <strong>Exportação ilimitada</strong> em Excel (.xlsx) e CSV<br>
-                        ✓ <strong>Cópia em 1 clique</strong> para Google Sheets (Ctrl+V)<br>
-                        ✓ <strong>Lista completa de Disparo WhatsApp</strong> (Número + Empresa + Sócio)<br>
-                        ✓ <strong>Esteira Rápida</strong> + Editor de Scripts com tags dinâmicas<br>
-                        ✓ <strong>Pagamento único via PIX</strong> · Acesso vitalício sem mensalidade
+                f"""
+                <div style="background:linear-gradient(145deg, #2E1065 0%, #4C3AE3 55%, #6D28D9 100%); border-radius:14px; padding:20px 20px 18px 20px; margin-bottom:16px; color:#FFFFFF;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="background:rgba(255,255,255,0.18); color:#FFFFFF; border:1px solid rgba(255,255,255,0.28); font-size:0.73rem; font-weight:700; padding:5px 12px; border-radius:99px;">DESBLOQUEIE TODO O POTENCIAL</span>
+                        <span style="width:36px; height:36px; border-radius:10px; background:rgba(255,255,255,0.16); display:inline-flex; align-items:center; justify-content:center;">
+                            {render_icon_svg("crown", 18, "#FFFFFF")}
+                        </span>
                     </div>
+                    <h3 style="font-size:1.45rem; font-weight:800; color:#FFFFFF; margin:14px 0 4px 0;">Starter, PRO e Enterprise</h3>
+                    <div style="font-size:2.1rem; font-weight:800; color:#FFFFFF; margin-bottom:4px;">A partir de R$ 27 <span style="font-size:0.88rem; font-weight:500; color:#DDD6FE;">· pagamento único</span></div>
+                    <p style="color:#EDE9FE; font-size:0.88rem; margin:0;">Sem mensalidade recorrente. Um único cliente fechado já paga a ferramenta várias vezes.</p>
+                </div>
+                <div style="color:#101828; font-size:0.9rem; line-height:2; padding:0 4px; margin-bottom:16px;">
+                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>10x a 50x mais leads:</strong> de 100 até 500 empresas por busca</span></div>
+                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Exportação ilimitada</strong> em Excel (.xlsx) e CSV</span></div>
+                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Cópia em 1 clique</strong> para Google Sheets (Ctrl+V)</span></div>
+                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Lista completa de Disparo WhatsApp</strong> (Número + Empresa + Sócio)</span></div>
+                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Esteira Rápida</strong> + Editor de Scripts dinâmicos</span></div>
+                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Pagamento único via PIX</strong> · Sem assinatura mensal</span></div>
                 </div>
                 """
             )
@@ -1612,13 +1980,13 @@ def screen_home_hero() -> None:
                 st.session_state["nav_view"] = "plans"
                 st.rerun()
 
-    # 7. Segmentos Populares (Limpo e Compacto — 8 nichos principais)
+    # 7. Segmentos Populares (Cards BRANCOS com ícones ROXOS nítidos sobre o fundo ROXO)
     render_html(
-        """
+        f"""
         <div class="lp-section-head">
-            <span class="lp-pill">Cobertura nacional</span>
-            <h2 class="lp-section-title">Segmentos prontos para prospectar</h2>
-            <p class="lp-section-sub">Trabalhe com os nichos que mais compram serviços, marketing, software e fornecimento B2B no Brasil.</p>
+            <span class="lp-pill-dark">{render_icon_svg("globe", 14, "#C4B5FD")} Cobertura nacional</span>
+            <h2 class="lp-section-title-dark">Segmentos prontos para prospectar</h2>
+            <p class="lp-section-sub-dark">Trabalhe com os nichos que mais compram serviços, marketing, software e fornecimento B2B no Brasil.</p>
         </div>
         """
     )
@@ -1632,19 +2000,19 @@ def screen_home_hero() -> None:
                 with st.container(border=True):
                     render_html(
                         f"""
-                        <div style="min-height: 92px;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                                <span style="width:32px; height:32px; border-radius:8px; background:#F4F3FF; border:1px solid #EBE9FE; display:inline-flex; align-items:center; justify-content:center;">
-                                    {render_icon_svg(item.get('icon_key') or item.get('id', 'layers'), 16, '#5849E8')}
+                        <div style="min-height: 98px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                <span style="width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%); border:1px solid #DDD6FE; display:inline-flex; align-items:center; justify-content:center;">
+                                    {render_icon_svg(item.get('icon_key') or item.get('id', 'layers'), 18, '#5849E8')}
                                 </span>
-                                <span style="background: #F4F3FF; color: #5849E8; font-weight: 700; font-size: 0.72rem; padding: 2px 8px; border-radius: 6px;">
+                                <span style="background: #F4F3FF; color: #5849E8; border:1px solid #E9D5FF; font-weight: 700; font-size: 0.72rem; padding: 3px 9px; border-radius: 99px;">
                                     {item['leads_aprox']}
                                 </span>
                             </div>
-                            <div style="font-weight: 700; font-size: 0.92rem; color: #101828; margin-bottom: 4px;">
+                            <div style="font-weight: 700; font-size: 0.94rem; color: #101828; margin-bottom: 4px;">
                                 {item['nome']}
                             </div>
-                            <div style="font-size: 0.78rem; color: #667085; line-height: 1.35;">
+                            <div style="font-size: 0.79rem; color: #667085; line-height: 1.4;">
                                 {item['descricao']}
                             </div>
                         </div>
@@ -1660,11 +2028,12 @@ def screen_home_hero() -> None:
                             st.session_state["nav_view"] = "auth"
                         st.rerun()
 
-    # 8. FAQ Rápido & Didático
+    # 8. FAQ Rápido & Didático (Translúcido sobre fundo Roxo)
     render_html(
-        """
+        f"""
         <div class="lp-section-head">
-            <h2 class="lp-section-title" style="font-size:1.6rem;">Dúvidas frequentes</h2>
+            <span class="lp-pill-dark">{render_icon_svg("shield_check", 14, "#C4B5FD")} Perguntas frequentes</span>
+            <h2 class="lp-section-title-dark" style="font-size:1.7rem;">Dúvidas frequentes</h2>
         </div>
         """
     )
@@ -1672,7 +2041,7 @@ def screen_home_hero() -> None:
     _, faq_col, _ = st.columns([0.6, 3.2, 0.6])
     with faq_col:
         with st.expander("A conta gratuita precisa de cartão de crédito?"):
-            st.write("Não. Basta informar seu nome, e-mail e criar uma senha. Sua conta gratuita fica liberada na hora para fazer buscas reais e ver até 10 empresas completas por busca.")
+            st.write("Não. Basta entrar com Google ou informar seu nome, e-mail e criar uma senha. Sua conta gratuita fica liberada na hora para fazer buscas reais e ver até 10 empresas completas por busca.")
         with st.expander("Qual a diferença entre a conta gratuita e os planos pagos?"):
             st.write("Na conta gratuita você valida a ferramenta com até 10 empresas por busca e WhatsApp individual. Nos planos Starter (R$ 27), PRO (R$ 47) e Enterprise (R$ 97), você desbloqueia de 100 a 500 empresas por busca, exportação em Excel (.xlsx) e CSV, cópia 1-clique para Google Sheets e lista completa para disparo no WhatsApp.")
         with st.expander("Existe mensalidade ou cobrança recorrente?"):
@@ -1680,20 +2049,23 @@ def screen_home_hero() -> None:
         with st.expander("Como funciona a ativação após o pagamento via PIX?"):
             st.write("É super simples: você escaneia o QR Code ou copia o código PIX, realiza o pagamento e clica em 'Enviar comprovante no WhatsApp'. Nossa equipe libera o upgrade na sua conta em poucos minutos.")
 
-    # 9. Banner CTA Final Clean
+    # 9. Banner CTA Final BRANCO de Alto Contraste sobre Roxo
     render_html(
-        """
-        <div style="background: linear-gradient(135deg, #101828 0%, #1E1B4B 100%); border-radius: 18px; padding: 36px 28px; text-align: center; margin: 40px 0 18px 0; color: #FFFFFF;">
-            <h2 style="font-size: 1.75rem; font-weight: 800; color: #FFFFFF; margin: 0 0 10px 0;">
+        f"""
+        <div style="background: #FFFFFF; border: 1.5px solid #DDD6FE; border-radius: 22px; padding: 38px 28px; text-align: center; margin: 44px 0 20px 0; box-shadow: 0 24px 60px rgba(8, 5, 30, 0.45);">
+            <div class="lp-icon-box-tech" style="width:52px; height:52px; border-radius:14px; margin:0 auto 14px auto;">
+                {render_icon_svg("rocket", 26, "#5849E8")}
+            </div>
+            <h2 style="font-size: 1.85rem; font-weight: 800; color: #101828; letter-spacing: -0.025em; margin: 0 0 10px 0;">
                 Pronto para gerar sua próxima lista de clientes?
             </h2>
-            <p style="color: #CBD5E1; font-size: 0.98rem; max-width: 560px; margin: 0 auto;">
-                Crie sua conta gratuita agora em menos de 20 segundos e descubra oportunidades reais na sua cidade.
+            <p style="color: #475467; font-size: 1rem; max-width: 560px; margin: 0 auto;">
+                Crie sua conta gratuita agora em menos de 20 segundos e descubra oportunidades reais com WhatsApp e sócio decisor na sua cidade.
             </p>
         </div>
         """
     )
-    _, f_cta_c, _ = st.columns([1.4, 1.4, 1.4])
+    _, f_cta_c, _ = st.columns([1.3, 1.6, 1.3])
     with f_cta_c:
         if st.button(
             "Acessar meu painel →" if user else "Criar conta grátis agora →",
@@ -1710,11 +2082,11 @@ def screen_home_hero() -> None:
 
     render_html(
         """
-        <div style="text-align:center; padding:28px 0 10px 0; margin-top:24px; border-top:1px solid #EAECF0; font-size:0.82rem; color:#667085;">
+        <div style="text-align:center; padding:28px 0 10px 0; margin-top:26px; border-top:1px solid rgba(196,181,253,0.22); font-size:0.83rem; color:#C4B5FD;">
             © 2026 Qyxel Soluções Digitais · CNPJ 39.903.641/0001-91 &nbsp;·&nbsp;
-            <a href="?nav=privacy" target="_self" style="color:#5849E8; text-decoration:none; font-weight:600;">Política de Privacidade</a>
+            <a href="?nav=privacy" target="_self" style="color:#FFFFFF; text-decoration:none; font-weight:600;">Política de Privacidade</a>
             &nbsp;·&nbsp;
-            <a href="?nav=terms" target="_self" style="color:#5849E8; text-decoration:none; font-weight:600;">Termos de Serviço</a>
+            <a href="?nav=terms" target="_self" style="color:#FFFFFF; text-decoration:none; font-weight:600;">Termos de Serviço</a>
         </div>
         """
     )
@@ -2111,12 +2483,17 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
     # ABA: "PAGAMENTOS"
     # ----------------------------------------------------------------------
     elif active_tab == "payments":
-        p_head1, p_head2 = st.columns([3, 1.3])
+        p_head1, p_head2 = st.columns([3, 1.35])
         with p_head1:
             render_html(
-                """
-                <h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>Pagamentos</h2>
-                <p style='color:#667085; font-size:0.93rem; margin:0 0 18px 0;'>Acompanhe seus pedidos via PIX. Após enviar o comprovante no WhatsApp, o status atualiza para <strong>Confirmado</strong>.</p>
+                f"""
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
+                    <span style="width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#F5F3FF,#EDE9FE); border:1px solid #DDD6FE; display:inline-flex; align-items:center; justify-content:center;">
+                        {render_icon_svg("credit_card", 18, "#5849E8")}
+                    </span>
+                    <h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0;'>Pagamentos & Assinatura</h2>
+                </div>
+                <p style='color:#667085; font-size:0.93rem; margin:0 0 18px 0;'>Gerencie seu plano e acompanhe seus pedidos via PIX. Após enviar o comprovante no WhatsApp, o status atualiza para <strong>Confirmado</strong>.</p>
                 """
             )
         with p_head2:
@@ -2125,35 +2502,70 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                     st.session_state["nav_view"] = "plans"
                     st.rerun()
 
+        # Card roxo resumo do plano atual do usuário
+        cur_p_info = get_plan_limits(user_plan)
+        render_html(
+            f"""
+            <div style="background:linear-gradient(135deg, #1E1B4B 0%, #4C3AE3 62%, #7C3AED 100%); border-radius:16px; padding:20px 24px; color:#FFFFFF; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; box-shadow:0 12px 28px rgba(88,73,232,0.22);">
+                <div style="display:flex; align-items:center; gap:14px;">
+                    <span style="width:46px; height:46px; border-radius:12px; background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28); display:inline-flex; align-items:center; justify-content:center;">
+                        {render_icon_svg("crown" if is_paid else "rocket", 22, "#FFFFFF")}
+                    </span>
+                    <div>
+                        <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:0.06em; color:#DDD6FE; font-weight:700;">Seu plano atual</div>
+                        <div style="font-size:1.35rem; font-weight:800; color:#FFFFFF;">{cur_p_info['title']} · Até {cur_p_info['max_leads']} empresas/busca</div>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; font-size:0.84rem; color:#EDE9FE; background:rgba(15,13,46,0.28); border:1px solid rgba(255,255,255,0.18); padding:8px 14px; border-radius:99px;">
+                    {render_icon_svg("shield_check", 16, "#34D399")}
+                    {"Licença vitalícia ativa" if is_paid else "Upgrade único via PIX (a partir de R$ 27)"}
+                </div>
+            </div>
+            """
+        )
+
         payments = get_user_payments(user_email)
         with st.container(border=True):
-            p1, p2, p3, p4 = st.columns([2, 1.5, 2.5, 2.5])
-            with p1: st.markdown("**Plano**")
-            with p2: st.markdown("**Valor**")
-            with p3: st.markdown("**Status**")
-            with p4: st.markdown("**Ação**")
+            if not payments:
+                render_html(
+                    f"""
+                    <div style="text-align:center; padding:24px 12px;">
+                        <div style="width:46px; height:46px; border-radius:12px; background:#F5F3FF; border:1px solid #DDD6FE; display:inline-flex; align-items:center; justify-content:center; margin-bottom:10px;">
+                            {render_icon_svg("qr", 22, "#5849E8")}
+                        </div>
+                        <div style="font-weight:700; font-size:1.02rem; color:#101828; margin-bottom:4px;">Nenhum pedido PIX registrado ainda</div>
+                        <div style="font-size:0.88rem; color:#667085;">Quando você escolher um plano (Starter, PRO ou Enterprise), seu pedido e QR Code aparecerão aqui.</div>
+                    </div>
+                    """
+                )
+            else:
+                p1, p2, p3, p4 = st.columns([2, 1.5, 2.5, 2.5])
+                with p1: st.markdown("**Plano**")
+                with p2: st.markdown("**Valor**")
+                with p3: st.markdown("**Status**")
+                with p4: st.markdown("**Ação**")
 
-            st.markdown("<hr style='margin:4px 0 12px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
+                st.markdown("<hr style='margin:4px 0 12px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
 
-            for pay in payments:
-                pr1, pr2, pr3, pr4 = st.columns([2, 1.5, 2.5, 2.5])
-                with pr1:
-                    render_html(f"<div style='font-weight:600; color:#101828;'>{pay['plan']}</div>")
-                with pr2:
-                    render_html(f"<div style='font-weight:700; color:#101828;'>{pay['amount']}</div>")
-                with pr3:
-                    if "Confirmado" in pay["status"]:
-                        render_html("<span style='background:#ECFDF3; color:#027A48; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>✓ Confirmado</span>")
-                    else:
-                        render_html("<span style='background:#FEF0C7; color:#B54708; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>Aguardando confirmação</span>")
-                with pr4:
-                    if "Confirmado" in pay["status"]:
-                        st.write("—")
-                    else:
-                        if st.button("Pagar / Enviar comprovante", key=f"btn_pay_{pay['id']}", type="primary", use_container_width=True):
-                            st.session_state["selected_plan"] = pay["plan"].lower()
-                            st.session_state["nav_view"] = "pix"
-                            st.rerun()
+                for pay in payments:
+                    pr1, pr2, pr3, pr4 = st.columns([2, 1.5, 2.5, 2.5])
+                    with pr1:
+                        render_html(f"<div style='font-weight:700; color:#101828;'>{pay['plan']}</div>")
+                    with pr2:
+                        render_html(f"<div style='font-weight:800; color:#5849E8;'>{pay['amount']}</div>")
+                    with pr3:
+                        if "Confirmado" in pay["status"]:
+                            render_html(f"<span style='display:inline-flex; align-items:center; gap:5px; background:#ECFDF3; color:#027A48; border:1px solid #A6F4C5; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:99px;'>{render_icon_svg('check_circle', 14, '#027A48')} Confirmado</span>")
+                        else:
+                            render_html(f"<span style='display:inline-flex; align-items:center; gap:5px; background:#FEF0C7; color:#B54708; border:1px solid #FDE68A; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:99px;'>{render_icon_svg('clock', 14, '#B54708')} Aguardando confirmação</span>")
+                    with pr4:
+                        if "Confirmado" in pay["status"]:
+                            st.write("—")
+                        else:
+                            if st.button("Pagar / Enviar comprovante", key=f"btn_pay_{pay['id']}", type="primary", use_container_width=True):
+                                st.session_state["selected_plan"] = pay["plan"].lower()
+                                st.session_state["nav_view"] = "pix"
+                                st.rerun()
 
     # ----------------------------------------------------------------------
     # ABA: "REVISÃO DE PAGAMENTOS PIX"
@@ -2239,9 +2651,7 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
         render_html(
             f"""
             <a href='{wa_support_url}' target='_blank' style='background:#5849E8; color:#FFFFFF !important; text-decoration:none; padding:11px 20px; border-radius:8px; font-weight:600; display:inline-flex; align-items:center; gap:8px;'>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-                </svg>
+                {render_icon_svg("whatsapp", 18, "#FFFFFF")}
                 Falar com suporte no WhatsApp
             </a>
             """
@@ -2475,9 +2885,7 @@ def screen_detalhes_empresa() -> None:
                 render_html(
                     f"""
                     <a href='{full_wa_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #25D366; background:#16A34A; color:#FFFFFF; border-radius:10px; padding:12px 18px; text-decoration:none; font-weight:700; margin:10px 0; box-shadow:0 4px 12px rgba(22, 163, 74, 0.25);'>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF">
-                            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
-                        </svg>
+                        {render_icon_svg("whatsapp", 19, "#FFFFFF")}
                         Abrir no WhatsApp
                     </a>
                     """
@@ -2999,9 +3407,7 @@ def render_esteira_prospeccao(
                 render_html(
                     f"""
                     <a href='{full_wa_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #16A34A; background:#16A34A; color:#FFFFFF !important; border-radius:10px; padding:12px 20px; text-decoration:none; font-weight:700; font-size:1rem; box-shadow:0 4px 14px rgba(22, 163, 74, 0.3);'>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF">
-                            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
-                        </svg>
+                        {render_icon_svg("whatsapp", 19, "#FFFFFF")}
                         Abrir no WhatsApp com esta Mensagem
                     </a>
                     """
@@ -3566,9 +3972,7 @@ def screen_resultados() -> None:
                     render_html(
                         f"""
                         <a href='{wa_url}' target='_blank' class='btn-wa-mock' style='display:flex; justify-content:center; align-items:center; gap:6px; background:#16A34A; color:#FFFFFF !important; border:none; padding:8px 12px; border-radius:8px; font-weight:700; text-decoration:none; font-size:0.85rem; box-shadow:0 2px 6px rgba(22, 163, 74, 0.2);'>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#FFFFFF">
-                                <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
-                            </svg>
+                            {render_icon_svg("whatsapp", 15, "#FFFFFF")}
                             Abrir WhatsApp
                         </a>
                         """
@@ -3633,13 +4037,77 @@ def screen_planos() -> None:
     user_plan = user.get("plan", "free") if user else "free"
     cur_limits = get_plan_limits(user_plan)
 
-    # Top Navbar Clean
+    # Tema Roxo/Branco Tech dedicado para Planos
+    render_html(
+        """
+        <style>
+        html, body, .stApp, [data-testid="stAppViewContainer"] {
+            background-color: #161144 !important;
+            background-image:
+                radial-gradient(circle at 14% 10%, rgba(139, 92, 246, 0.36) 0%, transparent 45%),
+                radial-gradient(circle at 86% 18%, rgba(88, 73, 232, 0.34) 0%, transparent 48%),
+                linear-gradient(180deg, #171148 0%, #1F175E 44%, #140F3D 100%) !important;
+            background-attachment: fixed !important;
+        }
+        div.stButton > button[kind="primary"] {
+            background: linear-gradient(135deg, #7C3AED 0%, #5849E8 100%) !important;
+            color: #FFFFFF !important;
+            border: 1px solid rgba(196, 181, 253, 0.45) !important;
+            border-radius: 10px !important;
+            font-weight: 700 !important;
+            box-shadow: 0 8px 22px rgba(124, 58, 237, 0.40) !important;
+            transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+        }
+        div.stButton > button[kind="primary"]:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 12px 28px rgba(124, 58, 237, 0.56) !important;
+        }
+        div.stButton > button[kind="secondary"] {
+            background: rgba(255, 255, 255, 0.11) !important;
+            color: #FFFFFF !important;
+            border: 1px solid rgba(255, 255, 255, 0.24) !important;
+            border-radius: 10px !important;
+            font-weight: 600 !important;
+            transition: all 0.18s ease !important;
+        }
+        div.stButton > button[kind="secondary"]:hover {
+            background: rgba(255, 255, 255, 0.19) !important;
+            border-color: rgba(196, 181, 253, 0.65) !important;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #FFFFFF !important;
+            border: 1px solid rgba(221, 214, 254, 0.55) !important;
+            border-radius: 20px !important;
+            padding: 24px 22px !important;
+            box-shadow: 0 22px 50px rgba(8, 5, 30, 0.42) !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+            transform: translateY(-4px) !important;
+            border-color: #A78BFA !important;
+            box-shadow: 0 26px 58px rgba(124, 58, 237, 0.34) !important;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"] div.stButton > button[kind="secondary"] {
+            background: #F5F3FF !important;
+            color: #5849E8 !important;
+            border: 1.5px solid #DDD6FE !important;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"] div.stButton > button[kind="secondary"]:hover {
+            background: #EDE9FE !important;
+            border-color: #7C3AED !important;
+            color: #4338CA !important;
+        }
+        </style>
+        """
+    )
+
+    # Top Navbar sobre fundo Roxo
     c_nav_logo, c_nav_actions = st.columns([3, 1.8])
     with c_nav_logo:
         render_html(
             f"""
             <div style="display:flex; align-items:center; padding:4px 0;">
-                {render_logo_full(32)}
+                {render_logo_full(32, dark=True)}
             </div>
             """
         )
@@ -3663,45 +4131,55 @@ def screen_planos() -> None:
     plan_status_pill = (
         f"Plano atual: {cur_limits['title']} (até {cur_limits['max_leads']} empresas/busca)"
         if user
-        else "Pagamento único via PIX · Sem mensalidades"
+        else "Pagamento único via PIX · Zero mensalidades"
     )
 
     render_html(
         f"""
-        <div style="text-align:center; max-width:720px; margin:16px auto 28px auto;">
-            <span class="lp-pill">{render_icon_svg("award", 14, "#5849E8")} {plan_status_pill}</span>
-            <h2 style="font-size:2.2rem; font-weight:800; color:#101828; letter-spacing:-0.025em; margin:0 0 10px 0;">
-                Escolha o plano ideal para escalar sua prospecção
+        <div style="text-align:center; max-width:740px; margin:16px auto 30px auto;">
+            <span style="display:inline-flex; align-items:center; gap:7px; background:rgba(167,139,250,0.18); color:#EDE9FE; border:1px solid rgba(196,181,253,0.38); font-size:0.8rem; font-weight:700; padding:6px 15px; border-radius:999px; margin-bottom:14px;">
+                {render_icon_svg("award", 15, "#C4B5FD")} {plan_status_pill}
+            </span>
+            <h2 style="font-size:2.35rem; font-weight:800; color:#FFFFFF; letter-spacing:-0.03em; margin:0 0 12px 0; line-height:1.15;">
+                Escolha o plano ideal para <span style="background:linear-gradient(90deg,#C4B5FD,#FFFFFF); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">escalar suas vendas</span>
             </h2>
-            <p style="color:#475467; font-size:1.02rem; margin:0; line-height:1.55;">
-                Você começa grátis e só faz upgrade quando quiser mais volume, planilhas em Excel/Sheets e disparo em massa. <strong>Pague uma única vez — sem assinatura recorrente.</strong>
+            <p style="color:#DDD6FE; font-size:1.02rem; margin:0; line-height:1.6;">
+                Comece grátis e desbloqueie até <strong style="color:#FFFFFF;">500 empresas por busca</strong>, planilhas Excel/Sheets e disparo em massa. <strong style="color:#FFFFFF;">Pague uma única vez no PIX — sem assinatura recorrente.</strong>
             </p>
         </div>
         """
     )
 
-    p_col1, p_col2, p_col3 = st.columns([1, 1.08, 1], gap="medium")
+    p_col1, p_col2, p_col3 = st.columns([1, 1.12, 1], gap="medium")
 
-    # STARTER (R$ 27)
+    # STARTER (R$ 27) — Branco Limpo com Acento Roxo
     with p_col1:
         with st.container(border=True):
             render_html(
-                """
+                f"""
                 <div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                        <h3 style="font-size:1.25rem; font-weight:800; color:#101828; margin:0;">Starter</h3>
-                        <span style="background:#F2F4F7; color:#475467; font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:99px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                        <span style="width:40px; height:40px; border-radius:11px; background:#F5F3FF; border:1px solid #DDD6FE; display:inline-flex; align-items:center; justify-content:center;">
+                            {render_icon_svg("bolt", 20, "#5849E8")}
+                        </span>
+                        <span style="background:#F4F3FF; color:#5849E8; border:1px solid #E9D5FF; font-size:0.73rem; font-weight:700; padding:4px 11px; border-radius:99px;">
                             Essencial
                         </span>
                     </div>
-                    <div style="font-size:2.2rem; font-weight:800; color:#101828; margin-bottom:2px;">R$ 27</div>
-                    <div style="color:#667085; font-size:0.84rem; margin-bottom:18px;">pagamento único · sem mensalidade</div>
-                    <div style="color:#344054; font-size:0.9rem; line-height:1.9; margin-bottom:24px;">
-                        ✓ <strong>Até 100 empresas</strong> por busca (10x o grátis)<br>
-                        ✓ Exportação em <strong>Excel (.xlsx) e CSV</strong><br>
-                        ✓ Cópia 1-clique para <strong>Google Sheets</strong><br>
-                        ✓ Lista completa de <strong>Disparo WhatsApp</strong><br>
-                        ✓ Sócios decisores, CNPJ e diagnóstico
+                    <h3 style="font-size:1.3rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Starter</h3>
+                    <div style="display:flex; align-items:baseline; gap:6px; margin-bottom:2px;">
+                        <span style="font-size:2.35rem; font-weight:800; color:#101828; letter-spacing:-0.03em;">R$ 27</span>
+                        <span style="font-size:0.82rem; font-weight:600; color:#5849E8;">PIX único</span>
+                    </div>
+                    <div style="color:#667085; font-size:0.83rem; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F2F4F7;">
+                        Ideal para validar campanhas e fechar os primeiros clientes
+                    </div>
+                    <div style="color:#344054; font-size:0.89rem; line-height:1.95; margin-bottom:22px;">
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Até 100 empresas</strong> por busca (10x o grátis)</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Exportação em <strong>Excel (.xlsx) e CSV</strong></span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Cópia 1-clique para <strong>Google Sheets</strong></span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Lista completa de <strong>Disparo WhatsApp</strong></span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Sócios decisores, CNPJ e diagnóstico</span></div>
                     </div>
                 </div>
                 """
@@ -3711,27 +4189,35 @@ def screen_planos() -> None:
                 st.session_state["nav_view"] = "pix"
                 st.rerun()
 
-    # PRO (R$ 47) - DESTAQUE
+    # PRO (R$ 47) — DESTAQUE CENTRAL COM CABEÇALHO GRADIENTE ROXO VIBRANTE
     with p_col2:
         with st.container(border=True):
             render_html(
-                """
+                f"""
                 <div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                        <h3 style="font-size:1.35rem; font-weight:800; color:#5849E8; margin:0;">PRO</h3>
-                        <span style="background:#EEECFD; color:#5849E8; font-size:0.74rem; font-weight:700; padding:4px 10px; border-radius:99px;">
-                            Mais escolhido
-                        </span>
+                    <div style="background:linear-gradient(145deg, #2E1065 0%, #4C3AE3 52%, #7C3AED 100%); border-radius:14px; padding:18px 18px 16px 18px; margin-bottom:16px; color:#FFFFFF; box-shadow:0 12px 26px rgba(88,73,232,0.28);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <span style="width:40px; height:40px; border-radius:11px; background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28); display:inline-flex; align-items:center; justify-content:center;">
+                                {render_icon_svg("crown", 20, "#FFFFFF")}
+                            </span>
+                            <span style="background:#FFFFFF; color:#5849E8; font-size:0.74rem; font-weight:800; padding:4px 12px; border-radius:99px; letter-spacing:0.02em;">
+                                MAIS ESCOLHIDO
+                            </span>
+                        </div>
+                        <h3 style="font-size:1.4rem; font-weight:800; color:#FFFFFF; margin:0 0 2px 0;">PRO Vitalício</h3>
+                        <div style="display:flex; align-items:baseline; gap:8px;">
+                            <span style="font-size:2.55rem; font-weight:800; color:#FFFFFF; letter-spacing:-0.03em;">R$ 47</span>
+                            <span style="font-size:0.84rem; font-weight:600; color:#DDD6FE;">pagamento único</span>
+                        </div>
+                        <div style="color:#EDE9FE; font-size:0.82rem; margin-top:4px;">Melhor custo-benefício para prospecção recorrente</div>
                     </div>
-                    <div style="font-size:2.4rem; font-weight:800; color:#101828; margin-bottom:2px;">R$ 47</div>
-                    <div style="color:#667085; font-size:0.84rem; margin-bottom:18px;">pagamento único · acesso vitalício</div>
-                    <div style="color:#101828; font-size:0.9rem; line-height:1.9; margin-bottom:24px;">
-                        ✓ <strong>Até 250 empresas</strong> por busca (25x o grátis)<br>
-                        ✓ Buscas ilimitadas em <strong>75+ cidades</strong><br>
-                        ✓ Exportação livre em <strong>Excel, CSV e Sheets</strong><br>
-                        ✓ Lista de disparo com <strong>Empresa + Sócio</strong><br>
-                        ✓ <strong>Esteira Rápida</strong> + Scripts com tags dinâmicas<br>
-                        ✓ Mini-CRM completo com funil de vendas
+                    <div style="color:#101828; font-size:0.9rem; line-height:1.95; margin-bottom:20px; padding:0 2px;">
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Até 250 empresas</strong> por busca (25x o grátis)</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Buscas ilimitadas em <strong>75+ cidades</strong></span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Exportação livre em <strong>Excel, CSV e Sheets</strong></span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Lista de disparo com <strong>Empresa + Sócio</strong></span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Esteira Rápida</strong> + Scripts com tags dinâmicas</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Mini-CRM completo com funil de vendas</span></div>
                     </div>
                 </div>
                 """
@@ -3741,26 +4227,34 @@ def screen_planos() -> None:
                 st.session_state["nav_view"] = "pix"
                 st.rerun()
 
-    # ENTERPRISE (R$ 97)
+    # ENTERPRISE (R$ 97) — Executivo Escala Máxima
     with p_col3:
         with st.container(border=True):
             render_html(
-                """
+                f"""
                 <div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                        <h3 style="font-size:1.25rem; font-weight:800; color:#101828; margin:0;">Enterprise</h3>
-                        <span style="background:#ECFDF3; color:#027A48; font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:99px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                        <span style="width:40px; height:40px; border-radius:11px; background:#1E1B4B; display:inline-flex; align-items:center; justify-content:center;">
+                            {render_icon_svg("rocket", 20, "#C4B5FD")}
+                        </span>
+                        <span style="background:#ECFDF3; color:#027A48; border:1px solid #A6F4C5; font-size:0.73rem; font-weight:700; padding:4px 11px; border-radius:99px;">
                             Alta Escala
                         </span>
                     </div>
-                    <div style="font-size:2.2rem; font-weight:800; color:#101828; margin-bottom:2px;">R$ 97</div>
-                    <div style="color:#667085; font-size:0.84rem; margin-bottom:18px;">pagamento único · acesso vitalício</div>
-                    <div style="color:#344054; font-size:0.9rem; line-height:1.9; margin-bottom:24px;">
-                        ✓ <strong>Até 500 empresas</strong> por busca (50x o grátis)<br>
-                        ✓ Exportações massivas de grandes volumes<br>
-                        ✓ Todos os recursos do plano PRO liberados<br>
-                        ✓ Roteiros avançados de vendas B2B<br>
-                        ✓ <strong>Suporte prioritário</strong> direto no WhatsApp
+                    <h3 style="font-size:1.3rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Enterprise</h3>
+                    <div style="display:flex; align-items:baseline; gap:6px; margin-bottom:2px;">
+                        <span style="font-size:2.35rem; font-weight:800; color:#101828; letter-spacing:-0.03em;">R$ 97</span>
+                        <span style="font-size:0.82rem; font-weight:600; color:#5849E8;">vitalício</span>
+                    </div>
+                    <div style="color:#667085; font-size:0.83rem; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F2F4F7;">
+                        Para agências, SDRs e operações comerciais de alto volume
+                    </div>
+                    <div style="color:#344054; font-size:0.89rem; line-height:1.95; margin-bottom:22px;">
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Até 500 empresas</strong> por busca (50x o grátis)</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Exportações massivas sem limite</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Todos os recursos do plano PRO liberados</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span>Roteiros avançados de vendas B2B</span></div>
+                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#5849E8")} <span><strong>Suporte prioritário</strong> direto no WhatsApp</span></div>
                     </div>
                 </div>
                 """
@@ -3770,59 +4264,82 @@ def screen_planos() -> None:
                 st.session_state["nav_view"] = "pix"
                 st.rerun()
 
-    # Comparativo Rápido e Didático (Gratuito vs Upgrade)
+    # Faixa de Confiança Tech
     render_html(
         f"""
-        <div style="background:#FFFFFF; border:1px solid #EAECF0; border-radius:14px; padding:22px 24px; margin-top:26px;">
-            <div style="font-size:1.05rem; font-weight:800; color:#101828; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
-                {render_icon_svg("table", 18, "#5849E8")} Comparativo rápido: Conta Gratuita vs. Upgrade
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin:24px 0 22px 0;">
+            <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(196,181,253,0.24); border-radius:14px; padding:14px 16px; display:flex; align-items:center; gap:12px; color:#FFFFFF;">
+                <span style="width:36px; height:36px; border-radius:10px; background:rgba(167,139,250,0.20); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">{render_icon_svg("shield_check", 18, "#E9D5FF")}</span>
+                <div style="font-size:0.83rem; line-height:1.35;"><strong>CNPJ Verificado</strong><br><span style="color:#C4B5FD;">Qyxel Soluções · Banco Inter</span></div>
+            </div>
+            <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(196,181,253,0.24); border-radius:14px; padding:14px 16px; display:flex; align-items:center; gap:12px; color:#FFFFFF;">
+                <span style="width:36px; height:36px; border-radius:10px; background:rgba(167,139,250,0.20); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">{render_icon_svg("bolt", 18, "#E9D5FF")}</span>
+                <div style="font-size:0.83rem; line-height:1.35;"><strong>Liberação Rápida</strong><br><span style="color:#C4B5FD;">Ativação em minutos via PIX</span></div>
+            </div>
+            <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(196,181,253,0.24); border-radius:14px; padding:14px 16px; display:flex; align-items:center; gap:12px; color:#FFFFFF;">
+                <span style="width:36px; height:36px; border-radius:10px; background:rgba(167,139,250,0.20); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">{render_icon_svg("credit_card", 18, "#E9D5FF")}</span>
+                <div style="font-size:0.83rem; line-height:1.35;"><strong>Sem Mensalidade</strong><br><span style="color:#C4B5FD;">Pagamento único sem surpresas</span></div>
+            </div>
+        </div>
+        """
+    )
+
+    # Comparativo Rápido e Didático (Card Branco Nítido sobre Fundo Roxo)
+    render_html(
+        f"""
+        <div style="background:#FFFFFF; border:1px solid rgba(221,214,254,0.7); border-radius:18px; padding:24px 26px; box-shadow:0 20px 46px rgba(8,5,30,0.36);">
+            <div style="font-size:1.08rem; font-weight:800; color:#101828; margin-bottom:16px; display:flex; align-items:center; gap:9px;">
+                <span style="width:32px; height:32px; border-radius:8px; background:#F5F3FF; border:1px solid #DDD6FE; display:inline-flex; align-items:center; justify-content:center;">
+                    {render_icon_svg("table", 17, "#5849E8")}
+                </span>
+                Comparativo detalhado: Conta Gratuita vs. Upgrade
             </div>
             <div style="overflow-x:auto;">
-                <table style="width:100%; border-collapse:collapse; font-size:0.88rem; color:#344054;">
+                <table style="width:100%; border-collapse:collapse; font-size:0.89rem; color:#344054;">
                     <thead>
                         <tr style="border-bottom:2px solid #EAECF0; text-align:left; color:#667085; font-size:0.78rem; text-transform:uppercase;">
-                            <th style="padding:10px 8px;">Recurso</th>
-                            <th style="padding:10px 8px; text-align:center;">Gratuito (R$ 0)</th>
-                            <th style="padding:10px 8px; text-align:center;">Starter (R$ 27)</th>
-                            <th style="padding:10px 8px; text-align:center; color:#5849E8;">PRO (R$ 47)</th>
-                            <th style="padding:10px 8px; text-align:center;">Enterprise (R$ 97)</th>
+                            <th style="padding:12px 10px;">Recurso</th>
+                            <th style="padding:12px 10px; text-align:center;">Gratuito (R$ 0)</th>
+                            <th style="padding:12px 10px; text-align:center;">Starter (R$ 27)</th>
+                            <th style="padding:12px 10px; text-align:center; background:#F5F3FF; color:#5849E8; border-radius:10px 10px 0 0;">PRO (R$ 47)</th>
+                            <th style="padding:12px 10px; text-align:center;">Enterprise (R$ 97)</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr style="border-bottom:1px solid #F2F4F7;">
-                            <td style="padding:10px 8px; font-weight:600;">Empresas por busca</td>
-                            <td style="padding:10px 8px; text-align:center;">Até 10</td>
-                            <td style="padding:10px 8px; text-align:center; font-weight:700;">Até 100</td>
-                            <td style="padding:10px 8px; text-align:center; font-weight:800; color:#5849E8;">Até 250</td>
-                            <td style="padding:10px 8px; text-align:center; font-weight:700;">Até 500</td>
+                            <td style="padding:12px 10px; font-weight:600; color:#101828;">Empresas por busca</td>
+                            <td style="padding:12px 10px; text-align:center;">Até 10</td>
+                            <td style="padding:12px 10px; text-align:center; font-weight:700;">Até 100</td>
+                            <td style="padding:12px 10px; text-align:center; font-weight:800; color:#5849E8; background:#FAF8FF;">Até 250</td>
+                            <td style="padding:12px 10px; text-align:center; font-weight:700;">Até 500</td>
                         </tr>
                         <tr style="border-bottom:1px solid #F2F4F7;">
-                            <td style="padding:10px 8px; font-weight:600;">WhatsApp direto + Sócio Decisor + CNPJ</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                            <td style="padding:12px 10px; font-weight:600; color:#101828;">WhatsApp direto + Sócio Decisor + CNPJ</td>
+                            <td style="padding:12px 10px; text-align:center;">{render_icon_svg("check_circle", 17, "#16A34A")}</td>
+                            <td style="padding:12px 10px; text-align:center;">{render_icon_svg("check_circle", 17, "#16A34A")}</td>
+                            <td style="padding:12px 10px; text-align:center; background:#FAF8FF;">{render_icon_svg("check_circle", 17, "#5849E8")}</td>
+                            <td style="padding:12px 10px; text-align:center;">{render_icon_svg("check_circle", 17, "#16A34A")}</td>
                         </tr>
                         <tr style="border-bottom:1px solid #F2F4F7;">
-                            <td style="padding:10px 8px; font-weight:600;">Exportar Excel (.xlsx) e CSV</td>
-                            <td style="padding:10px 8px; text-align:center; color:#98A2B3;">—</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                            <td style="padding:12px 10px; font-weight:600; color:#101828;">Exportar Excel (.xlsx) e CSV</td>
+                            <td style="padding:12px 10px; text-align:center; color:#98A2B3;">—</td>
+                            <td style="padding:12px 10px; text-align:center;">{render_icon_svg("check_circle", 17, "#16A34A")}</td>
+                            <td style="padding:12px 10px; text-align:center; background:#FAF8FF;">{render_icon_svg("check_circle", 17, "#5849E8")}</td>
+                            <td style="padding:12px 10px; text-align:center;">{render_icon_svg("check_circle", 17, "#16A34A")}</td>
                         </tr>
                         <tr style="border-bottom:1px solid #F2F4F7;">
-                            <td style="padding:10px 8px; font-weight:600;">Copiar 1-clique para Disparo & Google Sheets</td>
-                            <td style="padding:10px 8px; text-align:center; color:#98A2B3;">—</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                            <td style="padding:12px 10px; font-weight:600; color:#101828;">Copiar 1-clique para Disparo & Google Sheets</td>
+                            <td style="padding:12px 10px; text-align:center; color:#98A2B3;">—</td>
+                            <td style="padding:12px 10px; text-align:center;">{render_icon_svg("check_circle", 17, "#16A34A")}</td>
+                            <td style="padding:12px 10px; text-align:center; background:#FAF8FF;">{render_icon_svg("check_circle", 17, "#5849E8")}</td>
+                            <td style="padding:12px 10px; text-align:center;">{render_icon_svg("check_circle", 17, "#16A34A")}</td>
                         </tr>
                         <tr>
-                            <td style="padding:10px 8px; font-weight:600;">Esteira Rápida + Scripts Personalizados</td>
-                            <td style="padding:10px 8px; text-align:center;">Básico</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓ Completo</td>
-                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓ Completo + VIP</td>
+                            <td style="padding:12px 10px; font-weight:600; color:#101828;">Esteira Rápida + Scripts Personalizados</td>
+                            <td style="padding:12px 10px; text-align:center; color:#667085;">Básico</td>
+                            <td style="padding:12px 10px; text-align:center;">{render_icon_svg("check_circle", 17, "#16A34A")}</td>
+                            <td style="padding:12px 10px; text-align:center; font-weight:700; color:#5849E8; background:#FAF8FF;">Completo</td>
+                            <td style="padding:12px 10px; text-align:center; font-weight:700; color:#16A34A;">Completo + VIP</td>
                         </tr>
                     </tbody>
                 </table>
@@ -3832,7 +4349,7 @@ def screen_planos() -> None:
     )
 
     if not user:
-        st.markdown("<div style='margin-top:16px;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='margin-top:20px;'></div>", unsafe_allow_html=True)
         _, c_free_try, _ = st.columns([1.2, 2, 1.2])
         with c_free_try:
             if st.button("Prefere testar primeiro? Criar conta gratuita →", key="btn_plans_try_free", use_container_width=True):
@@ -3842,12 +4359,75 @@ def screen_planos() -> None:
 
 
 # ==============================================================================
-# PAGAMENTO PIX SIMPLIFICADO E DIDÁTICO
+# PAGAMENTO PIX PREMIUM — CHECKOUT TECH ROXO/BRANCO
 # ==============================================================================
 def screen_pix() -> None:
     selected_plan = st.session_state.get("selected_plan", "pro")
     user = st.session_state.get("current_user")
     user_email = user.get("email", "") if user else ""
+
+    # Tema Roxo/Branco Tech dedicado para Checkout PIX
+    render_html(
+        """
+        <style>
+        html, body, .stApp, [data-testid="stAppViewContainer"] {
+            background-color: #151042 !important;
+            background-image:
+                radial-gradient(circle at 15% 12%, rgba(139, 92, 246, 0.36) 0%, transparent 44%),
+                radial-gradient(circle at 85% 20%, rgba(88, 73, 232, 0.34) 0%, transparent 46%),
+                linear-gradient(180deg, #171148 0%, #1E165A 48%, #130E3B 100%) !important;
+            background-attachment: fixed !important;
+        }
+        div.stButton > button[kind="primary"] {
+            background: linear-gradient(135deg, #7C3AED 0%, #5849E8 100%) !important;
+            color: #FFFFFF !important;
+            border: 1px solid rgba(196, 181, 253, 0.45) !important;
+            border-radius: 10px !important;
+            font-weight: 700 !important;
+            box-shadow: 0 8px 22px rgba(124, 58, 237, 0.38) !important;
+        }
+        div.stButton > button[kind="secondary"] {
+            background: rgba(255, 255, 255, 0.11) !important;
+            color: #FFFFFF !important;
+            border: 1px solid rgba(255, 255, 255, 0.24) !important;
+            border-radius: 10px !important;
+            font-weight: 600 !important;
+        }
+        div.stButton > button[kind="secondary"]:hover {
+            background: rgba(255, 255, 255, 0.18) !important;
+            border-color: rgba(196, 181, 253, 0.65) !important;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #FFFFFF !important;
+            border: 1px solid rgba(221, 214, 254, 0.65) !important;
+            border-radius: 20px !important;
+            padding: 26px 24px !important;
+            box-shadow: 0 24px 56px rgba(8, 5, 30, 0.45) !important;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"] div.stButton > button[kind="secondary"] {
+            background: #F5F3FF !important;
+            color: #5849E8 !important;
+            border: 1.5px solid #DDD6FE !important;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"] div.stButton > button[kind="secondary"]:hover {
+            background: #EDE9FE !important;
+            border-color: #7C3AED !important;
+        }
+        .vf-corner {
+            border-color: #5849E8 !important;
+        }
+        .pix-viewfinder {
+            background: linear-gradient(135deg, #FAF8FF 0%, #F5F3FF 100%) !important;
+            border: 1.5px solid #DDD6FE !important;
+            box-shadow: 0 10px 26px rgba(88, 73, 232, 0.12) !important;
+        }
+        .pix-step-num {
+            background: linear-gradient(135deg, #7C3AED 0%, #5849E8 100%) !important;
+            box-shadow: 0 4px 10px rgba(88, 73, 232, 0.28) !important;
+        }
+        </style>
+        """
+    )
 
     plan_catalog = {
         "starter": {
@@ -3892,20 +4472,39 @@ def screen_pix() -> None:
     val_str = p_info["val_str"]
     val_float = p_info["val_float"]
 
-    # Barra superior limpa
-    top_l, top_r = st.columns([3, 1.3])
+    # Barra superior limpa sobre fundo roxo
+    top_l, top_r = st.columns([3, 1.35])
     with top_l:
-        render_html(f"<div style='display:flex; align-items:center; padding-top:4px;'>{render_logo_full(30)}</div>")
+        render_html(f"<div style='display:flex; align-items:center; padding-top:4px;'>{render_logo_full(32, dark=True)}</div>")
     with top_r:
         if st.button("← Voltar aos planos", key="btn_close_pix_x", use_container_width=True):
             st.session_state["nav_view"] = "plans"
             st.rerun()
 
+    # Registra ou recupera pedido no banco de dados
+    order_id = create_payment_order(user_email or "cliente@qyxel.com.br", plan_title, val_str)
+    pix_code = generate_pix_payload(amount=val_float, txid=plan_title)
+    qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=240x240&data={quote(pix_code)}"
+
+    # Header de Checkout Tech com Barra de Progresso de 3 Etapas
     render_html(
-        """
-        <div style="margin:12px 0 18px 0;">
-            <h2 style="font-size:1.75rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Finalizar upgrade via PIX</h2>
-            <p style="color:#667085; font-size:0.95rem; margin:0;">Rápido, seguro e sem mensalidades. Ativação direta na sua conta em poucos minutos.</p>
+        f"""
+        <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(196,181,253,0.28); border-radius:18px; padding:20px 24px; margin:14px 0 18px 0; backdrop-filter:blur(10px);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div>
+                    <div style="display:inline-flex; align-items:center; gap:7px; color:#C4B5FD; font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
+                        {render_icon_svg("lock", 14, "#C4B5FD")} Checkout Seguro via PIX · Pedido #{order_id}
+                    </div>
+                    <h2 style="font-size:1.75rem; font-weight:800; color:#FFFFFF; margin:0; letter-spacing:-0.02em;">Finalizar upgrade para o Plano {plan_title}</h2>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:0.8rem; font-weight:600;">
+                    <span style="display:inline-flex; align-items:center; gap:6px; background:#5849E8; color:#FFFFFF; padding:6px 12px; border-radius:99px; border:1px solid rgba(196,181,253,0.45);">1. Pagar PIX</span>
+                    <span style="color:#A78BFA;">→</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.12); color:#EDE9FE; padding:6px 12px; border-radius:99px;">2. Confirmar e-mail</span>
+                    <span style="color:#A78BFA;">→</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.12); color:#EDE9FE; padding:6px 12px; border-radius:99px;">3. Liberação rápida</span>
+                </div>
+            </div>
         </div>
         """
     )
@@ -3927,36 +4526,35 @@ def screen_pix() -> None:
 
     st.markdown("<div style='margin-bottom:14px;'></div>", unsafe_allow_html=True)
 
-    # Registra ou recupera pedido no banco de dados
-    order_id = create_payment_order(user_email or "cliente@qyxel.com.br", plan_title, val_str)
-    pix_code = generate_pix_payload(amount=val_float, txid=plan_title)
-    qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=240x240&data={quote(pix_code)}"
-
     col_info, col_pay = st.columns([1.05, 1.15], gap="large")
 
-    # COLUNA ESQUERDA: Resumo + Passo a Passo Didático
+    # COLUNA ESQUERDA: Card Roxo Resumo + Passo a Passo Didático + Recebedor Verificado
     with col_info:
         with st.container(border=True):
-            perks_html = "".join(f"<div style='margin-bottom:6px;'>✓ {item}</div>" for item in p_info["perks"])
+            perks_html = "".join(
+                f"<div style='display:flex; align-items:center; gap:8px; margin-bottom:7px; color:#F5F3FF;'>{render_icon_svg('check_circle', 15, '#34D399')} <span>{item}</span></div>"
+                for item in p_info["perks"]
+            )
             render_html(
                 f"""
                 <div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <span style="background:#EEECFD; color:#5849E8; font-size:0.75rem; font-weight:800; padding:4px 10px; border-radius:99px;">
-                            PLANO {plan_title}
-                        </span>
-                        <span style="font-size:0.8rem; color:#667085; font-weight:600;">Pedido #{order_id}</span>
+                    <div style="background:linear-gradient(145deg, #2E1065 0%, #4C3AE3 58%, #7C3AED 100%); border-radius:16px; padding:20px; color:#FFFFFF; margin-bottom:20px; box-shadow:0 14px 30px rgba(88,73,232,0.28);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                            <span style="background:rgba(255,255,255,0.18); color:#FFFFFF; border:1px solid rgba(255,255,255,0.3); font-size:0.74rem; font-weight:800; padding:4px 12px; border-radius:99px; letter-spacing:0.04em;">
+                                PLANO {plan_title}
+                            </span>
+                            <span style="font-size:0.78rem; color:#DDD6FE; font-weight:600;">Pedido #{order_id}</span>
+                        </div>
+                        <div style="font-size:2.35rem; font-weight:800; color:#FFFFFF; letter-spacing:-0.03em; margin:4px 0 2px 0;">{val_str}</div>
+                        <div style="color:#DDD6FE; font-size:0.84rem; margin-bottom:16px;">{p_info['subtitle']}</div>
+                        <div style="background:rgba(15,13,46,0.28); border:1px solid rgba(255,255,255,0.16); border-radius:12px; padding:14px; font-size:0.86rem;">
+                            <div style="font-weight:700; color:#FFFFFF; margin-bottom:9px;">Incluso no seu upgrade:</div>
+                            {perks_html}
+                        </div>
                     </div>
-                    <div style="font-size:2.1rem; font-weight:800; color:#101828; margin:4px 0 2px 0;">{val_str}</div>
-                    <div style="color:#667085; font-size:0.84rem; margin-bottom:16px;">{p_info['subtitle']}</div>
 
-                    <div style="background:#F8FAFC; border:1px solid #EAECF0; border-radius:10px; padding:14px; font-size:0.88rem; color:#344054; margin-bottom:20px;">
-                        <div style="font-weight:700; color:#101828; margin-bottom:8px;">O que será liberado na sua conta:</div>
-                        {perks_html}
-                    </div>
-
-                    <div style="font-weight:800; font-size:0.95rem; color:#101828; margin-bottom:12px;">
-                        Como ativar em 3 passos simples
+                    <div style="font-weight:800; font-size:0.96rem; color:#101828; margin-bottom:12px; display:flex; align-items:center; gap:7px;">
+                        {render_icon_svg("bolt", 16, "#5849E8")} Como ativar em 3 passos simples
                     </div>
                     <div class="pix-step-item">
                         <div class="pix-step-num">1</div>
@@ -3980,8 +4578,11 @@ def screen_pix() -> None:
                         </div>
                     </div>
 
-                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px; font-size:0.82rem; color:#475467; line-height:1.6;">
-                        <div style="font-weight:700; color:#101828; margin-bottom:4px; display:flex; align-items:center; gap:6px;">{render_icon_svg("shield", 15, "#5849E8")} Dados oficiais do recebedor</div>
+                    <div style="background:#F8F7FF; border:1px solid #DDD6FE; border-radius:12px; padding:13px 15px; font-size:0.82rem; color:#475467; line-height:1.6;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                            <span style="font-weight:700; color:#101828; display:inline-flex; align-items:center; gap:6px;">{render_icon_svg("shield_check", 16, "#5849E8")} Recebedor Oficial</span>
+                            <span style="background:#DCFCE7; color:#15803D; font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:99px;">Verificado</span>
+                        </div>
                         <div><strong>Favorecido:</strong> Qyxel Soluções Digitais</div>
                         <div><strong>CNPJ:</strong> 39.903.641/0001-91 · <strong>Banco Inter</strong></div>
                     </div>
@@ -3989,26 +4590,27 @@ def screen_pix() -> None:
                 """
             )
 
-    # COLUNA DIREITA: QR Code + Cópia 1-Clique + Confirmação Rápida
+    # COLUNA DIREITA: QR Code com Viewfinder Roxo + Cópia 1-Clique + Confirmação Rápida
     with col_pay:
         with st.container(border=True):
             render_html(
                 f"""
                 <div style="text-align:center;">
-                    <div class="pix-badge-status" style="margin-bottom:10px;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"/>
-                            <polyline points="12 6 12 12 16 14"/>
-                        </svg>
-                        Aguardando pagamento · {val_str}
+                    <div class="pix-badge-status" style="margin-bottom:12px; border:1px solid #DDD6FE;">
+                        <span class="qyxel-live-dot"></span>
+                        {render_icon_svg("clock", 15, "#5849E8")}
+                        Aguardando pagamento · <strong>{val_str}</strong>
                     </div>
 
-                    <div class="pix-viewfinder" style="margin:10px auto 16px auto;">
+                    <div class="pix-viewfinder" style="margin:6px auto 14px auto;">
                         <div class="vf-corner vf-tl"></div>
                         <div class="vf-corner vf-tr"></div>
                         <div class="vf-corner vf-bl"></div>
                         <div class="vf-corner vf-br"></div>
-                        <img src="{qr_url}" alt="QR Code PIX Banco Inter" style="width:185px; height:185px; display:block; mix-blend-mode:multiply;" />
+                        <img src="{qr_url}" alt="QR Code PIX Banco Inter" style="width:192px; height:192px; display:block; mix-blend-mode:multiply;" />
+                    </div>
+                    <div style="font-size:0.8rem; color:#667085; margin-bottom:14px; display:inline-flex; align-items:center; gap:5px;">
+                        {render_icon_svg("qr", 14, "#5849E8")} Aponte a câmera do app do seu banco ou copie o código abaixo
                     </div>
                 </div>
                 """
@@ -4041,13 +4643,9 @@ def screen_pix() -> None:
 
             render_html(
                 f"""
-                <div style="margin:10px 0 12px 0;">
-                    <a href="{wa_pay_url}" target="_blank" style="display:flex; justify-content:center; align-items:center; gap:8px; background:#5849E8; color:#FFFFFF !important; border-radius:10px; padding:13px 18px; font-weight:700; font-size:0.95rem; text-decoration:none; box-shadow:0 4px 12px rgba(88,73,232,0.28);">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                            <polyline points="17 8 12 3 7 8"/>
-                            <line x1="12" y1="3" x2="12" y2="15"/>
-                        </svg>
+                <div style="margin:12px 0 12px 0;">
+                    <a href="{wa_pay_url}" target="_blank" style="display:flex; justify-content:center; align-items:center; gap:9px; background:linear-gradient(135deg, #7C3AED 0%, #5849E8 100%); color:#FFFFFF !important; border-radius:11px; padding:14px 18px; font-weight:700; font-size:0.96rem; text-decoration:none; box-shadow:0 10px 24px rgba(88,73,232,0.34);">
+                        {render_icon_svg("upload", 18, "#FFFFFF")}
                         Já fiz o PIX · Enviar comprovante no WhatsApp →
                     </a>
                 </div>
