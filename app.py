@@ -4,7 +4,7 @@ Implementação visual e funcional baseada nos mockups oficiais:
 - Mockup 1: Landing Page / Hero (Encontre empresas para prospectar + Preview Tablet do App)
 - Mockup 2: Dashboard "Minhas buscas" com tabela de histórico e CTA "+ Nova busca"
 - Mockup 3: Dashboard "Leads salvos" com campo de busca e botão "Abrir no WhatsApp"
-- Mockup 4: "Escolha seu plano" (Starter R$ 37, PRO R$ 97, Enterprise R$ 197)
+- Mockup 4: "Escolha seu plano" (Starter R$ 27, PRO R$ 47, Enterprise R$ 97)
 - Mockup 5: "Pagar com PIX" (Aguardando confirmação, QR Code oficial, Copiar código, Enviar comprovante)
 - Mockup 6: "Entrar no Qyxel Leads" (Continuar com Google, E-mail e Senha com visualização)
 - Mockup 7: "Detalhes da empresa" (Endereço, Bairro, CEP, Avaliações, Salvar lead, WhatsApp, Maps)
@@ -647,6 +647,134 @@ render_html(
     }
 
     /* ==========================================================================
+       LANDING PAGE MODERNA & COMPONENTES DIDÁTICOS
+       ========================================================================== */
+    .lp-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #F4F3FF;
+        color: #5849E8;
+        border: 1px solid #DDD6FE;
+        font-size: 0.8rem;
+        font-weight: 700;
+        padding: 5px 14px;
+        border-radius: 999px;
+        margin-bottom: 16px;
+        letter-spacing: 0.01em;
+    }
+    .lp-stat-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 14px;
+        background: #FFFFFF;
+        border: 1px solid #EAECF0;
+        border-radius: 16px;
+        padding: 20px 24px;
+        margin: 36px 0;
+        box-shadow: 0 2px 10px rgba(16, 24, 40, 0.03);
+    }
+    .lp-stat-item {
+        text-align: center;
+        padding: 4px 8px;
+    }
+    .lp-stat-num {
+        font-size: 1.65rem;
+        font-weight: 800;
+        color: #101828;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+    }
+    .lp-stat-lbl {
+        font-size: 0.82rem;
+        color: #667085;
+        margin-top: 4px;
+        font-weight: 500;
+    }
+    .lp-section-head {
+        text-align: center;
+        max-width: 680px;
+        margin: 48px auto 28px auto;
+    }
+    .lp-section-title {
+        font-size: 1.95rem;
+        font-weight: 800;
+        color: #101828;
+        letter-spacing: -0.025em;
+        margin: 8px 0 10px 0;
+        line-height: 1.2;
+    }
+    .lp-section-sub {
+        color: #475467;
+        font-size: 0.98rem;
+        line-height: 1.55;
+        margin: 0;
+    }
+    .lp-card {
+        background: #FFFFFF;
+        border: 1px solid #EAECF0;
+        border-radius: 14px;
+        padding: 22px;
+        height: 100%;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .lp-card:hover {
+        border-color: #C7D2FE;
+        box-shadow: 0 8px 24px rgba(88, 73, 232, 0.07);
+    }
+    .lp-icon-box {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #F4F3FF;
+        color: #5849E8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        margin-bottom: 14px;
+        border: 1px solid #EBE9FE;
+    }
+    .didactic-callout {
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-left: 4px solid #5849E8;
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin-bottom: 18px;
+        color: #334155;
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+    .upgrade-soft-banner {
+        background: linear-gradient(135deg, #F5F3FF 0%, #EEF2FF 100%);
+        border: 1px solid #C7D2FE;
+        border-radius: 14px;
+        padding: 18px 22px;
+        margin: 14px 0 18px 0;
+    }
+    .pix-step-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+    .pix-step-num {
+        width: 26px;
+        height: 26px;
+        min-width: 26px;
+        border-radius: 999px;
+        background: #5849E8;
+        color: #FFFFFF;
+        font-size: 0.8rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 1px;
+    }
+
+    /* ==========================================================================
        RESPONSIVIDADE MOBILE & TABLET (TELAS ATÉ 768px E 480px)
        ========================================================================== */
     @media (max-width: 768px) {
@@ -832,7 +960,7 @@ def render_logo_mark(size: int = 36) -> str:
     return f'<a href="?nav=home" target="_self" title="Ir para a página principal" style="text-decoration:none; display:inline-flex; align-items:center; cursor:pointer;"><img src="https://qyxel.com.br/LogoSymbol.png" width="{size}" height="{size}" alt="Qyxel" style="vertical-align:middle; display:inline-block;" /></a>'
 
 
-def render_roi_calculator(total_leads: int = 50, plan_price: float = 37.0) -> None:
+def render_roi_calculator(total_leads: int = 50, plan_price: float = 27.0) -> None:
     """Renderiza calculadora persuasiva e transparente de Retorno sobre Investimento (ROI)."""
     leads_count = max(10, total_leads)
     taxa_fechamento_pct = 4.0  # 4% é a média de fechamento B2B via WhatsApp
@@ -892,14 +1020,14 @@ def init_session_state() -> None:
         if nav_req:
             user = st.session_state.get("current_user")
             if nav_req == "home":
-                st.session_state["nav_view"] = "my_searches" if user else "home"
+                st.session_state["nav_view"] = "search" if user else "home"
             elif nav_req in ("my_searches", "search", "plans", "saved_leads", "account", "payments", "auth", "ready_lists", "leads"):
                 st.session_state["nav_view"] = nav_req
 
         # Restauração automática de busca por URL (previne perda no F5 ou mobile reload)
         q_nicho = st.query_params.get("nicho")
         q_cid = st.query_params.get("cidade")
-        if q_nicho and q_cid:
+        if q_nicho and q_cid and st.query_params.get("nav") == "leads":
             st.session_state["search_segmento"] = q_nicho
             cid_clean = q_cid.split(" - ")[0]
             est_clean = q_cid.split(" - ")[1] if " - " in q_cid else "SP"
@@ -910,16 +1038,9 @@ def init_session_state() -> None:
                 st.session_state["leads_df"] = df_auto
                 st.session_state["nav_view"] = "leads"
 
-        # Captura login via Google a partir do clique
-        if st.query_params.get("action") == "google_login":
-            google_user = {
-                "id": 99,
-                "name": "Wallan Peixoto",
-                "email": "wallan@qyxel.com.br",
-                "plan": "pro",
-            }
-            st.session_state["current_user"] = google_user
-            st.session_state["nav_view"] = "my_searches"
+        if st.query_params.get("action") == "register":
+            st.session_state["auth_mode"] = "register"
+            st.session_state["nav_view"] = "auth"
     except Exception:
         pass
 
@@ -927,11 +1048,11 @@ def init_session_state() -> None:
         "current_user": None,
         "nav_view": "home",  # home | search | my_searches | saved_leads | plans | pix | auth | reset_password | details | payments | admin_pix | account | help
         "selected_plan": "pro",  # starter | pro | enterprise
-        "auth_mode": "login",
+        "auth_mode": "register",
         "search_segmento": "Restaurantes",
         "search_cidade": "São Paulo",
         "search_estado": "SP",
-        "search_limite": 25,
+        "search_limite": 10,
         "filter_only_mobile": False,
         "filter_no_website": False,
         "filter_min_rating": "Todas",
@@ -941,6 +1062,7 @@ def init_session_state() -> None:
         "saved_leads_query": "",
         "selected_lead": None,
         "export_modal_open": False,
+        "just_registered": False,
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -948,18 +1070,22 @@ def init_session_state() -> None:
 
 
 # ==============================================================================
-# MOCKUP 1: Landing Page / Hero (Topo do anexo)
+# LANDING PAGE MODERNA DE ALTA CONVERSÃO
 # ==============================================================================
 def screen_home_hero() -> None:
     user = st.session_state.get("current_user")
 
-    # Header Limpo (Mockup 1)
-    col_nav_l, col_nav_r1, col_nav_r2 = st.columns([4, 1.2, 1.2])
+    # 1. Navbar Clean
+    if user:
+        col_nav_l, col_nav_r1, col_nav_r2 = st.columns([4.2, 1.1, 1.4])
+    else:
+        col_nav_l, col_nav_r1, col_nav_r2, col_nav_r3 = st.columns([3.8, 1.0, 1.0, 1.5])
+
     with col_nav_l:
         render_html(
             f"""
-            <div style="display:flex; align-items:center;">
-                {render_logo_full(36)}
+            <div style="display:flex; align-items:center; padding-top:2px;">
+                {render_logo_full(34)}
             </div>
             """
         )
@@ -967,154 +1093,69 @@ def screen_home_hero() -> None:
         if st.button("Planos", key="hero_btn_planos", use_container_width=True):
             st.session_state["nav_view"] = "plans"
             st.rerun()
-    with col_nav_r2:
-        if user:
-            name_cut = user.get("name", "Conta").split()[0]
-            if st.button(name_cut, key="hero_btn_user", type="primary", use_container_width=True):
-                st.session_state["nav_view"] = "my_searches"
+
+    if user:
+        with col_nav_r2:
+            if st.button("Acessar Painel →", key="hero_btn_user", type="primary", use_container_width=True):
+                st.session_state["nav_view"] = "search"
                 st.rerun()
-        else:
-            if st.button("Entrar", key="hero_btn_entrar", type="primary", use_container_width=True):
+    else:
+        with col_nav_r2:
+            if st.button("Entrar", key="hero_btn_entrar", use_container_width=True):
+                st.session_state["auth_mode"] = "login"
+                st.session_state["nav_view"] = "auth"
+                st.rerun()
+        with col_nav_r3:
+            if st.button("Criar conta grátis", key="hero_btn_signup_nav", type="primary", use_container_width=True):
+                st.session_state["auth_mode"] = "register"
                 st.session_state["nav_view"] = "auth"
                 st.rerun()
 
-    st.markdown("<div style='margin-bottom: 32px;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='margin-bottom: 28px;'></div>", unsafe_allow_html=True)
 
-    # Hero Grid: 2 Colunas (Texto na Esquerda e Preview do Tablet na Direita)
-    h_col1, h_col2 = st.columns([1.1, 1.3], gap="large")
+    # 2. Hero Principal (Landing Page Clean — Sem Formulário Poluído)
+    h_col1, h_col2 = st.columns([1.08, 1.25], gap="large")
 
     with h_col1:
         render_html(
             """
-            <div style="padding-top: 24px;">
-                <h1 style="font-size: 2.7rem; font-weight: 800; color: #101828; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: 16px;">
-                    Encontre empresas<br>para prospectar
+            <div style="padding-top: 12px;">
+                <div class="lp-pill">✦ Prospecção B2B Inteligente no Brasil</div>
+                <h1 style="font-size: 2.85rem; font-weight: 800; color: #101828; line-height: 1.12; letter-spacing: -0.035em; margin: 0 0 18px 0;">
+                    Encontre empresas e decisores prontos para prospectar
                 </h1>
-                <p style="font-size: 1.1rem; color: #475467; line-height: 1.6; margin-bottom: 24px;">
-                    Acesse dados enriquecidos com WhatsApp, sócios-administradores, CNPJ e diagnósticos comerciais prontos para abordagem.
+                <p style="font-size: 1.08rem; color: #475467; line-height: 1.65; margin: 0 0 26px 0;">
+                    Gere listas qualificadas em segundos com <strong>WhatsApp direto</strong>, <strong>sócio-administrador</strong>, CNPJ e diagnóstico comercial. Comece grátis hoje mesmo e escale quando precisar.
                 </p>
             </div>
             """
         )
 
-        # Barra de Busca Instantânea "Zero Fricção" no Hero
-        with st.container(border=True):
-            st.markdown("<div style='font-size:0.9rem; font-weight:800; color:#5849E8; margin-bottom:8px;'>Teste Demonstrativo Imediato (Sem Cadastro):</div>", unsafe_allow_html=True)
-            c_h_nicho, c_h_cid = st.columns([1.2, 1.2])
-            with c_h_nicho:
-                st.markdown("<div style='font-size:0.75rem; font-weight:700; color:#475467; margin-bottom:4px;'>Categoria / Segmento:</div>", unsafe_allow_html=True)
-                hero_cat_sel = st.selectbox(
-                    "Segmento",
-                    LISTA_CATEGORIAS_NOMES,
-                    index=0,
-                    label_visibility="collapsed",
-                    key="hero_select_categoria",
-                )
-                if hero_cat_sel == "Outro nicho (digitar)":
-                    hero_nicho = st.text_input(
-                        "Digite o segmento",
-                        value="Restaurantes",
-                        label_visibility="collapsed",
-                        placeholder="Ex: Marcenaria, Coworking, Estética...",
-                        key="hero_input_nicho_custom",
-                    )
-                else:
-                    hero_nicho = hero_cat_sel
-
-            with c_h_cid:
-                st.markdown("<div style='font-size:0.75rem; font-weight:700; color:#475467; margin-bottom:4px;'>Cidade de Prospecção:</div>", unsafe_allow_html=True)
-                hero_cidade = st.selectbox(
-                    "Cidade",
-                    LISTA_CIDADES_BRASIL,
-                    index=0,
-                    label_visibility="collapsed",
-                    key="hero_select_cidade",
-                )
-
-            # Chips de atalho rápido de categorias
-            st.markdown("<div style='font-size:0.75rem; font-weight:600; color:#64748B; margin-top:6px; margin-bottom:4px;'>Ou selecione um segmento popular com 1 clique:</div>", unsafe_allow_html=True)
-            chip1, chip2, chip3, chip4 = st.columns(4)
-            with chip1:
-                if st.button("Restaurantes", key="btn_chip_rest", use_container_width=True):
-                    cidade_clean = hero_cidade.split(" - ")[0]
-                    estado_clean = hero_cidade.split(" - ")[1] if " - " in hero_cidade else "SP"
-                    df_leads = get_real_leads("Restaurantes", hero_cidade, estado_clean, max_results=30)
-                    st.session_state["search_segmento"] = "Restaurantes"
-                    st.session_state["search_cidade"] = cidade_clean
-                    st.session_state["search_estado"] = estado_clean
-                    st.session_state["leads_df"] = df_leads
-                    st.session_state["nav_view"] = "leads"
-                    st.query_params["nicho"] = "Restaurantes"
-                    st.query_params["cidade"] = hero_cidade
-                    st.query_params["nav"] = "leads"
+        cta1, cta2 = st.columns([1.35, 1.1], gap="small")
+        with cta1:
+            if user:
+                if st.button("Começar nova busca →", key="btn_hero_cta_main", type="primary", use_container_width=True):
+                    st.session_state["nav_view"] = "search"
                     st.rerun()
-            with chip2:
-                if st.button("Dentistas", key="btn_chip_dent", use_container_width=True):
-                    cidade_clean = hero_cidade.split(" - ")[0]
-                    estado_clean = hero_cidade.split(" - ")[1] if " - " in hero_cidade else "SP"
-                    df_leads = get_real_leads("Clínicas Odontológicas", hero_cidade, estado_clean, max_results=30)
-                    st.session_state["search_segmento"] = "Clínicas Odontológicas"
-                    st.session_state["search_cidade"] = cidade_clean
-                    st.session_state["search_estado"] = estado_clean
-                    st.session_state["leads_df"] = df_leads
-                    st.session_state["nav_view"] = "leads"
-                    st.query_params["nicho"] = "Clínicas Odontológicas"
-                    st.query_params["cidade"] = hero_cidade
-                    st.query_params["nav"] = "leads"
+            else:
+                if st.button("Criar conta grátis →", key="btn_hero_cta_main", type="primary", use_container_width=True):
+                    st.session_state["auth_mode"] = "register"
+                    st.session_state["nav_view"] = "auth"
                     st.rerun()
-            with chip3:
-                if st.button("Academias", key="btn_chip_acad", use_container_width=True):
-                    cidade_clean = hero_cidade.split(" - ")[0]
-                    estado_clean = hero_cidade.split(" - ")[1] if " - " in hero_cidade else "SP"
-                    df_leads = get_real_leads("Academias", hero_cidade, estado_clean, max_results=30)
-                    st.session_state["search_segmento"] = "Academias"
-                    st.session_state["search_cidade"] = cidade_clean
-                    st.session_state["search_estado"] = estado_clean
-                    st.session_state["leads_df"] = df_leads
-                    st.session_state["nav_view"] = "leads"
-                    st.query_params["nicho"] = "Academias"
-                    st.query_params["cidade"] = hero_cidade
-                    st.query_params["nav"] = "leads"
-                    st.rerun()
-            with chip4:
-                if st.button("Imobiliárias", key="btn_chip_imob", use_container_width=True):
-                    cidade_clean = hero_cidade.split(" - ")[0]
-                    estado_clean = hero_cidade.split(" - ")[1] if " - " in hero_cidade else "SP"
-                    df_leads = get_real_leads("Imobiliárias", hero_cidade, estado_clean, max_results=30)
-                    st.session_state["search_segmento"] = "Imobiliárias"
-                    st.session_state["search_cidade"] = cidade_clean
-                    st.session_state["search_estado"] = estado_clean
-                    st.session_state["leads_df"] = df_leads
-                    st.session_state["nav_view"] = "leads"
-                    st.query_params["nicho"] = "Imobiliárias"
-                    st.query_params["cidade"] = hero_cidade
-                    st.query_params["nav"] = "leads"
-                    st.rerun()
-
-            st.markdown("<div style='margin-top:6px;'></div>", unsafe_allow_html=True)
-            if st.button("Buscar Empresas Agora", key="btn_hero_instant_search", type="primary", use_container_width=True):
-                cidade_clean = hero_cidade.split(" - ")[0]
-                estado_clean = hero_cidade.split(" - ")[1] if " - " in hero_cidade else "SP"
-                df_leads = get_real_leads(hero_nicho, hero_cidade, estado_clean, max_results=30)
-                st.session_state["search_segmento"] = hero_nicho
-                st.session_state["search_cidade"] = cidade_clean
-                st.session_state["search_estado"] = estado_clean
-                st.session_state["leads_df"] = df_leads
-                st.session_state["nav_view"] = "leads"
-                st.query_params["nicho"] = hero_nicho
-                st.query_params["cidade"] = hero_cidade
-                st.query_params["nav"] = "leads"
-                st.rerun()
-
-        b1, b2 = st.columns([1.2, 1.1])
-        with b1:
-            if st.button("Acessar Painel Completo", key="btn_hero_start", type="secondary", use_container_width=True):
-                st.session_state["nav_view"] = "search"
-                st.rerun()
-        with b2:
-            if st.button("Ver planos", key="btn_hero_plans", type="secondary", use_container_width=True):
+        with cta2:
+            if st.button("Ver planos e preços", key="btn_hero_cta_plans", use_container_width=True):
                 st.session_state["nav_view"] = "plans"
                 st.rerun()
+
+        render_html(
+            """
+            <div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:18px; color:#667085; font-size:0.84rem; font-weight:500;">
+                <span>✓ Conta gratuita liberada na hora</span>
+                <span>✓ Sem cartão de crédito</span>
+                <span>✓ Upgrade único via PIX</span>
+            </div>
+            """
+        )
 
     with h_col2:
         render_html(
@@ -1124,40 +1165,59 @@ def screen_home_hero() -> None:
                     <div class="tablet-camera-notch"></div>
                     <div class="tablet-screen-content">
                         <div class="tablet-top-bar">
-                            <div class="tablet-chip">Segmento: <strong>Restaurantes</strong></div>
+                            <div class="tablet-chip">Nicho: <strong>Restaurantes</strong></div>
                             <div class="tablet-chip">Cidade: <strong>São Paulo - SP</strong></div>
                             <div class="tablet-btn-search">Buscar</div>
                         </div>
 
+                        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
+                            <div style="background:#F8FAFC; border:1px solid #EAECF0; border-radius:8px; padding:8px 10px;">
+                                <div style="font-size:0.65rem; font-weight:700; color:#64748B; text-transform:uppercase;">WhatsApp Direto</div>
+                                <div style="font-size:1.05rem; font-weight:800; color:#16A34A;">78%</div>
+                            </div>
+                            <div style="background:#F8FAFC; border:1px solid #EAECF0; border-radius:8px; padding:8px 10px;">
+                                <div style="font-size:0.65rem; font-weight:700; color:#64748B; text-transform:uppercase;">Sem Website</div>
+                                <div style="font-size:1.05rem; font-weight:800; color:#D97706;">32%</div>
+                            </div>
+                            <div style="background:#F4F3FF; border:1px solid #DDD6FE; border-radius:8px; padding:8px 10px;">
+                                <div style="font-size:0.65rem; font-weight:700; color:#5849E8; text-transform:uppercase;">Decisor + CNPJ</div>
+                                <div style="font-size:1.05rem; font-weight:800; color:#5849E8;">100%</div>
+                            </div>
+                        </div>
+
                         <div class="tablet-res-header">
-                            <span class="tablet-res-title">Resultados da busca</span>
-                            <span class="tablet-export-badge">Exportar para Excel</span>
+                            <span class="tablet-res-title">Empresas qualificadas</span>
+                            <span class="tablet-export-badge">Excel · Sheets · Disparo</span>
                         </div>
 
                         <div class="tablet-row tablet-row-head">
-                            <span>Empresa</span>
-                            <span>Segmento</span>
-                            <span>Cidade</span>
+                            <span style="flex:1.8;">Empresa & Decisor</span>
+                            <span style="flex:1;">Nota</span>
+                            <span style="flex:0.9; text-align:right;">Contato</span>
                         </div>
                         <div class="tablet-row">
-                            <span class="tablet-emp-name">Sabor Paulista Restaurante</span>
-                            <span class="tablet-emp-sub">Restaurantes</span>
-                            <span class="tablet-emp-sub">São Paulo - SP</span>
+                            <div style="flex:1.8;">
+                                <div class="tablet-emp-name">Terraço Itália Restaurante</div>
+                                <div style="font-size:0.7rem; color:#5849E8; font-weight:600;">Sérgio Comolatti · Sócio</div>
+                            </div>
+                            <span style="flex:1; color:#D97706; font-weight:700; font-size:0.76rem;">★ 4.7</span>
+                            <span style="flex:0.9; text-align:right;"><span style="background:#DCFCE7; color:#15803D; font-weight:700; font-size:0.7rem; padding:3px 8px; border-radius:6px;">WhatsApp</span></span>
                         </div>
                         <div class="tablet-row">
-                            <span class="tablet-emp-name">Villa Gourmet Bistrô</span>
-                            <span class="tablet-emp-sub">Restaurantes</span>
-                            <span class="tablet-emp-sub">São Paulo - SP</span>
+                            <div style="flex:1.8;">
+                                <div class="tablet-emp-name">Clínica Odonto Prime</div>
+                                <div style="font-size:0.7rem; color:#5849E8; font-weight:600;">Dra. Camila Ferreira · Sócia</div>
+                            </div>
+                            <span style="flex:1; color:#D97706; font-weight:700; font-size:0.76rem;">★ 4.9</span>
+                            <span style="flex:0.9; text-align:right;"><span style="background:#DCFCE7; color:#15803D; font-weight:700; font-size:0.7rem; padding:3px 8px; border-radius:6px;">WhatsApp</span></span>
                         </div>
                         <div class="tablet-row">
-                            <span class="tablet-emp-name">Beco do Hambúrguer</span>
-                            <span class="tablet-emp-sub">Restaurantes</span>
-                            <span class="tablet-emp-sub">São Paulo - SP</span>
-                        </div>
-                        <div class="tablet-row">
-                            <span class="tablet-emp-name">Cantina da Vila</span>
-                            <span class="tablet-emp-sub">Restaurantes</span>
-                            <span class="tablet-emp-sub">São Paulo - SP</span>
+                            <div style="flex:1.8;">
+                                <div class="tablet-emp-name">Villa Gourmet Bistrô</div>
+                                <div style="font-size:0.7rem; color:#5849E8; font-weight:600;">Ricardo Almeida · Sócio</div>
+                            </div>
+                            <span style="flex:1; color:#D97706; font-weight:700; font-size:0.76rem;">★ 4.6</span>
+                            <span style="flex:0.9; text-align:right;"><span style="background:#FEF3C7; color:#B45309; font-weight:700; font-size:0.7rem; padding:3px 8px; border-radius:6px;">Lead Ouro</span></span>
                         </div>
                     </div>
                 </div>
@@ -1165,61 +1225,264 @@ def screen_home_hero() -> None:
             """
         )
 
-    # ==============================================================================
-    # SEÇÃO NA PÁGINA PRINCIPAL: CATÁLOGO DE SEGMENTOS E COBERTURA NACIONAL
-    # ==============================================================================
-    st.markdown("<div style='margin-top: 48px; border-top: 1px solid #EAECF0; padding-top: 36px;'></div>", unsafe_allow_html=True)
-
+    # 3. Faixa de Números / Confiança
     render_html(
         """
-        <div style="text-align: center; margin-bottom: 28px;">
-            <span style="background: #EEECFD; color: #5849E8; font-weight: 700; font-size: 0.8rem; padding: 4px 12px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em;">
-                Cobertura Nacional de Prospecção B2B
-            </span>
-            <h2 style="font-size: 1.85rem; font-weight: 800; color: #101828; margin: 12px 0 6px 0;">
-                Segmentos em Destaque para Prospecção
-            </h2>
-            <p style="color: #667085; font-size: 0.95rem; max-width: 650px; margin: 0 auto;">
-                Selecione qualquer categoria abaixo para carregar empresas qualificadas com telefones validados, WhatsApp direto, decisores e CNPJ em mais de 50 cidades do Brasil.
-            </p>
+        <div class="lp-stat-strip">
+            <div class="lp-stat-item">
+                <div class="lp-stat-num">75+</div>
+                <div class="lp-stat-lbl">Cidades e capitais no Brasil</div>
+            </div>
+            <div class="lp-stat-item">
+                <div class="lp-stat-num">16+</div>
+                <div class="lp-stat-lbl">Segmentos B2B de alta demanda</div>
+            </div>
+            <div class="lp-stat-item">
+                <div class="lp-stat-num">1 clique</div>
+                <div class="lp-stat-lbl">WhatsApp, Disparo e Google Sheets</div>
+            </div>
+            <div class="lp-stat-item">
+                <div class="lp-stat-num" style="color:#5849E8;">R$ 0</div>
+                <div class="lp-stat-lbl">Para criar sua conta e começar</div>
+            </div>
         </div>
         """
     )
 
-    # Grade de categorias comerciais interativas em 4 colunas
-    cat_items = CATEGORIAS_MENU
-    for row_idx in range(0, len(cat_items), 4):
-        row_slice = cat_items[row_idx : row_idx + 4]
+    # 4. Como Funciona em 3 Passos (Didático)
+    render_html(
+        """
+        <div class="lp-section-head">
+            <span class="lp-pill">Simples e direto</span>
+            <h2 class="lp-section-title">Como prospectar clientes em 3 passos</h2>
+            <p class="lp-section-sub">Sem planilhas quebradas ou horas copiando dados manualmente. Do cadastro ao primeiro contato no WhatsApp em menos de 2 minutos.</p>
+        </div>
+        """
+    )
+
+    s1, s2, s3 = st.columns(3, gap="medium")
+    steps_data = [
+        (
+            "01",
+            "Crie sua conta gratuita",
+            "Cadastre seu nome e e-mail em segundos, sem cartão de crédito. Seu acesso ao painel já libera buscas reais na hora.",
+        ),
+        (
+            "02",
+            "Escolha nicho e cidade",
+            "Selecione o segmento desejado (ex: Dentistas, Restaurantes, Academias) e filtre por empresas com WhatsApp ou sem site.",
+        ),
+        (
+            "03",
+            "Aborde ou exporte em 1 clique",
+            "Chame direto no WhatsApp com mensagem personalizada ou faça upgrade para baixar Excel completo e copiar listas de disparo.",
+        ),
+    ]
+    for col, (num, title, desc) in zip((s1, s2, s3), steps_data):
+        with col:
+            render_html(
+                f"""
+                <div class="lp-card">
+                    <div style="font-size:0.82rem; font-weight:800; color:#5849E8; background:#F4F3FF; border:1px solid #DDD6FE; display:inline-block; padding:4px 10px; border-radius:8px; margin-bottom:14px;">
+                        PASSO {num}
+                    </div>
+                    <h3 style="font-size:1.12rem; font-weight:700; color:#101828; margin:0 0 8px 0;">{title}</h3>
+                    <p style="font-size:0.9rem; color:#475467; line-height:1.55; margin:0;">{desc}</p>
+                </div>
+                """
+            )
+
+    # 5. Recursos Principais (Grid Clean 3x2 com ícones sutis)
+    render_html(
+        """
+        <div class="lp-section-head">
+            <span class="lp-pill">Feito para fechar vendas</span>
+            <h2 class="lp-section-title">Tudo o que seu comercial precisa em um só lugar</h2>
+            <p class="lp-section-sub">Ferramentas pensadas para agências, freelancers, representantes B2B e times de vendas que querem velocidade.</p>
+        </div>
+        """
+    )
+
+    features = [
+        ("💬", "WhatsApp Direto + Lista de Disparo", "Extraia contatos no formato internacional (55 + DDD) com nome da empresa e sócio para colar no disparador ou salvar na agenda."),
+        ("🎯", "Filtro de Leads Ouro (Sem Site)", "Encontre automaticamente empresas bem avaliadas que ainda não têm site cadastrado — o gancho perfeito para fechar contratos."),
+        ("👤", "Sócio Decisor & Dados de CNPJ", "Saiba com quem falar antes de mandar a primeira mensagem: nome do sócio-administrador, cargo, porte e capital social."),
+        ("📊", "Excel, CSV e Google Sheets", "Exporte planilhas profissionais formatadas (.xlsx / .csv) ou copie a tabela inteira para colar direto no Google Sheets."),
+        ("⚡", "Esteira Rápida & Scripts", "Aborde lead por lead com mensagens prontas e tags automáticas ({Empresa}, {Sócio}, {Cidade}) sem perder tempo digitando."),
+        ("🗂️", "Mini-CRM de Prospecção", "Salve seus melhores contatos nos favoritos e acompanhe o status de cada negociação: Novo, Contatado, Respondeu ou Fechado."),
+    ]
+    for row_start in range(0, len(features), 3):
+        f_cols = st.columns(3, gap="medium")
+        for col, (ico, title, desc) in zip(f_cols, features[row_start : row_start + 3]):
+            with col:
+                render_html(
+                    f"""
+                    <div class="lp-card" style="margin-bottom:14px;">
+                        <div class="lp-icon-box">{ico}</div>
+                        <h3 style="font-size:1.05rem; font-weight:700; color:#101828; margin:0 0 6px 0;">{title}</h3>
+                        <p style="font-size:0.88rem; color:#475467; line-height:1.55; margin:0;">{desc}</p>
+                    </div>
+                    """
+                )
+
+    # 6. Comparativo Direto: Conta Gratuita vs Benefícios do Upgrade
+    render_html(
+        """
+        <div class="lp-section-head">
+            <span class="lp-pill">Transparente e sem mensalidade</span>
+            <h2 class="lp-section-title">Comece grátis. Faça upgrade quando quiser escalar.</h2>
+            <p class="lp-section-sub">Teste a plataforma de verdade com sua conta gratuita. Quando quiser volume e exportação completa, pague apenas uma vez via PIX.</p>
+        </div>
+        """
+    )
+
+    cmp1, cmp2 = st.columns(2, gap="large")
+    with cmp1:
+        with st.container(border=True):
+            render_html(
+                """
+                <div style="padding:4px 2px;">
+                    <span style="background:#F2F4F7; color:#344054; font-size:0.75rem; font-weight:700; padding:4px 10px; border-radius:99px;">PARA VALIDAR NA PRÁTICA</span>
+                    <h3 style="font-size:1.45rem; font-weight:800; color:#101828; margin:12px 0 4px 0;">Conta Gratuita</h3>
+                    <div style="font-size:2rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 0 <span style="font-size:0.88rem; font-weight:500; color:#667085;">· para sempre</span></div>
+                    <p style="color:#667085; font-size:0.88rem; margin:0 0 18px 0;">Ideal para testar a qualidade dos dados e fazer suas primeiras abordagens.</p>
+                    <div style="color:#344054; font-size:0.9rem; line-height:1.95; margin-bottom:20px;">
+                        ✓ Buscas reais em 75+ cidades do Brasil<br>
+                        ✓ Até <strong>10 empresas completas</strong> por busca<br>
+                        ✓ WhatsApp direto, Sócio Decisor e CNPJ visíveis<br>
+                        ✓ Scripts prontos de abordagem comercial<br>
+                        ✓ Mini-CRM para salvar e organizar leads<br>
+                        <span style="color:#98A2B3;">✕ Exportação Excel (.xlsx) e Google Sheets</span><br>
+                        <span style="color:#98A2B3;">✕ Listas grandes (100 a 500 empresas/busca)</span>
+                    </div>
+                </div>
+                """
+            )
+            if st.button("Criar conta gratuita agora", key="btn_lp_free_card", use_container_width=True):
+                if user:
+                    st.session_state["nav_view"] = "search"
+                else:
+                    st.session_state["auth_mode"] = "register"
+                    st.session_state["nav_view"] = "auth"
+                st.rerun()
+
+    with cmp2:
+        with st.container(border=True):
+            render_html(
+                """
+                <div style="padding:4px 2px;">
+                    <span style="background:#EEECFD; color:#5849E8; font-size:0.75rem; font-weight:700; padding:4px 10px; border-radius:99px;">✦ DESBLOQUEIE TODO O POTENCIAL</span>
+                    <h3 style="font-size:1.45rem; font-weight:800; color:#101828; margin:12px 0 4px 0;">Planos Starter, PRO e Enterprise</h3>
+                    <div style="font-size:2rem; font-weight:800; color:#5849E8; margin-bottom:4px;">A partir de R$ 27 <span style="font-size:0.88rem; font-weight:500; color:#667085;">· pagamento único</span></div>
+                    <p style="color:#475467; font-size:0.88rem; margin:0 0 18px 0;">Sem mensalidade recorrente. Um único cliente fechado já paga a ferramenta várias vezes.</p>
+                    <div style="color:#101828; font-size:0.9rem; line-height:1.95; margin-bottom:20px;">
+                        ✓ <strong>10x a 50x mais leads:</strong> de 100 até 500 empresas por busca<br>
+                        ✓ <strong>Exportação ilimitada</strong> em Excel (.xlsx) e CSV<br>
+                        ✓ <strong>Cópia em 1 clique</strong> para Google Sheets (Ctrl+V)<br>
+                        ✓ <strong>Lista completa de Disparo WhatsApp</strong> (Número + Empresa + Sócio)<br>
+                        ✓ <strong>Esteira Rápida</strong> + Editor de Scripts com tags dinâmicas<br>
+                        ✓ <strong>Pagamento único via PIX</strong> · Acesso vitalício sem mensalidade
+                    </div>
+                </div>
+                """
+            )
+            if st.button("Ver planos e fazer upgrade →", key="btn_lp_upgrade_card", type="primary", use_container_width=True):
+                st.session_state["nav_view"] = "plans"
+                st.rerun()
+
+    # 7. Segmentos Populares (Limpo e Compacto — 8 nichos principais)
+    render_html(
+        """
+        <div class="lp-section-head">
+            <span class="lp-pill">Cobertura nacional</span>
+            <h2 class="lp-section-title">Segmentos prontos para prospectar</h2>
+            <p class="lp-section-sub">Trabalhe com os nichos que mais compram serviços, marketing, software e fornecimento B2B no Brasil.</p>
+        </div>
+        """
+    )
+
+    top_cats = CATEGORIAS_MENU[:8]
+    for row_idx in range(0, len(top_cats), 4):
+        row_slice = top_cats[row_idx : row_idx + 4]
         cols = st.columns(len(row_slice), gap="small")
         for col_idx, item in enumerate(row_slice):
             with cols[col_idx]:
                 with st.container(border=True):
                     render_html(
                         f"""
-                        <div style="min-height: 85px;">
+                        <div style="min-height: 92px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                <span style="font-size:1.15rem;">{item.get('icon', '✦')}</span>
+                                <span style="background: #F4F3FF; color: #5849E8; font-weight: 700; font-size: 0.72rem; padding: 2px 8px; border-radius: 6px;">
+                                    {item['leads_aprox']}
+                                </span>
+                            </div>
                             <div style="font-weight: 700; font-size: 0.92rem; color: #101828; margin-bottom: 4px;">
                                 {item['nome']}
                             </div>
-                            <div style="font-size: 0.78rem; color: #667085; line-height: 1.35; margin-bottom: 8px;">
+                            <div style="font-size: 0.78rem; color: #667085; line-height: 1.35;">
                                 {item['descricao']}
                             </div>
-                            <span style="background: #F4F3FF; color: #5849E8; font-weight: 700; font-size: 0.75rem; padding: 2px 8px; border-radius: 6px;">
-                                {item['leads_aprox']} leads
-                            </span>
                         </div>
                         """
                     )
-                    if st.button(f"Prospectar {item['nicho_busca']}", key=f"btn_home_cat_{item['id']}", use_container_width=True):
-                        cidade_sel = st.session_state.get("hero_select_cidade", "São Paulo - SP")
-                        cid_c = cidade_sel.split(" - ")[0]
-                        est_c = cidade_sel.split(" - ")[1] if " - " in cidade_sel else "SP"
-                        df_res = get_real_leads(item["nicho_busca"], cidade_sel, est_c, max_results=30)
+                    btn_lbl = f"Buscar {item['nicho_busca']}" if user else "Começar grátis →"
+                    if st.button(btn_lbl, key=f"btn_home_cat_{item['id']}", use_container_width=True):
                         st.session_state["search_segmento"] = item["nicho_busca"]
-                        st.session_state["search_cidade"] = cid_c
-                        st.session_state["search_estado"] = est_c
-                        st.session_state["leads_df"] = df_res
-                        st.session_state["nav_view"] = "leads"
+                        if user:
+                            st.session_state["nav_view"] = "search"
+                        else:
+                            st.session_state["auth_mode"] = "register"
+                            st.session_state["nav_view"] = "auth"
                         st.rerun()
+
+    # 8. FAQ Rápido & Didático
+    render_html(
+        """
+        <div class="lp-section-head">
+            <h2 class="lp-section-title" style="font-size:1.6rem;">Dúvidas frequentes</h2>
+        </div>
+        """
+    )
+
+    _, faq_col, _ = st.columns([0.6, 3.2, 0.6])
+    with faq_col:
+        with st.expander("A conta gratuita precisa de cartão de crédito?"):
+            st.write("Não. Basta informar seu nome, e-mail e criar uma senha. Sua conta gratuita fica liberada na hora para fazer buscas reais e ver até 10 empresas completas por busca.")
+        with st.expander("Qual a diferença entre a conta gratuita e os planos pagos?"):
+            st.write("Na conta gratuita você valida a ferramenta com até 10 empresas por busca e WhatsApp individual. Nos planos Starter (R$ 27), PRO (R$ 47) e Enterprise (R$ 97), você desbloqueia de 100 a 500 empresas por busca, exportação em Excel (.xlsx) e CSV, cópia 1-clique para Google Sheets e lista completa para disparo no WhatsApp.")
+        with st.expander("Existe mensalidade ou cobrança recorrente?"):
+            st.write("Não! Todos os planos pagos do Qyxel Leads são de pagamento único via PIX, sem fidelidade e sem cobranças surpresa no cartão.")
+        with st.expander("Como funciona a ativação após o pagamento via PIX?"):
+            st.write("É super simples: você escaneia o QR Code ou copia o código PIX, realiza o pagamento e clica em 'Enviar comprovante no WhatsApp'. Nossa equipe libera o upgrade na sua conta em poucos minutos.")
+
+    # 9. Banner CTA Final Clean
+    render_html(
+        """
+        <div style="background: linear-gradient(135deg, #101828 0%, #1E1B4B 100%); border-radius: 18px; padding: 36px 28px; text-align: center; margin: 40px 0 18px 0; color: #FFFFFF;">
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #FFFFFF; margin: 0 0 10px 0;">
+                Pronto para gerar sua próxima lista de clientes?
+            </h2>
+            <p style="color: #CBD5E1; font-size: 0.98rem; max-width: 560px; margin: 0 auto;">
+                Crie sua conta gratuita agora em menos de 20 segundos e descubra oportunidades reais na sua cidade.
+            </p>
+        </div>
+        """
+    )
+    _, f_cta_c, _ = st.columns([1.4, 1.4, 1.4])
+    with f_cta_c:
+        if st.button(
+            "Acessar meu painel →" if user else "Criar conta grátis agora →",
+            key="btn_lp_footer_cta",
+            type="primary",
+            use_container_width=True,
+        ):
+            if user:
+                st.session_state["nav_view"] = "search"
+            else:
+                st.session_state["auth_mode"] = "register"
+                st.session_state["nav_view"] = "auth"
+            st.rerun()
 
 
 # ==============================================================================
@@ -1227,51 +1490,84 @@ def screen_home_hero() -> None:
 # ==============================================================================
 def render_app_sidebar(active_tab: str = "my_searches") -> None:
     user = st.session_state.get("current_user")
+    user_plan = user.get("plan", "free") if user else "free"
+    plan_info = get_plan_limits(user_plan)
+    is_paid = user_plan in ("starter", "pro", "enterprise")
+
     with st.sidebar:
         st.markdown(
             f"""
-            <div style="padding: 10px 4px 18px 4px; border-bottom: 1px solid #1D2939; margin-bottom: 18px;">
-                {render_logo_full(32, dark=True)}
+            <div style="padding: 10px 4px 16px 4px; border-bottom: 1px solid #1D2939; margin-bottom: 14px;">
+                {render_logo_full(30, dark=True)}
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-        if st.button("Nova busca", key="side_btn_nova_busca", use_container_width=True):
+        # Card compacto do plano atual + incentivo limpo ao upgrade
+        if is_paid:
+            st.markdown(
+                f"""
+                <div style="background:#1D2939; border:1px solid #344054; border-radius:10px; padding:10px 12px; margin-bottom:14px;">
+                    <div style="font-size:0.7rem; color:#A5B4FC; font-weight:700; text-transform:uppercase; letter-spacing:0.04em;">✦ Plano Ativo</div>
+                    <div style="font-size:0.95rem; font-weight:800; color:#FFFFFF; margin-top:2px;">{plan_info['title']} · Vitalício</div>
+                    <div style="font-size:0.74rem; color:#98A2B3; margin-top:2px;">Até {plan_info['max_leads']} empresas/busca</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown(
+                f"""
+                <div style="background:rgba(88, 73, 232, 0.14); border:1px solid rgba(129, 140, 248, 0.35); border-radius:10px; padding:10px 12px; margin-bottom:10px;">
+                    <div style="font-size:0.7rem; color:#C7D2FE; font-weight:700; text-transform:uppercase; letter-spacing:0.04em;">Conta Gratuita</div>
+                    <div style="font-size:0.86rem; font-weight:700; color:#FFFFFF; margin-top:2px;">Até 10 empresas / busca</div>
+                    <div style="font-size:0.74rem; color:#CBD5E1; margin-top:2px;">Libere 250+ leads e Excel no PRO</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            if st.button("✦ Fazer Upgrade", key="side_btn_upgrade_top", type="primary", use_container_width=True):
+                st.session_state["nav_view"] = "plans"
+                st.rerun()
+            st.markdown("<div style='margin-bottom:10px;'></div>", unsafe_allow_html=True)
+
+        is_search = active_tab == "search"
+        if st.button("🔍  Nova busca", key="side_btn_nova_busca", type="primary" if is_search else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "search"
             st.rerun()
 
         is_ready = active_tab == "ready_lists"
-        if st.button("Listas Prontas", key="side_btn_ready_lists", type="primary" if is_ready else "secondary", use_container_width=True):
+        if st.button("📋  Listas prontas", key="side_btn_ready_lists", type="primary" if is_ready else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "ready_lists"
             st.rerun()
 
         is_searches = active_tab == "my_searches"
-        if st.button("Minhas buscas", key="side_btn_searches", type="primary" if is_searches else "secondary", use_container_width=True):
+        if st.button("🕘  Minhas buscas", key="side_btn_searches", type="primary" if is_searches else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "my_searches"
             st.rerun()
 
         is_leads = active_tab == "saved_leads"
-        if st.button("Leads salvos", key="side_btn_leads", type="primary" if is_leads else "secondary", use_container_width=True):
+        if st.button("⭐  Leads salvos (CRM)", key="side_btn_leads", type="primary" if is_leads else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "saved_leads"
             st.rerun()
 
         is_payments = active_tab == "payments"
-        if st.button("Pagamentos", key="side_btn_payments", type="primary" if is_payments else "secondary", use_container_width=True):
+        if st.button("💳  Pagamentos", key="side_btn_payments", type="primary" if is_payments else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "payments"
             st.rerun()
 
         is_account = active_tab == "account"
-        if st.button("Minha conta", key="side_btn_account", type="primary" if is_account else "secondary", use_container_width=True):
+        if st.button("👤  Minha conta", key="side_btn_account", type="primary" if is_account else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "account"
             st.rerun()
 
         is_help = active_tab == "help"
-        if st.button("Ajuda", key="side_btn_help", type="primary" if is_help else "secondary", use_container_width=True):
+        if st.button("❓  Ajuda", key="side_btn_help", type="primary" if is_help else "secondary", use_container_width=True):
             st.session_state["nav_view"] = "help"
             st.rerun()
 
-        st.markdown("<div style='margin-top: 20px; border-top: 1px solid #1D2939; padding-top: 14px;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='margin-top: 16px; border-top: 1px solid #1D2939; padding-top: 12px;'></div>", unsafe_allow_html=True)
 
         if st.button("Ver Planos", key="side_btn_view_plans", use_container_width=True):
             st.session_state["nav_view"] = "plans"
@@ -1286,7 +1582,7 @@ def render_app_sidebar(active_tab: str = "my_searches") -> None:
 
         if user:
             st.markdown(
-                f"<div style='font-size:0.75rem; color:#98A2B3; text-align:center; margin-top:8px;'>Conectado como:<br><strong style='color:#FFFFFF;'>{user.get('name', 'Usuário')}</strong></div>",
+                f"<div style='font-size:0.74rem; color:#98A2B3; text-align:center; margin-top:8px;'>Conectado como:<br><strong style='color:#FFFFFF;'>{user.get('name', 'Usuário')}</strong></div>",
                 unsafe_allow_html=True,
             )
             if st.button("Sair da conta", key="side_btn_logout", use_container_width=True):
@@ -1294,7 +1590,8 @@ def render_app_sidebar(active_tab: str = "my_searches") -> None:
                 st.session_state["nav_view"] = "home"
                 st.rerun()
         else:
-            if st.button("Entrar / Criar Conta", key="side_btn_login", type="primary", use_container_width=True):
+            if st.button("Criar conta grátis / Entrar", key="side_btn_login", type="primary", use_container_width=True):
+                st.session_state["auth_mode"] = "register"
                 st.session_state["nav_view"] = "auth"
                 st.rerun()
 
@@ -1304,15 +1601,21 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
     user_email = user.get("email", "guest@qyxel.com.br") if user else "guest@qyxel.com.br"
     user_plan = user.get("plan", "free") if user else "free"
     plan_info = get_plan_limits(user_plan)
+    is_paid = user_plan in ("starter", "pro", "enterprise")
 
     render_app_sidebar(active_tab)
 
-    # ABA: "MINHAS BUSCAS" (Mockup 2)
+    # ABA: "MINHAS BUSCAS"
     # ----------------------------------------------------------------------
     if active_tab == "my_searches":
-        c_head1, c_head2 = st.columns([3, 1.2])
+        c_head1, c_head2 = st.columns([3, 1.3])
         with c_head1:
-            render_html("<h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 16px 0;'>Minhas buscas</h2>")
+            render_html(
+                """
+                <h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>Minhas buscas</h2>
+                <p style='color:#667085; font-size:0.93rem; margin:0 0 16px 0;'>Histórico das suas consultas recentes. Clique em <strong>Reabrir busca</strong> para prospectar novamente.</p>
+                """
+            )
         with c_head2:
             if st.button("+ Nova busca", key="btn_top_new_search", type="primary", use_container_width=True):
                 st.session_state["nav_view"] = "search"
@@ -1340,17 +1643,22 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                 with r4:
                     render_html(f"<div style='font-weight:600; color:#101828;'>{s['total_empresas']}</div>")
                 with r5:
-                    if st.button("Ver resultados", key=f"btn_res_{s['id']}", use_container_width=True):
+                    if st.button("Reabrir busca", key=f"btn_res_{s['id']}", use_container_width=True):
                         st.session_state["search_segmento"] = s["segmento"]
                         st.session_state["search_cidade"] = s["cidade"].split(" - ")[0]
                         st.session_state["nav_view"] = "search"
                         st.rerun()
 
     # ----------------------------------------------------------------------
-    # ABA: "LEADS SALVOS" (Mockup 3)
+    # ABA: "LEADS SALVOS (MINI-CRM)"
     # ----------------------------------------------------------------------
     elif active_tab == "saved_leads":
-        render_html("<h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 16px 0;'>Leads salvos</h2>")
+        render_html(
+            """
+            <h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>Leads salvos (Mini-CRM)</h2>
+            <p style='color:#667085; font-size:0.93rem; margin:0 0 16px 0;'>Seus contatos favoritos organizados por etapa de negociação. Atualize o status à medida que abordar no WhatsApp.</p>
+            """
+        )
 
         q1, q2 = st.columns([4, 1])
         with q1:
@@ -1366,24 +1674,29 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                 st.rerun()
 
         leads = get_saved_leads(user_email, st.session_state.get("saved_leads_query", ""))
-        
+
         # Ações em massa para leads salvos
         if leads:
-            c_exp_s1, c_exp_s2, _ = st.columns([1.5, 1.8, 3])
+            c_exp_s1, c_exp_s2, _ = st.columns([1.6, 1.9, 2.8])
             with c_exp_s1:
-                df_saved = pd.DataFrame(leads)
-                if not df_saved.empty:
-                    excel_saved_bytes = export_to_excel_bytes(df_saved, nicho="Leads Salvos", cidade="Meus Contatos")
-                    st.download_button(
-                        label="Exportar Salvos (.xlsx)",
-                        data=excel_saved_bytes,
-                        file_name="meus_leads_salvos.xlsx",
-                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        key="btn_dl_saved_leads",
-                        use_container_width=True,
-                    )
+                if plan_info.get("allow_export", False):
+                    df_saved = pd.DataFrame(leads)
+                    if not df_saved.empty:
+                        excel_saved_bytes = export_to_excel_bytes(df_saved, nicho="Leads Salvos", cidade="Meus Contatos")
+                        st.download_button(
+                            label="📊 Exportar Salvos (.xlsx)",
+                            data=excel_saved_bytes,
+                            file_name="meus_leads_salvos.xlsx",
+                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            key="btn_dl_saved_leads",
+                            use_container_width=True,
+                        )
+                else:
+                    if st.button("🔒 Exportar Excel (Upgrade)", key="btn_dl_saved_upgrade", use_container_width=True):
+                        st.session_state["nav_view"] = "plans"
+                        st.rerun()
             with c_exp_s2:
-                if st.button("Copiar WhatsApps Salvos", key="btn_copy_saved_wa", use_container_width=True):
+                if st.button("💬 Copiar WhatsApps Salvos", key="btn_copy_saved_wa", use_container_width=True):
                     st.session_state["show_saved_dispatch"] = not st.session_state.get("show_saved_dispatch", False)
 
             if st.session_state.get("show_saved_dispatch", False):
@@ -1423,7 +1736,7 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
             st.markdown("<hr style='margin:4px 0 12px 0; border:none; border-top:1px solid #EAECF0;'>", unsafe_allow_html=True)
 
             if not leads:
-                render_html("<div style='padding:24px; text-align:center; color:#667085;'>Nenhum lead salvo encontrado.</div>")
+                render_html("<div style='padding:24px; text-align:center; color:#667085;'>Nenhum lead salvo encontrado. Salve seus favoritos direto na tela de resultados!</div>")
             else:
                 crm_statuses = ["Novo", "Contatado", "Respondeu", "Fechado", "Descartado"]
                 for ld in leads:
@@ -1455,63 +1768,96 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                             st.write("—")
 
     # ----------------------------------------------------------------------
-    # ABA: "MINHA CONTA" (Mockup 5 Topo)
+    # ABA: "MINHA CONTA"
     # ----------------------------------------------------------------------
     elif active_tab == "account":
         render_html(
             """
             <h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>Minha conta</h2>
-            <p style='color:#667085; font-size:0.95rem; margin-bottom:24px;'>Gerencie seus dados e o seu plano.</p>
+            <p style='color:#667085; font-size:0.95rem; margin-bottom:24px;'>Gerencie seus dados cadastrais e acompanhe os recursos do seu plano.</p>
             """
         )
 
-        acc_c1, acc_c2 = st.columns([1.3, 1.2], gap="medium")
+        acc_c1, acc_c2 = st.columns([1.25, 1.25], gap="medium")
 
         with acc_c1:
             with st.container(border=True):
-                render_html("<h3 style='font-size:1.15rem; font-weight:700; color:#101828; margin:0 0 18px 0;'>Dados do perfil</h3>")
-                user_name = user.get("name", "Usuário") if user else "Usuário Demo"
-                user_mail = user.get("email", "guest@qyxel.com.br") if user else "guest@qyxel.com.br"
+                render_html("<h3 style='font-size:1.15rem; font-weight:700; color:#101828; margin:0 0 16px 0;'>Dados do perfil</h3>")
+                user_name = user.get("name", "Visitante") if user else "Visitante"
+                user_mail = user.get("email", "Não conectado") if user else "Não conectado"
 
                 st.text_input("Nome", value=user_name, key="acc_name_val")
                 st.text_input("E-mail", value=user_mail, disabled=True, key="acc_email_val")
 
-                if st.button("Salvar alterações", key="btn_save_acc", type="primary", use_container_width=True):
-                    st.success("Alterações salvas com sucesso.")
+                if user:
+                    if st.button("Salvar alterações", key="btn_save_acc", type="primary", use_container_width=True):
+                        st.success("Alterações salvas com sucesso.")
+                else:
+                    if st.button("Criar minha conta gratuita →", key="btn_acc_create_free", type="primary", use_container_width=True):
+                        st.session_state["auth_mode"] = "register"
+                        st.session_state["nav_view"] = "auth"
+                        st.rerun()
 
         with acc_c2:
             with st.container(border=True):
-                render_html(
-                    f"""
-                    <h3 style='font-size:1.15rem; font-weight:700; color:#101828; margin:0 0 14px 0;'>Seu plano</h3>
-                    <div style='display:flex; align-items:center; gap:10px; margin-bottom:12px;'>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="#5849E8">
-                            <path d="M5 16L3 5L8.5 10L12 4L15.5 10L21 5L19 16H5M19 19C19 19.6 18.6 20 18 20H6C5.4 20 5 19.6 5 19V18H19V19Z"/>
-                        </svg>
-                        <span style='font-size:1.5rem; font-weight:800; color:#101828;'>{plan_info['title']}</span>
-                    </div>
-                    <div style='background:#ECFDF3; color:#027A48; font-size:0.8rem; font-weight:700; padding:4px 10px; border-radius:6px; display:inline-block; margin-bottom:14px;'>
-                        ✓ Acesso vitalício
-                    </div>
-                    <p style='color:#475467; font-size:0.88rem; line-height:1.5; margin-bottom:20px;'>
-                        Você tem acesso completo e vitalício a todas as funcionalidades do Qyxel Leads.
-                    </p>
-                    """
-                )
-                if st.button("Ver planos", key="btn_acc_plans", use_container_width=True):
-                    st.session_state["nav_view"] = "plans"
-                    st.rerun()
+                if is_paid:
+                    render_html(
+                        f"""
+                        <h3 style='font-size:1.15rem; font-weight:700; color:#101828; margin:0 0 14px 0;'>Seu plano</h3>
+                        <div style='display:flex; align-items:center; gap:10px; margin-bottom:10px;'>
+                            <span style='font-size:1.55rem; font-weight:800; color:#5849E8;'>✦ {plan_info['title']}</span>
+                        </div>
+                        <div style='background:#ECFDF3; color:#027A48; font-size:0.8rem; font-weight:700; padding:4px 10px; border-radius:6px; display:inline-block; margin-bottom:14px;'>
+                            ✓ Plano ativo · Acesso vitalício
+                        </div>
+                        <p style='color:#475467; font-size:0.9rem; line-height:1.55; margin-bottom:18px;'>
+                            Você tem acesso liberado para extrair até <strong>{plan_info['max_leads']} empresas por busca</strong>, exportar Excel/CSV, copiar para Google Sheets e usar a lista completa de disparo WhatsApp.
+                        </p>
+                        """
+                    )
+                    if st.button("Ver outros planos", key="btn_acc_plans", use_container_width=True):
+                        st.session_state["nav_view"] = "plans"
+                        st.rerun()
+                else:
+                    render_html(
+                        """
+                        <h3 style='font-size:1.15rem; font-weight:700; color:#101828; margin:0 0 14px 0;'>Seu plano atual</h3>
+                        <div style='display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;'>
+                            <span style='font-size:1.45rem; font-weight:800; color:#101828;'>Conta Gratuita</span>
+                            <span style='background:#F2F4F7; color:#344054; font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:99px;'>R$ 0</span>
+                        </div>
+                        <p style='color:#475467; font-size:0.88rem; line-height:1.55; margin-bottom:14px;'>
+                            Você já tem acesso a buscas reais com até <strong>10 empresas completas por busca</strong>. Faça upgrade único via PIX (a partir de R$ 27) para liberar:
+                        </p>
+                        <div style='background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:12px 14px; font-size:0.85rem; color:#3730A3; line-height:1.8; margin-bottom:16px;'>
+                            ✓ De <strong>100 até 500 empresas</strong> por busca<br>
+                            ✓ Exportação em <strong>Excel (.xlsx), CSV e Google Sheets</strong><br>
+                            ✓ Lista completa de <strong>Disparo WhatsApp</strong> (Empresa + Sócio)<br>
+                            ✓ <strong>Pagamento único</strong> · Sem mensalidade
+                        </div>
+                        """
+                    )
+                    if st.button("✦ Fazer upgrade de plano →", key="btn_acc_plans", type="primary", use_container_width=True):
+                        st.session_state["nav_view"] = "plans"
+                        st.rerun()
 
     # ----------------------------------------------------------------------
-    # ABA: "PAGAMENTOS" (Mockup 5 Meio)
+    # ABA: "PAGAMENTOS"
     # ----------------------------------------------------------------------
     elif active_tab == "payments":
-        render_html(
-            """
-            <h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>Pagamentos</h2>
-            <p style='color:#667085; font-size:0.95rem; margin-bottom:24px;'>Acompanhe seus pedidos, valores e status de pagamento.</p>
-            """
-        )
+        p_head1, p_head2 = st.columns([3, 1.3])
+        with p_head1:
+            render_html(
+                """
+                <h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>Pagamentos</h2>
+                <p style='color:#667085; font-size:0.93rem; margin:0 0 18px 0;'>Acompanhe seus pedidos via PIX. Após enviar o comprovante no WhatsApp, o status atualiza para <strong>Confirmado</strong>.</p>
+                """
+            )
+        with p_head2:
+            if not is_paid:
+                if st.button("✦ Fazer Upgrade", key="btn_pay_tab_upgrade", type="primary", use_container_width=True):
+                    st.session_state["nav_view"] = "plans"
+                    st.rerun()
 
         payments = get_user_payments(user_email)
         with st.container(border=True):
@@ -1531,20 +1877,20 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                     render_html(f"<div style='font-weight:700; color:#101828;'>{pay['amount']}</div>")
                 with pr3:
                     if "Confirmado" in pay["status"]:
-                        render_html("<span style='background:#ECFDF3; color:#027A48; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>Confirmado</span>")
+                        render_html("<span style='background:#ECFDF3; color:#027A48; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>✓ Confirmado</span>")
                     else:
                         render_html("<span style='background:#FEF0C7; color:#B54708; font-weight:700; font-size:0.8rem; padding:4px 10px; border-radius:6px;'>Aguardando confirmação</span>")
                 with pr4:
                     if "Confirmado" in pay["status"]:
                         st.write("—")
                     else:
-                        if st.button("Ver instruções do PIX", key=f"btn_pay_{pay['id']}", type="primary", use_container_width=True):
+                        if st.button("Pagar / Enviar comprovante", key=f"btn_pay_{pay['id']}", type="primary", use_container_width=True):
                             st.session_state["selected_plan"] = pay["plan"].lower()
                             st.session_state["nav_view"] = "pix"
                             st.rerun()
 
     # ----------------------------------------------------------------------
-    # ABA: "REVISÃO DE PAGAMENTOS PIX" (Mockup 4 Rodapé)
+    # ABA: "REVISÃO DE PAGAMENTOS PIX"
     # ----------------------------------------------------------------------
     elif active_tab == "admin_pix":
         render_html(
@@ -1582,7 +1928,7 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                     if "Confirmado" in item["status"]:
                         st.write("—")
                     else:
-                        if st.button("Revisar pedido", key=f"btn_rev_{item['id']}", type="primary", use_container_width=True):
+                        if st.button("Aprovar e ativar", key=f"btn_rev_{item['id']}", type="primary", use_container_width=True):
                             update_payment_status(item["order_id"], "Confirmado")
                             upgrade_user_plan(item["user_email"], item["plan"].lower())
                             send_activation_confirmation_email(item["user_email"], item["plan"], item["order_id"])
@@ -1590,66 +1936,70 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                             st.rerun()
 
     # ----------------------------------------------------------------------
-    # ABA: "AJUDA" (Mockup 5 Rodapé)
+    # ABA: "AJUDA"
     # ----------------------------------------------------------------------
     elif active_tab == "help":
         render_html(
             """
-            <h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>Ajuda</h2>
-            <p style='color:#667085; font-size:0.95rem; margin-bottom:24px;'>Encontre respostas para as dúvidas mais comuns ou fale com o nosso suporte.</p>
+            <h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>Central de Ajuda</h2>
+            <p style='color:#667085; font-size:0.95rem; margin-bottom:20px;'>Guia rápido para extrair leads, abordar no WhatsApp e ativar seu plano.</p>
             """
         )
 
-        with st.expander("Como faço uma busca?", expanded=True):
+        with st.expander("1. Como faço minha primeira busca de leads?", expanded=True):
             st.write(
-                "Basta acessar a opção **Nova busca**, digitar o segmento desejado (ex: Clínicas odontológicas) "
-                "e a cidade. Você pode também definir filtros como empresas sem website ou nota mínima."
+                "Clique em **Nova busca** no menu lateral, escolha um segmento (ex: Clínicas Odontológicas) "
+                "e a cidade desejada. Se quiser encontrar oportunidades quentes para venda de sites ou marketing, marque o filtro **Sem website**."
             )
 
-        with st.expander("Como baixo a planilha?", expanded=False):
+        with st.expander("2. O que está liberado na Conta Gratuita vs. Upgrade?", expanded=False):
             st.write(
-                "Na tela de resultados da busca, você encontrará os botões **Baixar Excel (.xlsx)** e **Baixar CSV**. "
-                "O download incluirá todos os filtros ativos e dados completos de endereço, WhatsApp e avaliações."
+                "Na **Conta Gratuita**, você realiza buscas reais e acessa até **10 empresas completas por busca** (com WhatsApp, Sócio Decisor, CNPJ e Mini-CRM). "
+                "Com o **Upgrade (a partir de R$ 27 — pagamento único)**, você libera de **100 a 500 empresas por busca**, download em **Excel (.xlsx) / CSV**, cópia em 1 clique para **Google Sheets** e a lista completa de **Disparo WhatsApp**."
             )
 
-        with st.expander("Como confirmo meu PIX?", expanded=False):
+        with st.expander("3. Como baixo a planilha em Excel ou copio para o Google Sheets?", expanded=False):
             st.write(
-                "Após realizar o pagamento via QR Code ou Copia e Cola, clique em **Enviar comprovante** para abrir "
-                "o WhatsApp da equipe de suporte da Qyxel. A ativação da sua licença é realizada manualmente em poucos minutos."
+                "Na tela de resultados, clique em **Exportar** para baixar `.xlsx` ou `.csv`, ou clique em **Copiar Sheets** para colar direto no Google Sheets com Ctrl+V."
             )
 
-        st.markdown("<div style='margin-top:24px;'></div>", unsafe_allow_html=True)
+        with st.expander("4. Como funciona o pagamento e a liberação via PIX?", expanded=False):
+            st.write(
+                "Escolha seu plano em **Ver Planos**, escaneie o QR Code ou clique em **Copiar código PIX**, pague no app do seu banco e clique em **Enviar comprovante no WhatsApp**. Nossa equipe ativa seu plano em poucos minutos."
+            )
+
+        st.markdown("<div style='margin-top:20px;'></div>", unsafe_allow_html=True)
         wa_support_url = "https://wa.me/5527992567995?text=Ol%C3%A1%2C%20gostaria%20de%20tirar%20uma%20d%C3%BAvida%20sobre%20o%20Qyxel%20Leads"
         render_html(
             f"""
-            <a href='{wa_support_url}' target='_blank' style='background:#5849E8; color:#FFFFFF; text-decoration:none; padding:10px 20px; border-radius:8px; font-weight:600; display:inline-flex; align-items:center; gap:8px;'>
+            <a href='{wa_support_url}' target='_blank' style='background:#5849E8; color:#FFFFFF !important; text-decoration:none; padding:11px 20px; border-radius:8px; font-weight:600; display:inline-flex; align-items:center; gap:8px;'>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
                 </svg>
-                Falar com suporte
+                Falar com suporte no WhatsApp
             </a>
             """
         )
 
     # ----------------------------------------------------------------------
-    # ABA: "LISTAS PRONTAS" (Menu de Categorias B2B)
+    # ABA: "LISTAS PRONTAS"
     # ----------------------------------------------------------------------
     elif active_tab == "ready_lists":
-        c_title, c_action = st.columns([3, 1.2])
+        c_title, c_action = st.columns([3, 1.3])
         with c_title:
             render_html(
                 """
-                <h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 6px 0;'>Listas Prontas & Categorias B2B</h2>
-                <p style='color:#667085; font-size:0.95rem; margin:0 0 16px 0;'>Bases completas com contatos verificados no WhatsApp e dados geográficos reais prontos para prospecção.</p>
+                <h2 style='font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>Listas prontas por segmento</h2>
+                <p style='color:#667085; font-size:0.93rem; margin:0 0 16px 0;'>Escolha a cidade abaixo e clique em qualquer segmento para carregar empresas qualificadas em 1 clique.</p>
                 """
             )
         with c_action:
-            if st.button("+ Nova Busca no Maps", key="btn_ready_to_search", type="primary", use_container_width=True):
+            if st.button("🔍 Busca personalizada", key="btn_ready_to_search", type="primary", use_container_width=True):
                 st.session_state["nav_view"] = "search"
                 st.rerun()
 
         with st.container(border=True):
-            rc_col1, rc_col2, rc_col3 = st.columns([2.5, 1.2, 1.3])
+            rc_col1, rc_col2, rc_col3 = st.columns([2.4, 1.4, 1.4])
             with rc_col1:
                 cidades_opts = [
                     "São Paulo - SP", "Rio de Janeiro - RJ", "Belo Horizonte - MG",
@@ -1657,19 +2007,25 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                     "Salvador - BA", "Vitória - ES", "Campinas - SP",
                     "Florianópolis - SC", "Goiânia - GO", "Fortaleza - CE", "Recife - PE"
                 ]
-                sel_city_str = st.selectbox("Cidade da Base", options=cidades_opts, index=0, key="sb_ready_city")
+                sel_city_str = st.selectbox("1. Escolha a cidade da lista", options=cidades_opts, index=0, key="sb_ready_city")
             with rc_col2:
-                user_plan = user.get("plan", "free") if user else "free"
-                p_limits = get_plan_limits(user_plan)
+                max_p = plan_info["max_leads"]
+                limit_opts = [10, 25, 50, 100, 200] if is_paid else [10, 30]
                 sel_limit = st.selectbox(
-                    "Volume de Leads",
-                    options=[25, 50, 100, 200],
+                    "2. Volume de empresas",
+                    options=[opt for opt in limit_opts if opt <= max(max_p, 30)],
                     index=0,
-                    key="sb_ready_limit"
+                    key="sb_ready_limit",
+                    help="Na conta gratuita você visualiza até 10 empresas completas por busca.",
                 )
             with rc_col3:
-                st.markdown("<div style='margin-top:28px;'></div>", unsafe_allow_html=True)
-                st.success("WhatsApp & Dados Reais")
+                st.markdown("<div style='margin-top:26px;'></div>", unsafe_allow_html=True)
+                if is_paid:
+                    render_html(f"<div style='background:#ECFDF3; color:#027A48; font-weight:700; font-size:0.84rem; padding:9px 12px; border-radius:8px; text-align:center;'>✓ Plano {plan_info['title']} ativo</div>")
+                else:
+                    if st.button("✦ Liberar até 250 leads", key="btn_ready_upgrade", use_container_width=True):
+                        st.session_state["nav_view"] = "plans"
+                        st.rerun()
 
         st.markdown("<div style='margin-top:16px;'></div>", unsafe_allow_html=True)
 
@@ -1682,14 +2038,14 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                         render_html(
                             f"""
                             <div style='display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;'>
-                                <span style='font-size:1.8rem;'>{cat['icon']}</span>
-                                <span style='font-size:0.75rem; background:#EEF4FF; color:#3538CD; font-weight:700; padding:3px 8px; border-radius:12px;'>{cat['leads_aprox']}</span>
+                                <span style='font-size:1.5rem;'>{cat['icon']}</span>
+                                <span style='font-size:0.74rem; background:#F4F3FF; color:#5849E8; font-weight:700; padding:3px 8px; border-radius:8px;'>{cat['leads_aprox']}</span>
                             </div>
-                            <h4 style='font-size:1.1rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>{cat['nome']}</h4>
+                            <h4 style='font-size:1.05rem; font-weight:800; color:#101828; margin:0 0 4px 0;'>{cat['nome']}</h4>
                             <p style='color:#667085; font-size:0.82rem; min-height:36px; margin:0 0 12px 0;'>{cat['descricao']}</p>
                             """
                         )
-                        btn_txt = f"Carregar {cat['nicho_busca']}"
+                        btn_txt = f"Carregar {cat['nicho_busca']} →"
                         if st.button(btn_txt, key=f"btn_cat_load_{cat['id']}", type="primary", use_container_width=True):
                             partes = sel_city_str.split(" - ")
                             cid_nome = partes[0].strip()
@@ -1903,21 +2259,32 @@ def screen_redefinir_senha() -> None:
 
 
 # ==============================================================================
-# MOCKUP 1: NOVA BUSCA & FILTROS AVANÇADOS
+# NOVA BUSCA DIDÁTICA & FILTROS INTELIGENTES
 # ==============================================================================
 def screen_nova_busca() -> None:
     render_app_sidebar("search")
     user = st.session_state.get("current_user")
     user_plan = user.get("plan", "free") if user else "free"
     plan_limits = get_plan_limits(user_plan)
+    is_paid = user_plan in ("starter", "pro", "enterprise")
 
-    c_title, c_badge = st.columns([2.8, 1.4])
+    if st.session_state.get("just_registered"):
+        st.session_state["just_registered"] = False
+        render_html(
+            """
+            <div style="background:#ECFDF3; border:1px solid #A6F4C5; border-radius:12px; padding:14px 18px; margin-bottom:16px; color:#027A48; font-size:0.92rem;">
+                <strong>✦ Conta gratuita ativada com sucesso!</strong> Escolha um segmento e uma cidade abaixo para gerar seus primeiros leads reais agora.
+            </div>
+            """
+        )
+
+    c_title, c_badge = st.columns([2.8, 1.5])
     with c_title:
         render_html(
             """
-            <div style="margin-bottom:16px;">
+            <div style="margin-bottom:12px;">
                 <h2 style="font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Nova busca de leads</h2>
-                <p style="color:#667085; font-size:0.95rem; margin:0;">Configure o nicho e a localização para extrair contatos qualificados em tempo real do Google Maps.</p>
+                <p style="color:#667085; font-size:0.94rem; margin:0;">Siga os 2 passos abaixo para encontrar empresas qualificadas com WhatsApp, sócio decisor e CNPJ.</p>
             </div>
             """
         )
@@ -1925,21 +2292,31 @@ def screen_nova_busca() -> None:
         render_html(
             f"""
             <div style="text-align:right; padding-top:4px; margin-bottom:8px;">
-                <span style="font-size:0.85rem; color:#475467; background:#EAECF0; padding:6px 14px; border-radius:16px; display:inline-block;">
-                    Plano: <strong>{plan_limits['title']}</strong> (até {plan_limits['max_leads']} leads)
+                <span style="font-size:0.83rem; color:{'#027A48' if is_paid else '#4338CA'}; background:{'#ECFDF3' if is_paid else '#EEECFD'}; padding:6px 14px; border-radius:16px; display:inline-block; font-weight:600;">
+                    Plano <strong>{plan_limits['title']}</strong> · até {plan_limits['max_leads']} empresas/busca
                 </span>
             </div>
             """
         )
-        if st.button("Ver Listas Prontas", key="btn_switch_ready_lists", use_container_width=True):
-            st.session_state["nav_view"] = "ready_lists"
-            st.rerun()
+        if not is_paid:
+            if st.button("✦ Liberar até 250 empresas + Excel", key="btn_search_top_upgrade", use_container_width=True):
+                st.session_state["nav_view"] = "plans"
+                st.rerun()
+        else:
+            if st.button("📋 Ver Listas Prontas", key="btn_switch_ready_lists", use_container_width=True):
+                st.session_state["nav_view"] = "ready_lists"
+                st.rerun()
 
     with st.container(border=True):
-        # Sugestões Rápidas de Nichos (Pills Interativos em Grade Responsiva)
-        st.markdown(
-            "<span style='font-size:0.82rem; font-weight:700; color:#475467;'>Segmentos em alta para prospecção:</span>",
-            unsafe_allow_html=True,
+        # PASSO 1: Segmento e Cidade
+        render_html(
+            """
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                <span style="background:#5849E8; color:#FFFFFF; font-size:0.75rem; font-weight:800; padding:3px 9px; border-radius:99px;">PASSO 1</span>
+                <span style="font-size:0.95rem; font-weight:700; color:#101828;">O que e onde você quer prospectar?</span>
+            </div>
+            <div style="font-size:0.8rem; font-weight:600; color:#667085; margin-bottom:8px;">Atalhos rápidos (clique para preencher automaticamente):</div>
+            """
         )
         quick_niches = [
             ("Restaurantes", "Restaurantes"),
@@ -1950,16 +2327,7 @@ def screen_nova_busca() -> None:
             ("Advocacia", "Advocacia"),
             ("Oficinas Mecânicas", "Oficinas Mecânicas"),
             ("Contabilidade", "Contabilidade"),
-            ("Clínicas Médicas", "Clínicas Médicas"),
-            ("Pet Shops", "Pet Shops"),
-            ("Lojas de Roupas", "Lojas de Roupas"),
-            ("Hotéis & Pousadas", "Hotéis"),
-            ("Escolas & Cursos", "Escolas e Cursos"),
-            ("Energia Solar", "Energia Solar"),
-            ("Farmácias", "Farmácias"),
-            ("Construção Civil", "Construção Civil"),
         ]
-        # Renderiza em 4 linhas de 4 colunas para manter legibilidade e fluidez no mobile
         for row_start in range(0, len(quick_niches), 4):
             chunk = quick_niches[row_start : row_start + 4]
             q_cols = st.columns(len(chunk))
@@ -1971,7 +2339,7 @@ def screen_nova_busca() -> None:
 
         st.markdown("<div style='margin-top:14px;'></div>", unsafe_allow_html=True)
 
-        c1, c2, c3, c4 = st.columns([2.6, 2.4, 1.2, 1.3])
+        c1, c2, c3, c4 = st.columns([2.6, 2.4, 1.1, 1.4])
         with c1:
             curr_seg = st.session_state.get("search_segmento", "Restaurantes")
             seg_match = [c for c in LISTA_CATEGORIAS_NOMES if curr_seg.lower() in c.lower() or c.lower() in curr_seg.lower()]
@@ -2005,7 +2373,7 @@ def screen_nova_busca() -> None:
         with c3:
             if sel_cidade != "Outra cidade (digitar)" and " - " in sel_cidade:
                 estado = sel_cidade.split(" - ")[1]
-                st.text_input("Estado", value=estado, disabled=True, key="estado_auto_display")
+                st.text_input("UF", value=estado, disabled=True, key="estado_auto_display")
             else:
                 cid_clean = cidade.strip().lower()
                 meta_auto = resolve_city_metadata(cid_clean)
@@ -2014,21 +2382,30 @@ def screen_nova_busca() -> None:
                 else:
                     estado_default = st.session_state.get("search_estado", "SP")
                     st_idx = BRAZIL_STATES.index(estado_default) if estado_default in BRAZIL_STATES else 0
-                estado = st.selectbox("Estado", options=BRAZIL_STATES, index=st_idx, key="select_estado")
+                estado = st.selectbox("UF", options=BRAZIL_STATES, index=st_idx, key="select_estado")
         with c4:
             max_allowed = plan_limits["max_leads"]
             limite = st.number_input(
-                "Limite",
+                "Empresas (limite)",
                 min_value=5,
                 max_value=max_allowed,
                 value=min(25, max_allowed),
                 step=5,
                 key="input_limite",
-                help=f"Limite máximo do plano {plan_limits['title']}: {max_allowed} leads.",
+                help=f"Seu plano {plan_limits['title']} libera até {max_allowed} empresas por busca.",
             )
 
-        # Filtros Avançados de Qualificação
-        with st.expander("Filtros Avançados de Qualificação de Leads", expanded=True):
+        if not is_paid:
+            render_html(
+                """
+                <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:10px 14px; margin:10px 0 12px 0; font-size:0.83rem; color:#3730A3;">
+                    <strong>✦ Dica de escala:</strong> Sua conta gratuita busca até <strong>10 empresas completas</strong> por vez. Com o upgrade único (a partir de R$ 27 no PIX), você aumenta para <strong>100 a 500 empresas</strong> e libera <strong>Excel, CSV e Google Sheets</strong>.
+                </div>
+                """
+            )
+
+        # PASSO 2: Filtros Inteligentes (Opcional)
+        with st.expander("PASSO 2 · Filtros inteligentes de qualificação (opcional)", expanded=False):
             st.markdown(
                 "<span style='font-size:0.83rem; font-weight:700; color:#344054;'>Canais de Contato & Presença Digital:</span>",
                 unsafe_allow_html=True,
@@ -2250,8 +2627,10 @@ def render_esteira_prospeccao(
         )
 
         # Metadados Centrais e Enriquecimento Corporativo
+        is_free_preview_ok = cur_idx < 10
+        show_masked = plan_limits["masked"] and not is_free_preview_ok
         phone_val = str(row.get("Telefone", "")).strip()
-        phone_display = mask_phone(phone_val) if plan_limits["masked"] else phone_val
+        phone_display = mask_phone(phone_val) if show_masked else phone_val
         site_str = f"<a href='{row.get('Website')}' target='_blank' style='color:#5849E8; font-weight:600;'>{row.get('Website')}</a>" if has_site else "<span style='color:#B91C1C; font-weight:700;'>Sem website no Maps (Oportunidade)</span>"
         socio_nome = row.get("Sócio Principal", "Sócio Administrador")
         socio_cargo = row.get("Cargo Decisor", "Decisor")
@@ -2308,10 +2687,10 @@ def render_esteira_prospeccao(
 
         act_c1, act_c2 = st.columns([2, 1], gap="medium")
         with act_c1:
-            if full_wa_url and not plan_limits["masked"]:
+            if full_wa_url and not show_masked:
                 render_html(
                     f"""
-                    <a href='{full_wa_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #16A34A; background:#16A34A; color:#FFFFFF; border-radius:10px; padding:12px 20px; text-decoration:none; font-weight:700; font-size:1rem; box-shadow:0 4px 14px rgba(22, 163, 74, 0.3);'>
+                    <a href='{full_wa_url}' target='_blank' style='display:flex; justify-content:center; align-items:center; gap:8px; border:1px solid #16A34A; background:#16A34A; color:#FFFFFF !important; border-radius:10px; padding:12px 20px; text-decoration:none; font-weight:700; font-size:1rem; box-shadow:0 4px 14px rgba(22, 163, 74, 0.3);'>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF">
                             <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
                         </svg>
@@ -2319,8 +2698,8 @@ def render_esteira_prospeccao(
                     </a>
                     """
                 )
-            elif plan_limits["masked"]:
-                if st.button("Liberar Acesso para Abrir no WhatsApp", key=f"btn_pro_est_{cur_idx}", type="primary", use_container_width=True):
+            elif show_masked:
+                if st.button("✦ Fazer upgrade para liberar este contato (a partir de R$ 27)", key=f"btn_pro_est_{cur_idx}", type="primary", use_container_width=True):
                     st.session_state["nav_view"] = "plans"
                     st.rerun()
             else:
@@ -2535,8 +2914,21 @@ def screen_resultados() -> None:
                 fmt_mode = "numbers_only"
                 btn_copy_label = "Copiar Apenas Números (1 Clique)"
 
+            is_free_user = not plan_limits.get("allow_export", False)
+            free_cap = 10 if user else 5
+            df_for_dispatch = filtered_df.iloc[:free_cap] if is_free_user else filtered_df
+
+            if is_free_user:
+                render_html(
+                    f"""
+                    <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:10px 14px; margin-bottom:10px; font-size:0.84rem; color:#3730A3;">
+                        ✦ <strong>Conta Gratuita:</strong> exibindo até <strong>{len(df_for_dispatch)} contatos</strong> desta busca. Com o upgrade único (a partir de R$ 27), você extrai de <strong>100 a 500 contatos</strong> de uma vez!
+                    </div>
+                    """
+                )
+
             dispatch_phones = format_whatsapp_numbers_for_dispatch(
-                filtered_df, prefix_country=include_ddi, format_mode=fmt_mode
+                df_for_dispatch, prefix_country=include_ddi, format_mode=fmt_mode
             )
 
             render_clipboard_button(
@@ -2562,59 +2954,87 @@ def screen_resultados() -> None:
     # 3. Ferramenta: Caixa de Cópia para Google Sheets / Excel (Ctrl+V)
     if st.session_state.get("show_sheets_box", False):
         with st.container(border=True):
-            st.markdown("#### Copiar Tabela para Google Sheets ou Excel (Ctrl+V)")
-            st.markdown(
-                "Formato tabulado (TSV). Clique no botão abaixo para copiar direto para a sua área de transferência e colar no Sheets com **Ctrl+V**:"
-            )
-            tsv_data = format_tsv_for_google_sheets(filtered_df)
-            render_clipboard_button(
-                tsv_data,
-                label="Copiar Tabela para Sheets (1 Clique)",
-                success_label="✓ Tabela Copiada para Google Sheets!",
-                button_color="#4338CA",
-                button_bg="#FFFFFF",
-                element_id="btn-copy-tsv-quick",
-            )
-            st.text_area("Tabela tabulada (TSV):", value=tsv_data, height=140, key="txt_area_tsv_sheets")
-            c_cl_tsv, _ = st.columns([1.2, 4])
-            with c_cl_tsv:
-                if st.button("Fechar caixa de cópia", key="btn_close_sheets_box"):
-                    st.session_state["show_sheets_box"] = False
-                    st.rerun()
+            st.markdown("#### 📊 Copiar Tabela para Google Sheets ou Excel (Ctrl+V)")
+            if not plan_limits.get("allow_export", False):
+                render_html(
+                    """
+                    <div class="upgrade-soft-banner">
+                        <div style="font-size:0.78rem; font-weight:800; color:#5849E8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:4px;">✦ Recurso de Upgrade</div>
+                        <div style="font-size:1.08rem; font-weight:800; color:#101828; margin-bottom:6px;">Cópia em 1 clique para Google Sheets & Excel</div>
+                        <p style="color:#475467; font-size:0.9rem; margin:0; line-height:1.5;">
+                            Com o plano <strong>Starter (R$ 27)</strong> ou <strong>PRO (R$ 47 — pagamento único)</strong>, você copia toda a tabela tabulada (empresa, telefone, WhatsApp, sócio e CNPJ) e cola direto no Google Sheets com Ctrl+V.
+                        </p>
+                    </div>
+                    """
+                )
+                cs_u1, cs_u2 = st.columns([1.5, 1])
+                with cs_u1:
+                    if st.button("✦ Liberar Google Sheets & Excel (R$ 27 PIX) →", key="btn_unlock_sheets_pix", type="primary", use_container_width=True):
+                        st.session_state["selected_plan"] = "starter"
+                        st.session_state["nav_view"] = "pix"
+                        st.rerun()
+                with cs_u2:
+                    if st.button("Fechar", key="btn_close_sheets_box", use_container_width=True):
+                        st.session_state["show_sheets_box"] = False
+                        st.rerun()
+            else:
+                st.markdown(
+                    "Formato tabulado (TSV). Clique no botão abaixo para copiar direto para a sua área de transferência e colar no Sheets com **Ctrl+V**:"
+                )
+                tsv_data = format_tsv_for_google_sheets(filtered_df)
+                render_clipboard_button(
+                    tsv_data,
+                    label="Copiar Tabela para Sheets (1 Clique)",
+                    success_label="✓ Tabela Copiada para Google Sheets!",
+                    button_color="#4338CA",
+                    button_bg="#FFFFFF",
+                    element_id="btn-copy-tsv-quick",
+                )
+                st.text_area("Tabela tabulada (TSV):", value=tsv_data, height=140, key="txt_area_tsv_sheets")
+                c_cl_tsv, _ = st.columns([1.2, 4])
+                with c_cl_tsv:
+                    if st.button("Fechar caixa de cópia", key="btn_close_sheets_box"):
+                        st.session_state["show_sheets_box"] = False
+                        st.rerun()
 
-    # Mockup 8: Modal de Preparar Exportação
+    # Modal de Preparar Exportação
     if st.session_state.get("export_modal_open", False):
         with st.container(border=True):
             render_html(
                 f"""
-                <h3 style="font-size:1.25rem; font-weight:700; color:#101828; margin:0 0 4px 0;">Preparar exportação</h3>
-                <p style="color:#475467; font-size:0.9rem; margin-bottom:16px;">{total_count} empresas com os filtros atuais.</p>
+                <h3 style="font-size:1.25rem; font-weight:700; color:#101828; margin:0 0 4px 0;">📊 Preparar exportação</h3>
+                <p style="color:#475467; font-size:0.9rem; margin-bottom:14px;">{total_count} empresas com os filtros atuais.</p>
                 """
             )
 
             if not plan_limits.get("allow_export", False):
                 render_html(
                     f"""
-                    <div style="background:#FEF2F2; border:1px solid #FCA5A5; border-radius:10px; padding:18px; margin-bottom:16px;">
-                        <h4 style="color:#991B1B; margin:0 0 6px 0; font-size:1.1rem; font-weight:800;">Exportação Completa em Excel (.xlsx)</h4>
-                        <p style="color:#7F1D1D; font-size:0.92rem; margin:0 0 10px 0;">
-                            A exportação direta para planilha Excel e CSV com todos os telefones de WhatsApp, identificação de sócios e CNPJ é exclusiva para clientes ativos.
+                    <div class="upgrade-soft-banner">
+                        <div style="font-size:0.78rem; font-weight:800; color:#5849E8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:4px;">✦ Desbloqueie a Exportação Completa</div>
+                        <h4 style="color:#101828; margin:0 0 8px 0; font-size:1.12rem; font-weight:800;">Baixe sua planilha em Excel (.xlsx) e CSV em 1 clique</h4>
+                        <p style="color:#475467; font-size:0.9rem; margin:0 0 10px 0; line-height:1.5;">
+                            Na conta gratuita você pode abordar leads diretamente na tela. Para baixar a planilha completa em <strong>Excel (.xlsx)</strong> ou <strong>CSV</strong> com WhatsApp, sócios decisores, CNPJ e aumentar o limite para <strong>100 a 500 empresas</strong>, faça o upgrade único no PIX.
                         </p>
-                        <div style="font-size:0.85rem; color:#4B5563;">
-                            Desbloqueie o acesso imediato a todas as <strong>{total_count} empresas</strong> desta busca no PIX por apenas <strong>R$ 27,00</strong>.
+                        <div style="font-size:0.86rem; color:#3730A3; font-weight:600;">
+                            ✓ Pagamento único a partir de <strong>R$ 27,00</strong> · Sem mensalidades · Liberação rápida
                         </div>
                     </div>
                     """
                 )
-                render_roi_calculator(total_leads=total_count, plan_price=27.0)
+                render_roi_calculator(total_leads=max(total_count, 50), plan_price=27.0)
 
-                col_exp_pix1, col_exp_pix2 = st.columns([1.5, 1])
+                col_exp_pix1, col_exp_pix2, col_exp_pix3 = st.columns([1.4, 1.2, 0.8])
                 with col_exp_pix1:
-                    if st.button("Desbloquear Exportação no PIX (R$ 27)", key="btn_unlock_pix_export", type="primary", use_container_width=True):
+                    if st.button("✦ Liberar no PIX · Starter (R$ 27) →", key="btn_unlock_pix_export", type="primary", use_container_width=True):
                         st.session_state["selected_plan"] = "starter"
                         st.session_state["nav_view"] = "pix"
                         st.rerun()
                 with col_exp_pix2:
+                    if st.button("Ver plano PRO (R$ 47)", key="btn_unlock_pro_export", use_container_width=True):
+                        st.session_state["nav_view"] = "plans"
+                        st.rerun()
+                with col_exp_pix3:
                     if st.button("Fechar", key="btn_close_exp_modal", use_container_width=True):
                         st.session_state["export_modal_open"] = False
                         st.rerun()
@@ -2731,18 +3151,26 @@ def screen_resultados() -> None:
 
     st.markdown("<div style='margin-bottom:12px;'></div>", unsafe_allow_html=True)
 
-    # Banner informativo do modo gratuito/demonstração
+    # Banner informativo do modo gratuito / visitante
     is_guest_or_free = not plan_limits.get("allow_export", False)
+    free_visible_limit = 10 if user else 5
     if is_guest_or_free:
+        shown_now = min(total_count, free_visible_limit)
+        banner_title = "Conta Gratuita Ativa:" if user else "Prévia Gratuita:"
+        banner_desc = (
+            f"Exibindo {shown_now} empresas completas com WhatsApp direto, sócio decisor e CNPJ. Faça upgrade para liberar até 250 empresas/busca + Excel e Google Sheets."
+            if user
+            else f"Exibindo {shown_now} empresas de demonstração. Crie sua conta gratuita para liberar 10 leads/busca ou faça upgrade para até 250 leads + Excel."
+        )
         render_html(
             f"""
-            <div style="background:#EEECFD; border:1px solid #C7D2FE; border-radius:10px; padding:12px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:12px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                 <div>
-                    <span style="font-weight:800; color:#4338CA; font-size:0.95rem;">Amostra Demonstrativa:</span>
-                    <span style="color:#3730A3; font-size:0.9rem; margin-left:6px;">Exibindo os primeiros 5 leads completos com WhatsApp direto, decisores e CNPJ.</span>
+                    <span style="font-weight:800; color:#4338CA; font-size:0.92rem;">✦ {banner_title}</span>
+                    <span style="color:#3730A3; font-size:0.88rem; margin-left:6px;">{banner_desc}</span>
                 </div>
-                <span style="background:#4338CA; color:#FFFFFF; font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:12px;">
-                    {total_count} leads encontrados
+                <span style="background:#5849E8; color:#FFFFFF; font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:12px;">
+                    {shown_now} de {total_count} empresas
                 </span>
             </div>
             """
@@ -2763,7 +3191,7 @@ def screen_resultados() -> None:
         return
 
     # MODO LISTA COMPLETA
-    leads_to_show = filtered_df.iloc[:5] if is_guest_or_free else filtered_df
+    leads_to_show = filtered_df.iloc[:free_visible_limit] if is_guest_or_free else filtered_df
     leads_to_show = leads_to_show.reset_index(drop=True)
 
     for idx, row in leads_to_show.iterrows():
@@ -2838,44 +3266,65 @@ def screen_resultados() -> None:
                 else:
                     render_html("<div style='color:#9CA3AF; font-size:0.85rem; padding-top:6px;'>Fixo Comercial</div>")
 
-    # Bloco Paywall de Conversão para Usuários Gratuitos / Visitantes
-    if is_guest_or_free and total_count > 5:
-        leads_restantes = total_count - 5
+    # Bloco de Upgrade para Usuários Gratuitos / Visitantes
+    if is_guest_or_free:
+        leads_restantes = max(0, total_count - free_visible_limit)
+        headline_up = (
+            f"Desbloqueie mais {leads_restantes} empresas desta busca + exportação completa"
+            if leads_restantes > 0
+            else "Quer buscar até 250 empresas de uma vez e baixar em Excel?"
+        )
+        desc_up = (
+            f"Na conta gratuita você já conferiu {min(total_count, free_visible_limit)} empresas reais com WhatsApp e sócio decisor. Faça upgrade único no PIX (sem mensalidade) para desbloquear de <strong>100 a 500 empresas por busca</strong>, planilhas <strong>Excel (.xlsx) / CSV</strong>, <strong>Google Sheets 1-clique</strong> e lista completa de disparo."
+        )
         render_html(
             f"""
-            <div style="background:#FFFFFF; border:2px dashed #6366F1; border-radius:14px; padding:28px 20px; text-align:center; margin:24px 0 16px 0; box-shadow:0 4px 18px rgba(99, 102, 241, 0.08);">
-                <div style="font-size:0.85rem; font-weight:700; color:#4F46E5; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Acesso Completo</div>
-                <h3 style="font-size:1.45rem; font-weight:800; color:#101828; margin:0 0 6px 0;">
-                    Desbloqueie mais {leads_restantes} empresas qualificadas desta busca
+            <div style="background:#FFFFFF; border:1.5px solid #C7D2FE; border-radius:16px; padding:26px 22px; text-align:center; margin:24px 0 14px 0; box-shadow:0 8px 24px rgba(88, 73, 232, 0.08);">
+                <span class="lp-pill" style="margin-bottom:10px;">✦ Upgrade Único via PIX · Sem Mensalidade</span>
+                <h3 style="font-size:1.4rem; font-weight:800; color:#101828; margin:0 0 8px 0;">
+                    {headline_up}
                 </h3>
-                <p style="color:#475467; font-size:0.95rem; max-width:600px; margin:0 auto 18px auto; line-height:1.5;">
-                    Você já conferiu 5 empresas reais com WhatsApp e sócios. Desbloqueie todas as <strong>{total_count} empresas</strong> com exportação ilimitada em planilha Excel (.xlsx) e CSV por pagamento único no PIX.
+                <p style="color:#475467; font-size:0.94rem; max-width:640px; margin:0 auto; line-height:1.55;">
+                    {desc_up}
                 </p>
             </div>
             """
         )
-        render_roi_calculator(total_leads=total_count, plan_price=37.0)
+        render_roi_calculator(total_leads=max(total_count, 50), plan_price=27.0)
 
-        pw_c1, pw_c2 = st.columns([1.5, 1], gap="medium")
+        pw_c1, pw_c2, pw_c3 = st.columns([1.4, 1.3, 1.1], gap="small")
         with pw_c1:
-            if st.button(f"Desbloquear Todas as {total_count} Empresas no PIX (R$ 37)", key="btn_unlock_all_pix", type="primary", use_container_width=True):
+            if st.button("✦ Liberar Starter · R$ 27 (PIX) →", key="btn_unlock_all_pix", type="primary", use_container_width=True):
                 st.session_state["selected_plan"] = "starter"
                 st.session_state["nav_view"] = "pix"
                 st.rerun()
         with pw_c2:
-            if st.button("Acessar conta existente", key="btn_login_from_paywall", use_container_width=True):
-                st.session_state["nav_view"] = "auth"
+            if st.button("Ver plano PRO · R$ 47 (Vitalício)", key="btn_unlock_pro_paywall", use_container_width=True):
+                st.session_state["selected_plan"] = "pro"
+                st.session_state["nav_view"] = "pix"
                 st.rerun()
+        with pw_c3:
+            if not user:
+                if st.button("Criar conta grátis", key="btn_login_from_paywall", use_container_width=True):
+                    st.session_state["auth_mode"] = "register"
+                    st.session_state["nav_view"] = "auth"
+                    st.rerun()
+            else:
+                if st.button("Comparar planos", key="btn_compare_from_paywall", use_container_width=True):
+                    st.session_state["nav_view"] = "plans"
+                    st.rerun()
 
 
 # ==============================================================================
-# MOCKUP 4: ESCOLHA SEU PLANO (Starter R$ 37, PRO R$ 97, Enterprise R$ 197)
+# ESCOLHA SEU PLANO (Gratuito vs Starter R$ 27, PRO R$ 47, Enterprise R$ 97)
 # ==============================================================================
 def screen_planos() -> None:
     user = st.session_state.get("current_user")
+    user_plan = user.get("plan", "free") if user else "free"
+    cur_limits = get_plan_limits(user_plan)
 
-    # Top Navbar Clean e Interativa
-    c_nav_logo, c_nav_actions = st.columns([3, 1.4])
+    # Top Navbar Clean
+    c_nav_logo, c_nav_actions = st.columns([3, 1.8])
     with c_nav_logo:
         render_html(
             f"""
@@ -2887,24 +3336,36 @@ def screen_planos() -> None:
     with c_nav_actions:
         if user:
             if st.button("← Voltar ao painel", key="btn_plans_back_dash", use_container_width=True):
-                st.session_state["nav_view"] = "my_searches"
+                st.session_state["nav_view"] = "search"
                 st.rerun()
         else:
             c_h, c_a = st.columns(2)
             with c_h:
-                if st.button("Início", key="btn_plans_go_home", use_container_width=True):
+                if st.button("← Início", key="btn_plans_go_home", use_container_width=True):
                     st.session_state["nav_view"] = "home"
                     st.rerun()
             with c_a:
-                if st.button("Entrar", key="btn_plans_go_auth", type="primary", use_container_width=True):
+                if st.button("Conta grátis", key="btn_plans_go_auth", type="primary", use_container_width=True):
+                    st.session_state["auth_mode"] = "register"
                     st.session_state["nav_view"] = "auth"
                     st.rerun()
 
+    plan_status_pill = (
+        f"Plano atual: {cur_limits['title']} (até {cur_limits['max_leads']} empresas/busca)"
+        if user
+        else "Pagamento único via PIX · Sem mensalidades"
+    )
+
     render_html(
-        """
-        <div style="text-align:center; max-width:680px; margin:20px auto 32px auto;">
-            <h2 style="font-size:2.2rem; font-weight:800; color:#101828; margin:0 0 10px 0;">Escolha seu plano</h2>
-            <p style="color:#667085; font-size:1.05rem; margin:0;">Selecione o plano ideal para gerar mais leads no Brasil.</p>
+        f"""
+        <div style="text-align:center; max-width:720px; margin:16px auto 28px auto;">
+            <span class="lp-pill">✦ {plan_status_pill}</span>
+            <h2 style="font-size:2.2rem; font-weight:800; color:#101828; letter-spacing:-0.025em; margin:0 0 10px 0;">
+                Escolha o plano ideal para escalar sua prospecção
+            </h2>
+            <p style="color:#475467; font-size:1.02rem; margin:0; line-height:1.55;">
+                Você começa grátis e só faz upgrade quando quiser mais volume, planilhas em Excel/Sheets e disparo em massa. <strong>Pague uma única vez — sem assinatura recorrente.</strong>
+            </p>
         </div>
         """
     )
@@ -2917,20 +3378,25 @@ def screen_planos() -> None:
             render_html(
                 """
                 <div>
-                    <h3 style="font-size:1.25rem; font-weight:700; color:#101828; margin:0 0 12px 0;">Starter</h3>
-                    <div style="font-size:2.1rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 27</div>
-                    <div style="color:#667085; font-size:0.85rem; margin-bottom:22px;">pagamento único</div>
-                    <div style="color:#344054; font-size:0.9rem; line-height:1.8; margin-bottom:28px;">
-                        ✓ Até 100 empresas por busca<br>
-                        ✓ Planilha Excel formatada (.xlsx)<br>
-                        ✓ Telefones & WhatsApp desmascarados<br>
-                        ✓ Identificação de sócios decisores e CNPJ<br>
-                        ✓ Cópia para Disparo e Google Sheets
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <h3 style="font-size:1.25rem; font-weight:800; color:#101828; margin:0;">Starter</h3>
+                        <span style="background:#F2F4F7; color:#475467; font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:99px;">
+                            Essencial
+                        </span>
+                    </div>
+                    <div style="font-size:2.2rem; font-weight:800; color:#101828; margin-bottom:2px;">R$ 27</div>
+                    <div style="color:#667085; font-size:0.84rem; margin-bottom:18px;">pagamento único · sem mensalidade</div>
+                    <div style="color:#344054; font-size:0.9rem; line-height:1.9; margin-bottom:24px;">
+                        ✓ <strong>Até 100 empresas</strong> por busca (10x o grátis)<br>
+                        ✓ Exportação em <strong>Excel (.xlsx) e CSV</strong><br>
+                        ✓ Cópia 1-clique para <strong>Google Sheets</strong><br>
+                        ✓ Lista completa de <strong>Disparo WhatsApp</strong><br>
+                        ✓ Sócios decisores, CNPJ e diagnóstico
                     </div>
                 </div>
                 """
             )
-            if st.button("Escolher Starter", key="btn_choose_starter", use_container_width=True):
+            if st.button("Escolher Starter · R$ 27 →", key="btn_choose_starter", use_container_width=True):
                 st.session_state["selected_plan"] = "starter"
                 st.session_state["nav_view"] = "pix"
                 st.rerun()
@@ -2941,26 +3407,26 @@ def screen_planos() -> None:
             render_html(
                 """
                 <div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                        <h3 style="font-size:1.35rem; font-weight:800; color:#101828; margin:0;">PRO</h3>
-                        <span style="background:#EEECFD; color:#5849E8; font-size:0.75rem; font-weight:700; padding:4px 10px; border-radius:99px;">
-                            Mais escolhido
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <h3 style="font-size:1.35rem; font-weight:800; color:#5849E8; margin:0;">PRO</h3>
+                        <span style="background:#EEECFD; color:#5849E8; font-size:0.74rem; font-weight:700; padding:4px 10px; border-radius:99px;">
+                            ✦ Mais escolhido
                         </span>
                     </div>
-                    <div style="font-size:2.3rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 47</div>
-                    <div style="color:#667085; font-size:0.85rem; margin-bottom:22px;">acesso vitalício</div>
-                    <div style="color:#344054; font-size:0.9rem; line-height:1.8; margin-bottom:28px;">
-                        ✓ Buscas ilimitadas em 75+ cidades<br>
-                        ✓ Até 250 empresas por busca<br>
-                        ✓ Exportação livre e ilimitada (.xlsx)<br>
-                        ✓ Esteira rápida de prospecção<br>
-                        ✓ Scripts de vendas com tags dinâmicas<br>
-                        ✓ Mini-CRM com status de prospecção
+                    <div style="font-size:2.4rem; font-weight:800; color:#101828; margin-bottom:2px;">R$ 47</div>
+                    <div style="color:#667085; font-size:0.84rem; margin-bottom:18px;">pagamento único · acesso vitalício</div>
+                    <div style="color:#101828; font-size:0.9rem; line-height:1.9; margin-bottom:24px;">
+                        ✓ <strong>Até 250 empresas</strong> por busca (25x o grátis)<br>
+                        ✓ Buscas ilimitadas em <strong>75+ cidades</strong><br>
+                        ✓ Exportação livre em <strong>Excel, CSV e Sheets</strong><br>
+                        ✓ Lista de disparo com <strong>Empresa + Sócio</strong><br>
+                        ✓ <strong>Esteira Rápida</strong> + Scripts com tags dinâmicas<br>
+                        ✓ Mini-CRM completo com funil de vendas
                     </div>
                 </div>
                 """
             )
-            if st.button("Escolher PRO", key="btn_choose_pro", type="primary", use_container_width=True):
+            if st.button("Escolher PRO · R$ 47 →", key="btn_choose_pro", type="primary", use_container_width=True):
                 st.session_state["selected_plan"] = "pro"
                 st.session_state["nav_view"] = "pix"
                 st.rerun()
@@ -2971,243 +3437,433 @@ def screen_planos() -> None:
             render_html(
                 """
                 <div>
-                    <h3 style="font-size:1.25rem; font-weight:700; color:#101828; margin:0 0 12px 0;">Enterprise</h3>
-                    <div style="font-size:2.1rem; font-weight:800; color:#101828; margin-bottom:4px;">R$ 97</div>
-                    <div style="color:#667085; font-size:0.85rem; margin-bottom:22px;">acesso vitalício</div>
-                    <div style="color:#344054; font-size:0.9rem; line-height:1.8; margin-bottom:28px;">
-                        ✓ Até 500 empresas por busca<br>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <h3 style="font-size:1.25rem; font-weight:800; color:#101828; margin:0;">Enterprise</h3>
+                        <span style="background:#ECFDF3; color:#027A48; font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:99px;">
+                            Alta Escala
+                        </span>
+                    </div>
+                    <div style="font-size:2.2rem; font-weight:800; color:#101828; margin-bottom:2px;">R$ 97</div>
+                    <div style="color:#667085; font-size:0.84rem; margin-bottom:18px;">pagamento único · acesso vitalício</div>
+                    <div style="color:#344054; font-size:0.9rem; line-height:1.9; margin-bottom:24px;">
+                        ✓ <strong>Até 500 empresas</strong> por busca (50x o grátis)<br>
                         ✓ Exportações massivas de grandes volumes<br>
-                        ✓ Catálogo completo de cidades do Brasil<br>
-                        ✓ Roteiros avançados de vendas e B2B<br>
-                        ✓ Suporte prioritário via WhatsApp
+                        ✓ Todos os recursos do plano PRO liberados<br>
+                        ✓ Roteiros avançados de vendas B2B<br>
+                        ✓ <strong>Suporte prioritário</strong> direto no WhatsApp
                     </div>
                 </div>
                 """
             )
-            if st.button("Escolher Enterprise", key="btn_choose_enterprise", use_container_width=True):
+            if st.button("Escolher Enterprise · R$ 97 →", key="btn_choose_enterprise", use_container_width=True):
                 st.session_state["selected_plan"] = "enterprise"
                 st.session_state["nav_view"] = "pix"
                 st.rerun()
 
+    # Comparativo Rápido e Didático (Gratuito vs Upgrade)
+    render_html(
+        """
+        <div style="background:#FFFFFF; border:1px solid #EAECF0; border-radius:14px; padding:22px 24px; margin-top:26px;">
+            <div style="font-size:1.05rem; font-weight:800; color:#101828; margin-bottom:14px;">
+                📊 Comparativo rápido: Conta Gratuita vs. Upgrade
+            </div>
+            <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse:collapse; font-size:0.88rem; color:#344054;">
+                    <thead>
+                        <tr style="border-bottom:2px solid #EAECF0; text-align:left; color:#667085; font-size:0.78rem; text-transform:uppercase;">
+                            <th style="padding:10px 8px;">Recurso</th>
+                            <th style="padding:10px 8px; text-align:center;">Gratuito (R$ 0)</th>
+                            <th style="padding:10px 8px; text-align:center;">Starter (R$ 27)</th>
+                            <th style="padding:10px 8px; text-align:center; color:#5849E8;">PRO (R$ 47)</th>
+                            <th style="padding:10px 8px; text-align:center;">Enterprise (R$ 97)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom:1px solid #F2F4F7;">
+                            <td style="padding:10px 8px; font-weight:600;">Empresas por busca</td>
+                            <td style="padding:10px 8px; text-align:center;">Até 10</td>
+                            <td style="padding:10px 8px; text-align:center; font-weight:700;">Até 100</td>
+                            <td style="padding:10px 8px; text-align:center; font-weight:800; color:#5849E8;">Até 250</td>
+                            <td style="padding:10px 8px; text-align:center; font-weight:700;">Até 500</td>
+                        </tr>
+                        <tr style="border-bottom:1px solid #F2F4F7;">
+                            <td style="padding:10px 8px; font-weight:600;">WhatsApp direto + Sócio Decisor + CNPJ</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                        </tr>
+                        <tr style="border-bottom:1px solid #F2F4F7;">
+                            <td style="padding:10px 8px; font-weight:600;">Exportar Excel (.xlsx) e CSV</td>
+                            <td style="padding:10px 8px; text-align:center; color:#98A2B3;">—</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                        </tr>
+                        <tr style="border-bottom:1px solid #F2F4F7;">
+                            <td style="padding:10px 8px; font-weight:600;">Copiar 1-clique para Disparo & Google Sheets</td>
+                            <td style="padding:10px 8px; text-align:center; color:#98A2B3;">—</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                        </tr>
+                        <tr>
+                            <td style="padding:10px 8px; font-weight:600;">Esteira Rápida + Scripts Personalizados</td>
+                            <td style="padding:10px 8px; text-align:center;">Básico</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓ Completo</td>
+                            <td style="padding:10px 8px; text-align:center; color:#16A34A; font-weight:700;">✓ Completo + VIP</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        """
+    )
+
+    if not user:
+        st.markdown("<div style='margin-top:16px;'></div>", unsafe_allow_html=True)
+        _, c_free_try, _ = st.columns([1.2, 2, 1.2])
+        with c_free_try:
+            if st.button("Prefere testar primeiro? Criar conta gratuita →", key="btn_plans_try_free", use_container_width=True):
+                st.session_state["auth_mode"] = "register"
+                st.session_state["nav_view"] = "auth"
+                st.rerun()
+
 
 # ==============================================================================
-# MOCKUP 5: PAGAR COM PIX (Modal Fiel ao Anexo)
+# PAGAMENTO PIX SIMPLIFICADO E DIDÁTICO
 # ==============================================================================
 def screen_pix() -> None:
     selected_plan = st.session_state.get("selected_plan", "pro")
     user = st.session_state.get("current_user")
     user_email = user.get("email", "") if user else ""
 
-    if selected_plan == "starter":
-        val_str = "R$ 27,00"
-        val_float = 27.00
-        plan_title = "STARTER"
-    elif selected_plan == "enterprise":
-        val_str = "R$ 97,00"
-        val_float = 97.00
-        plan_title = "ENTERPRISE"
-    else:
-        val_str = "R$ 47,00"
-        val_float = 47.00
-        plan_title = "PRO"
+    plan_catalog = {
+        "starter": {
+            "title": "STARTER",
+            "val_str": "R$ 27,00",
+            "val_float": 27.00,
+            "subtitle": "Pagamento único · Sem mensalidade",
+            "perks": [
+                "Até 100 empresas por busca",
+                "Exportação liberada em Excel (.xlsx) e CSV",
+                "Lista de Disparo WhatsApp + Google Sheets (1 clique)",
+                "Sócios decisores e CNPJ desbloqueados",
+            ],
+        },
+        "pro": {
+            "title": "PRO",
+            "val_str": "R$ 47,00",
+            "val_float": 47.00,
+            "subtitle": "Pagamento único · Acesso vitalício",
+            "perks": [
+                "Até 250 empresas por busca em 75+ cidades",
+                "Exportação ilimitada em Excel, CSV e Google Sheets",
+                "Lista completa de Disparo WhatsApp (Empresa + Sócio)",
+                "Esteira Rápida + Scripts dinâmicos + Mini-CRM",
+            ],
+        },
+        "enterprise": {
+            "title": "ENTERPRISE",
+            "val_str": "R$ 97,00",
+            "val_float": 97.00,
+            "subtitle": "Pagamento único · Acesso vitalício",
+            "perks": [
+                "Até 500 empresas por busca (alta escala)",
+                "Todos os recursos do plano PRO liberados",
+                "Exportações massivas sem limite",
+                "Suporte prioritário via WhatsApp",
+            ],
+        },
+    }
+    p_info = plan_catalog.get(selected_plan, plan_catalog["pro"])
+    plan_title = p_info["title"]
+    val_str = p_info["val_str"]
+    val_float = p_info["val_float"]
+
+    # Barra superior limpa
+    top_l, top_r = st.columns([3, 1.3])
+    with top_l:
+        render_html(f"<div style='display:flex; align-items:center; padding-top:4px;'>{render_logo_full(30)}</div>")
+    with top_r:
+        if st.button("← Voltar aos planos", key="btn_close_pix_x", use_container_width=True):
+            st.session_state["nav_view"] = "plans"
+            st.rerun()
+
+    render_html(
+        """
+        <div style="margin:12px 0 18px 0;">
+            <h2 style="font-size:1.75rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Finalizar upgrade via PIX</h2>
+            <p style="color:#667085; font-size:0.95rem; margin:0;">Rápido, seguro e sem mensalidades. Ativação direta na sua conta em poucos minutos.</p>
+        </div>
+        """
+    )
+
+    # Troca rápida de plano na própria tela de checkout
+    sw1, sw2, sw3 = st.columns(3, gap="small")
+    with sw1:
+        if st.button("Starter · R$ 27", key="pix_sw_starter", type="primary" if selected_plan == "starter" else "secondary", use_container_width=True):
+            st.session_state["selected_plan"] = "starter"
+            st.rerun()
+    with sw2:
+        if st.button("✦ PRO · R$ 47", key="pix_sw_pro", type="primary" if selected_plan == "pro" else "secondary", use_container_width=True):
+            st.session_state["selected_plan"] = "pro"
+            st.rerun()
+    with sw3:
+        if st.button("Enterprise · R$ 97", key="pix_sw_ent", type="primary" if selected_plan == "enterprise" else "secondary", use_container_width=True):
+            st.session_state["selected_plan"] = "enterprise"
+            st.rerun()
+
+    st.markdown("<div style='margin-bottom:14px;'></div>", unsafe_allow_html=True)
 
     # Registra ou recupera pedido no banco de dados
     order_id = create_payment_order(user_email or "cliente@qyxel.com.br", plan_title, val_str)
-
     pix_code = generate_pix_payload(amount=val_float, txid=plan_title)
     qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=240x240&data={quote(pix_code)}"
 
-    _, c_pix, _ = st.columns([1, 1.35, 1])
-    with c_pix:
-        with st.container(border=True):
-            # Topo do modal: Logo e Botão Fechar (✕)
-            c_top_logo, c_top_close = st.columns([4, 1])
-            with c_top_logo:
-                render_html(
-                    f"""
-                    <div style="display:flex; align-items:center; padding-top:4px;">
-                        {render_logo_full(26)}
-                    </div>
-                    """
-                )
-            with c_top_close:
-                if st.button("✕", key="btn_close_pix_x", help="Voltar aos planos"):
-                    st.session_state["nav_view"] = "plans"
-                    st.rerun()
+    col_info, col_pay = st.columns([1.05, 1.15], gap="large")
 
-            # Título e Status
+    # COLUNA ESQUERDA: Resumo + Passo a Passo Didático
+    with col_info:
+        with st.container(border=True):
+            perks_html = "".join(f"<div style='margin-bottom:6px;'>✓ {item}</div>" for item in p_info["perks"])
             render_html(
                 f"""
-                <div style="text-align:center; margin-top:2px;">
-                    <h2 style="font-size:1.55rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Pagar com PIX</h2>
-                    <div style="font-weight:700; font-size:1.05rem; color:#344054; margin-bottom:10px;">{plan_title} · {val_str}</div>
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <span style="background:#EEECFD; color:#5849E8; font-size:0.75rem; font-weight:800; padding:4px 10px; border-radius:99px;">
+                            PLANO {plan_title}
+                        </span>
+                        <span style="font-size:0.8rem; color:#667085; font-weight:600;">Pedido #{order_id}</span>
+                    </div>
+                    <div style="font-size:2.1rem; font-weight:800; color:#101828; margin:4px 0 2px 0;">{val_str}</div>
+                    <div style="color:#667085; font-size:0.84rem; margin-bottom:16px;">{p_info['subtitle']}</div>
 
-                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px 14px; margin-bottom:12px; font-size:0.83rem; color:#344054; text-align:left; line-height:1.5;">
-                        <div><strong>Beneficiário:</strong> Qyxel Soluções Digitais</div>
-                        <div><strong>Chave CNPJ:</strong> 39.903.641/0001-91</div>
-                        <div><strong>Instituição:</strong> Banco Inter</div>
+                    <div style="background:#F8FAFC; border:1px solid #EAECF0; border-radius:10px; padding:14px; font-size:0.88rem; color:#344054; margin-bottom:20px;">
+                        <div style="font-weight:700; color:#101828; margin-bottom:8px;">O que será liberado na sua conta:</div>
+                        {perks_html}
                     </div>
 
-                    <div class="pix-badge-status">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"/>
-                            <polyline points="12 6 12 12 16 14"/>
-                        </svg>
-                        Aguardando confirmação
+                    <div style="font-weight:800; font-size:0.95rem; color:#101828; margin-bottom:12px;">
+                        Como ativar em 3 passos simples
+                    </div>
+                    <div class="pix-step-item">
+                        <div class="pix-step-num">1</div>
+                        <div style="font-size:0.86rem; color:#475467; line-height:1.45;">
+                            <strong style="color:#101828;">Faça o PIX ao lado</strong><br>
+                            Escaneie o QR Code no app do seu banco ou clique em <em>Copiar código PIX</em>.
+                        </div>
+                    </div>
+                    <div class="pix-step-item">
+                        <div class="pix-step-num">2</div>
+                        <div style="font-size:0.86rem; color:#475467; line-height:1.45;">
+                            <strong style="color:#101828;">Confirme o e-mail da conta</strong><br>
+                            Informe o e-mail que você usa no Qyxel Leads para ativarmos seu acesso.
+                        </div>
+                    </div>
+                    <div class="pix-step-item" style="margin-bottom:18px;">
+                        <div class="pix-step-num">3</div>
+                        <div style="font-size:0.86rem; color:#475467; line-height:1.45;">
+                            <strong style="color:#101828;">Envie o comprovante no WhatsApp</strong><br>
+                            Um clique abre o WhatsApp com seu pedido preenchido. Liberamos em minutos!
+                        </div>
                     </div>
 
-                    <!-- Moldura Viewfinder com Cantoneiras nos 4 cantos -->
-                    <div class="pix-viewfinder">
-                        <div class="vf-corner vf-tl"></div>
-                        <div class="vf-corner vf-tr"></div>
-                        <div class="vf-corner vf-bl"></div>
-                        <div class="vf-corner vf-br"></div>
-                        <img src="{qr_url}" alt="QR Code PIX Banco Inter" style="width:180px; height:180px; display:block; mix-blend-mode:multiply;" />
+                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px; font-size:0.82rem; color:#475467; line-height:1.6;">
+                        <div style="font-weight:700; color:#101828; margin-bottom:2px;">🔒 Dados oficiais do recebedor</div>
+                        <div><strong>Favorecido:</strong> Qyxel Soluções Digitais</div>
+                        <div><strong>CNPJ:</strong> 39.903.641/0001-91 · <strong>Banco Inter</strong></div>
                     </div>
                 </div>
                 """
             )
 
-            # Botão 1: Copiar código PIX (com feedback visual e clipboard de alta confiabilidade)
+    # COLUNA DIREITA: QR Code + Cópia 1-Clique + Confirmação Rápida
+    with col_pay:
+        with st.container(border=True):
+            render_html(
+                f"""
+                <div style="text-align:center;">
+                    <div class="pix-badge-status" style="margin-bottom:10px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        Aguardando pagamento · {val_str}
+                    </div>
+
+                    <div class="pix-viewfinder" style="margin:10px auto 16px auto;">
+                        <div class="vf-corner vf-tl"></div>
+                        <div class="vf-corner vf-tr"></div>
+                        <div class="vf-corner vf-bl"></div>
+                        <div class="vf-corner vf-br"></div>
+                        <img src="{qr_url}" alt="QR Code PIX Banco Inter" style="width:185px; height:185px; display:block; mix-blend-mode:multiply;" />
+                    </div>
+                </div>
+                """
+            )
+
+            # Botão 1: Copiar código PIX (1 clique)
             render_clipboard_button(
                 pix_code,
-                label="Copiar código PIX",
-                success_label="✓ Código PIX copiado!",
+                label="Copiar código PIX (Copia e Cola)",
+                success_label="✓ Código PIX copiado! Cole no app do seu banco",
                 button_color="#027A48",
                 button_bg="#FFFFFF",
                 element_id="btn-copy-pix",
             )
 
-            # Botão 2: Enviar comprovante (WhatsApp com Pedido # e Plano)
+            st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
+            email_dest = st.text_input(
+                "E-mail da sua conta para ativação:",
+                value=user_email,
+                placeholder="voce@suaempresa.com.br",
+                key="pix_receipt_email_input",
+            )
+
+            # Botão 2: Enviar comprovante no WhatsApp (com e-mail e pedido preenchidos)
+            email_msg_part = f" | Conta: {email_dest.strip()}" if email_dest and email_dest.strip() else ""
             wa_text = quote(
-                f"Olá Wallan! Acabei de realizar o pagamento do plano {plan_title} ({val_str}) - Pedido #{order_id} no Qyxel Leads. Segue o comprovante:"
+                f"Olá Wallan! Acabei de realizar o PIX do plano {plan_title} ({val_str}) - Pedido #{order_id}{email_msg_part} no Qyxel Leads. Segue o comprovante:"
             )
             wa_pay_url = f"https://wa.me/5527992567995?text={wa_text}"
 
             render_html(
                 f"""
-                <div style="margin-bottom:12px;">
-                    <a href="{wa_pay_url}" target="_blank" style="display:flex; justify-content:center; align-items:center; gap:8px; background:#5849E8; color:#FFFFFF; border-radius:8px; padding:12px 18px; font-weight:600; font-size:0.92rem; text-decoration:none; box-shadow:0 1px 3px rgba(88,73,232,0.3);">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <div style="margin:10px 0 12px 0;">
+                    <a href="{wa_pay_url}" target="_blank" style="display:flex; justify-content:center; align-items:center; gap:8px; background:#5849E8; color:#FFFFFF !important; border-radius:10px; padding:13px 18px; font-weight:700; font-size:0.95rem; text-decoration:none; box-shadow:0 4px 12px rgba(88,73,232,0.28);">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                             <polyline points="17 8 12 3 7 8"/>
                             <line x1="12" y1="3" x2="12" y2="15"/>
                         </svg>
-                        Enviar comprovante
+                        Já fiz o PIX · Enviar comprovante no WhatsApp →
                     </a>
                 </div>
                 """
             )
 
-            # Expander opcional para conferência manual da chave
-            with st.expander("Ver código Copia e Cola completo", expanded=False):
-                st.code(pix_code, language="text")
-
-            # Seção: Garantia de Envio de Comprovante por E-mail
-            render_html(
-                f"""
-                <div style="margin-top:16px; border-top:1px solid #EAECF0; padding-top:14px; text-align:left;">
-                    <div style="font-size:0.86rem; font-weight:700; color:#101828; margin-bottom:2px;">
-                        Receber comprovante e chave por e-mail
-                    </div>
-                    <div style="font-size:0.78rem; color:#667085; margin-bottom:10px;">
-                        Pedido #{order_id} · Enviaremos o recibo com as instruções completas.
-                    </div>
-                </div>
-                """
-            )
-
-            email_dest = st.text_input(
-                "E-mail para comprovante",
-                value=user_email,
-                placeholder="seu-email@exemplo.com.br",
-                label_visibility="collapsed",
-                key="pix_receipt_email_input",
-            )
-
-            if st.button("Enviar comprovante por e-mail", key="btn_send_receipt_mail", use_container_width=True):
+            if st.button("Receber instruções e código PIX por e-mail", key="btn_send_receipt_mail", use_container_width=True):
                 if email_dest and "@" in email_dest and "." in email_dest:
                     res = send_pix_order_receipt(email_dest, order_id, plan_title, val_str, pix_code)
                     if res.get("success"):
-                        st.success(f"Comprovante do pedido {order_id} enviado para {email_dest}!")
+                        st.success(f"Instruções do pedido {order_id} enviadas para {email_dest}!")
                     else:
                         st.error(res.get("message", "Erro ao enviar comprovante."))
                 else:
-                    st.error("Informe um e-mail válido para envio do comprovante.")
+                    st.error("Informe um e-mail válido no campo acima.")
+
+            with st.expander("Ver código PIX Copia e Cola completo", expanded=False):
+                st.code(pix_code, language="text")
 
 
 # ==============================================================================
-# MOCKUP 6: LOGIN & CADASTRO
+# LOGIN & CRIAÇÃO DE CONTA GRATUITA
 # ==============================================================================
 def screen_login_cadastro() -> None:
-    logo_img = render_logo_svg("#5849E8", 44)
-    auth_mode = st.session_state.get("auth_mode", "login")
+    logo_img = render_logo_svg("#5849E8", 42)
+    auth_mode = st.session_state.get("auth_mode", "register")
 
-    _, c_card, _ = st.columns([1, 1.35, 1])
+    c_back, _ = st.columns([1.4, 5])
+    with c_back:
+        if st.button("← Voltar ao início", key="btn_auth_back_home"):
+            st.session_state["nav_view"] = "home"
+            st.rerun()
+
+    _, c_card, _ = st.columns([0.9, 1.55, 0.9])
     with c_card:
         with st.container(border=True):
             render_html(
                 f"""
-                <div style="text-align: center; margin-bottom: 20px;">
+                <div style="text-align: center; margin-bottom: 18px;">
                     <div style="display:inline-block; margin-bottom: 8px;">
                         {logo_img}
                     </div>
-                    <div style="font-weight: 700; font-size: 1.15rem; color: #101828; line-height: 1.2;">Qyxel Leads</div>
-                    <div style="font-size: 0.78rem; color: #667085; margin-bottom: 20px;">Brasil</div>
-                    <h2 style="font-size: 1.45rem; font-weight: 700; color: #101828; margin: 0 0 18px 0;">
-                        {"Entrar no Qyxel Leads" if auth_mode == "login" else "Criar conta no Qyxel Leads"}
+                    <div style="font-weight: 800; font-size: 1.15rem; color: #101828; line-height: 1.2;">Qyxel Leads</div>
+                    <h2 style="font-size: 1.5rem; font-weight: 800; color: #101828; margin: 12px 0 6px 0;">
+                        {"Crie sua conta gratuita" if auth_mode == "register" else "Entrar na sua conta"}
                     </h2>
-                    <a href="?action=google_login" target="_self" class="btn-google-auth">
-                        <img src="https://www.gstatic.com/images/branding/product/1x/googleg_48dp.png" width="20" height="20" alt="Google" style="vertical-align:middle; display:inline-block;" />
-                        <span>Continuar com Google</span>
-                    </a>
-                    <div class="auth-divider">ou</div>
+                    <p style="color: #667085; font-size: 0.9rem; margin: 0;">
+                        {"Comece a prospectar empresas reais agora — sem cartão de crédito." if auth_mode == "register" else "Acesse suas buscas, leads salvos e exportações."}
+                    </p>
                 </div>
                 """
             )
 
-            if auth_mode == "login":
-                email_in = st.text_input("E-mail", placeholder="Seu e-mail", key="auth_email")
-                pass_in = st.text_input("Senha", type="password", placeholder="Sua senha", key="auth_pass")
+            # Abas limpas de alternância Cadastro / Login
+            t_reg, t_log = st.columns(2, gap="small")
+            with t_reg:
+                if st.button(
+                    "Criar conta grátis",
+                    key="btn_tab_register",
+                    type="primary" if auth_mode == "register" else "secondary",
+                    use_container_width=True,
+                ):
+                    st.session_state["auth_mode"] = "register"
+                    st.rerun()
+            with t_log:
+                if st.button(
+                    "Já tenho conta",
+                    key="btn_tab_login",
+                    type="primary" if auth_mode == "login" else "secondary",
+                    use_container_width=True,
+                ):
+                    st.session_state["auth_mode"] = "login"
+                    st.rerun()
 
-                st.markdown("<div style='margin-top:14px;'></div>", unsafe_allow_html=True)
-                if st.button("Entrar", type="primary", use_container_width=True):
-                    res = authenticate_user(email_in, pass_in)
-                    if res["success"]:
-                        st.session_state["current_user"] = res["user"]
-                        st.session_state["nav_view"] = "my_searches"
-                        st.rerun()
-                    else:
-                        st.error(res["error"])
+            st.markdown("<div style='margin-top:14px;'></div>", unsafe_allow_html=True)
 
-                st.markdown("<div style='margin-top:16px; text-align:center;'></div>", unsafe_allow_html=True)
-                c_b1, c_b2 = st.columns([1.2, 1])
-                with c_b1:
-                    if st.button("Criar conta", key="btn_switch_reg", use_container_width=True):
-                        st.session_state["auth_mode"] = "register"
-                        st.rerun()
-                with c_b2:
-                    if st.button("Esqueceu a senha?", key="btn_forgot_pass", use_container_width=True):
-                        st.session_state["nav_view"] = "reset_password"
-                        st.rerun()
-            else:
-                nome_in = st.text_input("Nome", placeholder="Seu nome", key="reg_nome")
-                email_in = st.text_input("E-mail", placeholder="Seu e-mail", key="reg_email")
-                pass_in = st.text_input("Senha", type="password", placeholder="Mínimo 6 caracteres", key="reg_pass")
+            if auth_mode == "register":
+                render_html(
+                    """
+                    <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:12px 14px; margin-bottom:16px; font-size:0.83rem; color:#3730A3; line-height:1.6;">
+                        <strong style="color:#4338CA;">✦ O que você já libera gratuitamente:</strong><br>
+                        ✓ Buscas reais em 75+ cidades · ✓ Até 10 empresas completas por busca<br>
+                        ✓ WhatsApp direto, Sócio Decisor e CNPJ · ✓ Mini-CRM de favoritos
+                    </div>
+                    """
+                )
 
-                st.markdown("<div style='margin-top:14px;'></div>", unsafe_allow_html=True)
-                if st.button("Criar conta", type="primary", use_container_width=True):
+                nome_in = st.text_input("Seu nome", placeholder="Ex: João Silva", key="reg_nome")
+                email_in = st.text_input("Seu melhor e-mail", placeholder="voce@suaempresa.com.br", key="reg_email")
+                pass_in = st.text_input("Crie uma senha", type="password", placeholder="Mínimo de 6 caracteres", key="reg_pass")
+
+                st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
+                if st.button("Liberar minha conta gratuita →", key="btn_submit_register", type="primary", use_container_width=True):
                     reg_res = register_user(nome_in, email_in, pass_in)
                     if reg_res["success"]:
                         st.session_state["current_user"] = reg_res["user"]
-                        st.session_state["nav_view"] = "my_searches"
+                        st.session_state["just_registered"] = True
+                        st.session_state["nav_view"] = "search"
                         st.rerun()
                     else:
                         st.error(reg_res["error"])
 
-                st.markdown("<div style='margin-top:16px; text-align:center;'></div>", unsafe_allow_html=True)
-                if st.button("Já tem uma conta? Entrar", key="btn_switch_login", use_container_width=True):
-                    st.session_state["auth_mode"] = "login"
+                render_html(
+                    """
+                    <div style="text-align:center; font-size:0.78rem; color:#667085; margin-top:12px;">
+                        Conta 100% gratuita. Você só faz upgrade se quiser mais volume e exportação.
+                    </div>
+                    """
+                )
+            else:
+                email_in = st.text_input("E-mail cadastrado", placeholder="voce@suaempresa.com.br", key="auth_email")
+                pass_in = st.text_input("Senha", type="password", placeholder="Sua senha", key="auth_pass")
+
+                st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
+                if st.button("Entrar no painel →", key="btn_submit_login", type="primary", use_container_width=True):
+                    res = authenticate_user(email_in, pass_in)
+                    if res["success"]:
+                        st.session_state["current_user"] = res["user"]
+                        st.session_state["nav_view"] = "search"
+                        st.rerun()
+                    else:
+                        st.error(res["error"])
+
+                st.markdown("<div style='margin-top:12px;'></div>", unsafe_allow_html=True)
+                if st.button("Esqueci minha senha", key="btn_forgot_pass", use_container_width=True):
+                    st.session_state["nav_view"] = "reset_password"
                     st.rerun()
 
 
