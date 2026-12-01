@@ -2508,18 +2508,10 @@ def screen_nova_busca() -> None:
 
     c_title, c_badge = st.columns([2.8, 1.5])
     with c_title:
-        live_badge = (
-            f"<span style='display:inline-flex; align-items:center; gap:5px; background:#ECFDF3; color:#027A48; font-size:0.75rem; font-weight:700; padding:3px 10px; border-radius:99px; margin-left:8px;'>{render_icon_svg('globe', 13, '#027A48')} {get_live_data_source_label()}</span>"
-            if is_live_maps_api_configured()
-            else f"<span style='display:inline-flex; align-items:center; gap:5px; background:#F4F3FF; color:#5849E8; font-size:0.75rem; font-weight:700; padding:3px 10px; border-radius:99px; margin-left:8px;'>{render_icon_svg('layers', 13, '#5849E8')} 35 segmentos · 75+ cidades</span>"
-        )
         render_html(
-            f"""
+            """
             <div style="margin-bottom:12px;">
-                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;">
-                    <h2 style="font-size:1.8rem; font-weight:800; color:#101828; margin:0;">Nova busca de leads</h2>
-                    {live_badge}
-                </div>
+                <h2 style="font-size:1.8rem; font-weight:800; color:#101828; margin:0 0 4px 0;">Nova busca de leads</h2>
                 <p style="color:#667085; font-size:0.94rem; margin:0;">Siga os 2 passos abaixo para encontrar empresas qualificadas com WhatsApp, sócio decisor e CNPJ.</p>
             </div>
             """
