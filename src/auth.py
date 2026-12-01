@@ -11,6 +11,8 @@ from typing import Any
 
 import tempfile
 
+from src.supabase_store import is_supabase_configured, sb_insert, sb_select, sb_update
+
 def _get_db_path() -> str:
     """Retorna o caminho seguro para o banco SQLite."""
     default_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "users.db"))
@@ -207,6 +209,20 @@ def _row_to_user_dict(row: tuple[Any, ...]) -> dict[str, Any]:
     }
 
 
+def _dict_to_user(d: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": d.get("id"),
+        "name": d.get("name", ""),
+        "email": d.get("email", ""),
+        "plan": d.get("plan", "free"),
+        "auth_provider": d.get("auth_provider") or "email",
+        "google_sub": d.get("google_sub") or "",
+        "whatsapp": d.get("whatsapp") or "",
+        "business_role": d.get("business_role") or "",
+        "avatar_url": d.get("avatar_url") or "",
+    }
+
+
 def register_user(
     name: str,
     email: str,
@@ -217,7 +233,7 @@ def register_user(
     google_sub: str = "",
     avatar_url: str = "",
 ) -> dict[str, Any]:
-    """Cadastra um novo usuário no sistema (e-mail/senha ou Google)."""
+    """Cadastra um novo usuário no sistema (Supabase PostgreSQL ou SQLite local)."""
     import secrets
 
     name_clean = name.strip()
@@ -233,7 +249,6 @@ def register_user(
         return {"success": False, "error_code": "invalid_email", "error": "Endereço de e-mail inválido."}
 
     if provider_clean == "google":
-        # Conta Google verificada não exige senha local (usa segredo interno aleatório se não informada)
         pwd_hash = _hash_password(password) if password and len(password) >= 6 else f"google_oauth_{secrets.token_hex(24)}"
     else:
         if not password:
@@ -241,6 +256,38 @@ def register_user(
         if len(password) < 6:
             return {"success": False, "error_code": "weak_password", "error": "A senha deve ter no mínimo 6 caracteres."}
         pwd_hash = _hash_password(password)
+
+    if is_supabase_configured():
+        existing = sb_select("users", filters={"email": f"eq.{email_clean}"}, select="id", limit=1)
+        if existing:
+            return {
+                "success": False,
+                "error_code": "already_exists",
+                "error": "Este e-mail já está cadastrado no sistema.",
+            }
+        ok, inserted = sb_insert(
+            "users",
+            {
+                "name": name_clean,
+                "email": email_clean,
+                "password_hash": pwd_hash,
+                "plan": "free",
+                "auth_provider": provider_clean,
+                "google_sub": (google_sub or "").strip(),
+                "whatsapp": whatsapp_clean,
+                "business_role": role_clean,
+                "avatar_url": (avatar_url or "").strip(),
+            },
+        )
+        if ok and isinstance(inserted, list) and inserted:
+            return {"success": True, "user": _dict_to_user(inserted[0])}
+        if isinstance(inserted, dict) and inserted.get("status") == 409:
+            return {
+                "success": False,
+                "error_code": "already_exists",
+                "error": "Este e-mail já está cadastrado no sistema.",
+            }
+        return {"success": False, "error_code": "internal_error", "error": "Erro ao salvar conta na nuvem. Tente novamente."}
 
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
@@ -294,6 +341,31 @@ def authenticate_user(email: str, password: str) -> dict[str, Any]:
     email_clean = email.strip().lower()
     if not email_clean or "@" not in email_clean or "." not in email_clean:
         return {"success": False, "error_code": "invalid_input", "error": "Informe um endereço de e-mail válido."}
+
+    if is_supabase_configured():
+        rows = sb_select("users", filters={"email": f"eq.{email_clean}"}, limit=1)
+        if rows is None:
+            return {"success": False, "error_code": "internal_error", "error": "Erro temporário ao conectar ao banco."}
+        if not rows:
+            return {
+                "success": False,
+                "error_code": "not_found",
+                "error": "Não encontramos uma conta com este e-mail.",
+            }
+        u = rows[0]
+        stored_hash = str(u.get("password_hash") or "")
+        provider = str(u.get("auth_provider") or "email").lower()
+        if stored_hash.startswith("google_oauth_") and provider == "google":
+            return {
+                "success": False,
+                "error_code": "google_only",
+                "error": "Esta conta foi criada com o Google. Clique em 'Continuar com Google' acima para entrar.",
+            }
+        if not password:
+            return {"success": False, "error_code": "wrong_password", "error": "Informe sua senha para continuar."}
+        if stored_hash != _hash_password(password):
+            return {"success": False, "error_code": "wrong_password", "error": "E-mail ou senha incorretos."}
+        return {"success": True, "user": _dict_to_user(u)}
 
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
@@ -356,23 +428,31 @@ def handle_google_identity(
 
     existing = get_user_by_email(email_clean)
     if existing:
-        # Atualiza google_sub / avatar se ainda estiverem vazios
-        try:
-            with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
-                conn.execute(
-                    """
-                    UPDATE users
-                    SET google_sub = CASE WHEN COALESCE(google_sub, '') = '' THEN ? ELSE google_sub END,
-                        avatar_url = CASE WHEN COALESCE(avatar_url, '') = '' THEN ? ELSE avatar_url END
-                    WHERE email = ?
-                    """,
-                    ((google_sub or "").strip(), (avatar_url or "").strip(), email_clean),
-                )
-                conn.commit()
-        except Exception:
-            pass
+        if is_supabase_configured():
+            patch: dict[str, Any] = {}
+            if not existing.get("google_sub") and google_sub:
+                patch["google_sub"] = google_sub.strip()
+            if not existing.get("avatar_url") and avatar_url:
+                patch["avatar_url"] = avatar_url.strip()
+            if patch:
+                sb_update("users", {"email": f"eq.{email_clean}"}, patch)
+        else:
+            try:
+                with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
+                    conn.execute(
+                        """
+                        UPDATE users
+                        SET google_sub = CASE WHEN COALESCE(google_sub, '') = '' THEN ? ELSE google_sub END,
+                            avatar_url = CASE WHEN COALESCE(avatar_url, '') = '' THEN ? ELSE avatar_url END
+                        WHERE email = ?
+                        """,
+                        ((google_sub or "").strip(), (avatar_url or "").strip(), email_clean),
+                    )
+                    conn.commit()
+            except Exception:
+                pass
+            seed_demo_data(email_clean)
         refreshed = get_user_by_email(email_clean) or existing
-        seed_demo_data(email_clean)
         return {"success": True, "exists": True, "user": refreshed}
 
     return {
@@ -411,6 +491,18 @@ def complete_google_registration(
 
 def update_user_profile(email: str, name: str, whatsapp: str = "", business_role: str = "") -> bool:
     """Atualiza nome, WhatsApp e perfil comercial do usuário."""
+    email_clean = email.strip().lower()
+    if is_supabase_configured():
+        ok, rows = sb_update(
+            "users",
+            {"email": f"eq.{email_clean}"},
+            {
+                "name": name.strip(),
+                "whatsapp": whatsapp.strip(),
+                "business_role": business_role.strip(),
+            },
+        )
+        return bool(ok and rows)
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             cur = conn.cursor()
@@ -420,7 +512,7 @@ def update_user_profile(email: str, name: str, whatsapp: str = "", business_role
                 SET name = ?, whatsapp = ?, business_role = ?
                 WHERE email = ?
                 """,
-                (name.strip(), whatsapp.strip(), business_role.strip(), email.strip().lower()),
+                (name.strip(), whatsapp.strip(), business_role.strip(), email_clean),
             )
             conn.commit()
             return cur.rowcount > 0
@@ -430,6 +522,12 @@ def update_user_profile(email: str, name: str, whatsapp: str = "", business_role
 
 def get_user_by_email(email: str) -> dict[str, Any] | None:
     """Busca os dados de um usuário pelo e-mail."""
+    email_clean = email.strip().lower()
+    if is_supabase_configured():
+        rows = sb_select("users", filters={"email": f"eq.{email_clean}"}, limit=1)
+        if rows:
+            return _dict_to_user(rows[0])
+        return None
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             cursor = conn.cursor()
@@ -439,7 +537,7 @@ def get_user_by_email(email: str) -> dict[str, Any] | None:
                 FROM users
                 WHERE email = ?
                 """,
-                (email.strip().lower(),),
+                (email_clean,),
             )
             row = cursor.fetchone()
             if not row:
@@ -451,12 +549,17 @@ def get_user_by_email(email: str) -> dict[str, Any] | None:
 
 def upgrade_user_plan(email: str, plan: str = "pro") -> bool:
     """Atualiza o plano do usuário para starter, pro ou enterprise."""
+    email_clean = email.strip().lower()
+    plan_clean = plan.lower().strip()
+    if is_supabase_configured():
+        ok, rows = sb_update("users", {"email": f"eq.{email_clean}"}, {"plan": plan_clean})
+        return bool(ok and rows)
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             cur = conn.cursor()
             cur.execute(
                 "UPDATE users SET plan = ? WHERE email = ?",
-                (plan.lower().strip(), email.strip().lower()),
+                (plan_clean, email_clean),
             )
             conn.commit()
             return cur.rowcount > 0
@@ -503,6 +606,19 @@ def get_plan_limits(plan: str) -> dict[str, Any]:
 def record_search(user_email: str, segmento: str, cidade: str, total_empresas: int) -> None:
     """Salva uma busca realizada no histórico do usuário."""
     now_str = datetime.now().strftime("%d/%m/%Y")
+    clean_email = user_email.strip().lower()
+    if is_supabase_configured():
+        sb_insert(
+            "search_history",
+            {
+                "user_email": clean_email,
+                "segmento": segmento.strip(),
+                "cidade": cidade.strip(),
+                "total_empresas": int(total_empresas),
+                "created_at": now_str,
+            },
+        )
+        return
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             conn.execute(
@@ -510,7 +626,7 @@ def record_search(user_email: str, segmento: str, cidade: str, total_empresas: i
                 INSERT INTO search_history (user_email, segmento, cidade, total_empresas, created_at)
                 VALUES (?, ?, ?, ?, ?)
                 """,
-                (user_email.strip().lower(), segmento.strip(), cidade.strip(), total_empresas, now_str),
+                (clean_email, segmento.strip(), cidade.strip(), total_empresas, now_str),
             )
             conn.commit()
     except Exception:
@@ -518,8 +634,16 @@ def record_search(user_email: str, segmento: str, cidade: str, total_empresas: i
 
 
 def get_cached_search(segmento: str, cidade: str) -> list[dict[str, Any]] | None:
-    """Busca resultados no cache persistente do SQLite para carregamento instantâneo."""
+    """Busca resultados no cache persistente (Supabase ou SQLite) para carregamento instantâneo."""
     key = f"{segmento.strip().lower()}_{cidade.strip().lower()}"
+    if is_supabase_configured():
+        rows = sb_select("search_cache", filters={"query_key": f"eq.{key}"}, select="data_json", limit=1)
+        if rows and rows[0].get("data_json"):
+            try:
+                return json.loads(rows[0]["data_json"])
+            except Exception:
+                return None
+        return None
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             cursor = conn.cursor()
@@ -540,10 +664,25 @@ def get_cached_search(segmento: str, cidade: str) -> list[dict[str, Any]] | None
 
 
 def save_search_cache(segmento: str, cidade: str, leads_data: list[dict[str, Any]]) -> None:
-    """Salva os leads no cache SQLite para agilizar consultas repetidas."""
+    """Salva os leads no cache global (Supabase ou SQLite) para agilizar consultas repetidas e economizar API."""
     if not leads_data:
         return
     key = f"{segmento.strip().lower()}_{cidade.strip().lower()}"
+    if is_supabase_configured():
+        sb_insert(
+            "search_cache",
+            {
+                "query_key": key,
+                "segmento": segmento.strip(),
+                "cidade": cidade.strip(),
+                "data_json": json.dumps(leads_data, ensure_ascii=False),
+                "total_leads": len(leads_data),
+                "updated_at": datetime.utcnow().isoformat() + "Z",
+            },
+            upsert=True,
+            on_conflict="query_key",
+        )
+        return
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             conn.execute(
@@ -564,6 +703,26 @@ def save_search_cache(segmento: str, cidade: str, leads_data: list[dict[str, Any
 
 def get_user_searches(user_email: str) -> list[dict[str, Any]]:
     """Recupera o histórico de buscas do usuário."""
+    clean_email = user_email.strip().lower()
+    if is_supabase_configured():
+        rows = sb_select(
+            "search_history",
+            filters={"user_email": f"eq.{clean_email}"},
+            select="id,segmento,cidade,total_empresas,created_at",
+            order="id.desc",
+        )
+        if not rows:
+            return []
+        return [
+            {
+                "id": r.get("id"),
+                "segmento": r.get("segmento", ""),
+                "cidade": r.get("cidade", ""),
+                "total_empresas": r.get("total_empresas", 0),
+                "data": r.get("created_at", ""),
+            }
+            for r in rows
+        ]
     seed_demo_data(user_email)
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
@@ -575,7 +734,7 @@ def get_user_searches(user_email: str) -> list[dict[str, Any]]:
                 WHERE user_email = ?
                 ORDER BY id DESC
                 """,
-                (user_email.strip().lower(),),
+                (clean_email,),
             )
             rows = cursor.fetchall()
             return [
@@ -594,6 +753,15 @@ def get_user_searches(user_email: str) -> list[dict[str, Any]]:
 
 def get_user_payments(user_email: str) -> list[dict[str, Any]]:
     """Recupera os pedidos de pagamento do usuário."""
+    clean_email = user_email.strip().lower()
+    if is_supabase_configured():
+        rows = sb_select(
+            "payments",
+            filters={"user_email": f"eq.{clean_email}"},
+            select="id,order_id,plan,amount,status,created_at",
+            order="id.desc",
+        )
+        return rows or []
     seed_demo_data(user_email)
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
@@ -605,7 +773,7 @@ def get_user_payments(user_email: str) -> list[dict[str, Any]]:
                 WHERE user_email = ?
                 ORDER BY id DESC
                 """,
-                (user_email.strip().lower(),),
+                (clean_email,),
             )
             rows = cursor.fetchall()
             return [
@@ -625,6 +793,13 @@ def get_user_payments(user_email: str) -> list[dict[str, Any]]:
 
 def get_all_payments_admin() -> list[dict[str, Any]]:
     """Recupera todos os pagamentos para a tela administrativa de revisão."""
+    if is_supabase_configured():
+        rows = sb_select(
+            "payments",
+            select="id,order_id,user_email,plan,amount,status,created_at",
+            order="id.desc",
+        )
+        return rows or []
     seed_demo_data()
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
@@ -655,6 +830,9 @@ def get_all_payments_admin() -> list[dict[str, Any]]:
 
 def update_payment_status(order_id: str, new_status: str) -> bool:
     """Atualiza o status de um pedido no banco."""
+    if is_supabase_configured():
+        ok, rows = sb_update("payments", {"order_id": f"eq.{order_id.strip()}"}, {"status": new_status})
+        return bool(ok and rows)
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             cur = conn.cursor()
@@ -668,7 +846,6 @@ def update_payment_status(order_id: str, new_status: str) -> bool:
         return False
 
 
-
 def save_lead(
     user_email: str,
     nome: str,
@@ -680,6 +857,24 @@ def save_lead(
 ) -> bool:
     """Salva um lead na base do usuário com status inicial."""
     now_str = datetime.now().strftime("%d/%m/%Y")
+    clean_email = user_email.strip().lower()
+    if is_supabase_configured():
+        ok, _ = sb_insert(
+            "saved_leads",
+            {
+                "user_email": clean_email,
+                "nome": nome.strip(),
+                "segmento": segmento.strip(),
+                "cidade": cidade.strip(),
+                "telefone": telefone.strip(),
+                "whatsapp_url": whatsapp_url.strip(),
+                "status": status.strip(),
+                "created_at": now_str,
+            },
+            ignore_duplicates=True,
+            on_conflict="user_email,nome,telefone",
+        )
+        return bool(ok)
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             conn.execute(
@@ -687,7 +882,7 @@ def save_lead(
                 INSERT OR IGNORE INTO saved_leads (user_email, nome, segmento, cidade, telefone, whatsapp_url, status, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (user_email.strip().lower(), nome.strip(), segmento.strip(), cidade.strip(), telefone.strip(), whatsapp_url.strip(), status.strip(), now_str),
+                (clean_email, nome.strip(), segmento.strip(), cidade.strip(), telefone.strip(), whatsapp_url.strip(), status.strip(), now_str),
             )
             conn.commit()
             return True
@@ -696,7 +891,10 @@ def save_lead(
 
 
 def update_lead_status(lead_id: int, new_status: str) -> bool:
-    """Atualiza o status de prospecção do lead (Mini-CRM Local)."""
+    """Atualiza o status de prospecção do lead (Mini-CRM)."""
+    if is_supabase_configured():
+        ok, rows = sb_update("saved_leads", {"id": f"eq.{int(lead_id)}"}, {"status": new_status.strip()})
+        return bool(ok and rows)
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             cur = conn.cursor()
@@ -712,6 +910,34 @@ def update_lead_status(lead_id: int, new_status: str) -> bool:
 
 def get_saved_leads(user_email: str, query: str = "") -> list[dict[str, Any]]:
     """Recupera os leads salvos do usuário com status do Mini-CRM e suporte a busca textual."""
+    clean_email = user_email.strip().lower()
+    if is_supabase_configured():
+        rows = sb_select(
+            "saved_leads",
+            filters={"user_email": f"eq.{clean_email}"},
+            select="id,nome,segmento,cidade,telefone,whatsapp_url,created_at,status",
+            order="id.desc",
+        )
+        items = [
+            {
+                "id": r.get("id"),
+                "nome": r.get("nome", ""),
+                "segmento": r.get("segmento", ""),
+                "cidade": r.get("cidade", ""),
+                "telefone": r.get("telefone", ""),
+                "whatsapp_url": r.get("whatsapp_url", ""),
+                "data": r.get("created_at", ""),
+                "status": r.get("status") or "Novo",
+            }
+            for r in (rows or [])
+        ]
+        q_clean = query.strip().lower()
+        if q_clean:
+            items = [
+                it for it in items
+                if q_clean in it["nome"].lower() or q_clean in it["segmento"].lower() or q_clean in it["cidade"].lower()
+            ]
+        return items
     seed_demo_data(user_email)
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
@@ -725,7 +951,7 @@ def get_saved_leads(user_email: str, query: str = "") -> list[dict[str, Any]]:
                     WHERE user_email = ? AND (LOWER(nome) LIKE ? OR LOWER(segmento) LIKE ? OR LOWER(cidade) LIKE ?)
                     ORDER BY id DESC
                     """,
-                    (user_email.strip().lower(), q, q, q),
+                    (clean_email, q, q, q),
                 )
             else:
                 cursor.execute(
@@ -735,7 +961,7 @@ def get_saved_leads(user_email: str, query: str = "") -> list[dict[str, Any]]:
                     WHERE user_email = ?
                     ORDER BY id DESC
                     """,
-                    (user_email.strip().lower(),),
+                    (clean_email,),
                 )
             rows = cursor.fetchall()
             return [
@@ -757,11 +983,41 @@ def get_saved_leads(user_email: str, query: str = "") -> list[dict[str, Any]]:
 
 def create_payment_order(user_email: str, plan: str, amount: str, status: str = "Aguardando confirmação") -> str:
     """Cria ou recupera pedido ativo para o usuário e plano."""
+    import random
+
     clean_email = user_email.strip().lower() if user_email else "guest@qyxel.com.br"
     clean_plan = plan.strip().capitalize()
-    
-    import random
-    
+
+    if is_supabase_configured():
+        existing = sb_select(
+            "payments",
+            filters={
+                "user_email": f"eq.{clean_email}",
+                "plan": f"eq.{clean_plan}",
+                "status": "eq.Aguardando confirmação",
+            },
+            select="order_id",
+            order="id.desc",
+            limit=1,
+        )
+        if existing and existing[0].get("order_id"):
+            return str(existing[0]["order_id"])
+
+        order_id = f"QL-{random.randint(1000, 9999)}"
+        today_str = datetime.now().strftime("%d/%m/%Y")
+        sb_insert(
+            "payments",
+            {
+                "order_id": order_id,
+                "user_email": clean_email,
+                "plan": clean_plan,
+                "amount": amount,
+                "status": status,
+                "created_at": today_str,
+            },
+        )
+        return order_id
+
     try:
         with sqlite3.connect(DB_PATH, timeout=20.0) as conn:
             cursor = conn.cursor()
@@ -789,6 +1045,5 @@ def create_payment_order(user_email: str, plan: str, amount: str, status: str = 
             conn.commit()
             return order_id
     except Exception:
-        import random
         return f"QL-{random.randint(1000, 9999)}"
 

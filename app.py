@@ -293,8 +293,24 @@ render_html(
         color: #101828;
     }
 
+    /* Mantém o botão de abrir o menu lateral no mobile visível e oculta apenas a barra técnica do Streamlit */
     header[data-testid="stHeader"] {
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+    div[data-testid="stToolbar"],
+    div[data-testid="stDecoration"],
+    div[data-testid="stStatusWidget"],
+    #MainMenu {
         display: none !important;
+    }
+    button[data-testid="stExpandSidebarButton"],
+    div[data-testid="collapsedControl"] button {
+        background-color: #FFFFFF !important;
+        border: 1px solid #DDD6FE !important;
+        color: #5849E8 !important;
+        border-radius: 10px !important;
+        box-shadow: 0 2px 8px rgba(88, 73, 232, 0.14) !important;
     }
 
     /* Oculta completamente 'Press Enter to apply' / 'Pressione Enter para aplicar' */
@@ -910,11 +926,38 @@ render_html(
        RESPONSIVIDADE MOBILE & TABLET (TELAS ATÉ 768px E 480px)
        ========================================================================== */
     @media (max-width: 768px) {
+        html, body, .stApp {
+            overflow-x: hidden !important;
+        }
         .block-container {
-            padding-top: 0.8rem !important;
-            padding-bottom: 2rem !important;
-            padding-left: 0.6rem !important;
-            padding-right: 0.6rem !important;
+            padding-top: 2.8rem !important;
+            padding-bottom: 2.2rem !important;
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+        }
+
+        h1 {
+            font-size: 1.9rem !important;
+            line-height: 1.18 !important;
+        }
+        h2, .lp-section-title {
+            font-size: 1.45rem !important;
+            line-height: 1.24 !important;
+        }
+        .lp-stat-strip {
+            grid-template-columns: repeat(2, 1fr) !important;
+            padding: 14px 12px !important;
+            gap: 10px !important;
+            margin: 22px 0 !important;
+        }
+        .lp-stat-num {
+            font-size: 1.35rem !important;
+        }
+        .lp-card {
+            padding: 16px !important;
+        }
+        .tablet-top-bar {
+            flex-wrap: wrap !important;
         }
 
         /* Top Navbar no mobile */
