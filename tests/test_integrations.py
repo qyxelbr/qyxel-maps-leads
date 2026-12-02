@@ -120,3 +120,15 @@ def test_resend_email_priority_and_welcome(monkeypatch):
     assert res["success"] is True
     assert res["provider"] == "resend"
     assert res["id"] == "re_msg_123"
+
+
+def test_mercadopago_search_by_external_reference(monkeypatch):
+    from src.pix_gateway import search_mercadopago_payment_by_ref
+
+    monkeypatch.setenv("MERCADOPAGO_ACCESS_TOKEN", "APP_USR-test-token")
+    fake_search = {"results": [{"id": 555666, "status": "approved"}]}
+    with patch("src.pix_gateway.urllib.request.urlopen", return_value=_mock_http_response(fake_search)):
+        res = search_mercadopago_payment_by_ref("QL-9999")
+    assert res["success"] is True
+    assert res["approved"] is True
+    assert res["payment_id"] == "555666"

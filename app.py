@@ -72,6 +72,7 @@ from src.pix_gateway import (
     check_mercadopago_payment_status,
     create_mercadopago_pix_payment,
     is_auto_pix_configured,
+    search_mercadopago_payment_by_ref,
 )
 from src.real_leads_db import (
     CATEGORIAS_MENU,
@@ -87,6 +88,7 @@ from src.utils import (
     calculate_search_metrics,
     format_whatsapp_numbers_for_dispatch,
     format_tsv_for_google_sheets,
+    extract_site_contacts,
 )
 from src.cnpj_service import (
     enrich_df_with_corporate_intelligence,
@@ -2259,10 +2261,48 @@ def render_app_sidebar(active_tab: str = "my_searches") -> None:
                 st.rerun()
 
 
+def _auto_reconcile_pending_pix(user_email: str, force: bool = False) -> str | None:
+    """Verifica automaticamente pedidos PIX pendentes no Mercado Pago ao logar/acessar pagamentos."""
+    if not user_email or user_email == "guest@qyxel.com.br" or not is_auto_pix_configured():
+        return None
+    cache_key = f"pix_checked_{user_email}"
+    if not force and st.session_state.get(cache_key):
+        return None
+    st.session_state[cache_key] = True
+
+    try:
+        pays = get_user_payments(user_email)
+        for p in pays:
+            if "Confirmado" in str(p.get("status", "")):
+                continue
+            oid = str(p.get("order_id", "")).strip()
+            if not oid:
+                continue
+            res = search_mercadopago_payment_by_ref(oid, timeout_seconds=5.0)
+            if res.get("approved"):
+                plan_str = str(p.get("plan", "pro")).strip()
+                plan_key = plan_str.lower()
+                update_payment_status(oid, "Confirmado")
+                upgrade_user_plan(user_email, plan_key)
+                if st.session_state.get("current_user"):
+                    st.session_state["current_user"]["plan"] = plan_key
+                send_activation_confirmation_email(user_email, plan_str, oid)
+                return plan_str
+    except Exception:
+        pass
+    return None
+
+
 def render_dashboard_layout(active_tab: str = "my_searches") -> None:
     user = st.session_state.get("current_user")
     user_email = user.get("email", "guest@qyxel.com.br") if user else "guest@qyxel.com.br"
     user_plan = user.get("plan", "free") if user else "free"
+
+    activated_plan = _auto_reconcile_pending_pix(user_email, force=(active_tab == "payments"))
+    if activated_plan:
+        user_plan = activated_plan.lower()
+        st.success(f"PIX confirmado automaticamente! Seu plano **{activated_plan.upper()}** já está ativo.")
+
     plan_info = get_plan_limits(user_plan)
     is_paid = user_plan in ("starter", "pro", "enterprise")
 
@@ -2697,9 +2737,24 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                 "Na tela de resultados, clique em **Exportar** para baixar `.xlsx` ou `.csv`, ou clique em **Copiar Sheets** para colar direto no Google Sheets com Ctrl+V."
             )
 
-        with st.expander("4. Como funciona o pagamento e a liberação via PIX?", expanded=False):
+        with st.expander("4. Como funciona o pagamento e a liberação automática via PIX?", expanded=False):
             st.write(
-                "Escolha seu plano em **Ver Planos**, escaneie o QR Code ou clique em **Copiar código PIX**, pague no app do seu banco e clique em **Enviar comprovante no WhatsApp**. Nossa equipe ativa seu plano em poucos minutos."
+                "Escolha seu plano em **Ver Planos**, escaneie o QR Code ou clique em **Copiar código PIX**, pague no app do seu banco e clique em "
+                "**Já fiz o PIX · Verificar e Liberar Plano Agora**. A confirmação pelo Mercado Pago ativa seu plano na hora (e também checamos pedidos pendentes automaticamente ao entrar no painel)."
+            )
+
+        with st.expander("5. Como importar a lista no disparador ou no Google Contatos?", expanded=False):
+            st.write(
+                "Na tela de resultados, clique em **Disparo WhatsApp**. Você pode copiar em 1 clique:\n"
+                "- **Apenas Números:** ideal para colar direto em robôs/extensões (ZapVoice, WhatsSac, Z-API).\n"
+                "- **Planilha / CSV (`Telefone; Empresa; Sócio`):** salve como `.csv` ou cole no Google Sheets / Google Contatos.\n"
+                "- *Lembrete:* o Qyxel Leads extrai e formata a lista; o envio em massa é feito na sua ferramenta externa ou 1 a 1 pela **Esteira Rápida**."
+            )
+
+        with st.expander("6. Por que algumas empresas vêm apenas com telefone fixo (e não WhatsApp)?", expanded=False):
+            st.write(
+                "Muitos restaurantes, clínicas e escritórios cadastram apenas o telefone fixo no Google Maps. "
+                "Nossa ferramenta identifica automaticamente **Celular / WhatsApp** vs **Fixo / Comercial** para você filtrar apenas contatos com link direto `wa.me/55...` quando quiser."
             )
 
         st.markdown("<div style='margin-top:20px;'></div>", unsafe_allow_html=True)
@@ -2988,6 +3043,8 @@ def screen_detalhes_empresa() -> None:
                 ("CEP", lead.get("CEP", "—")),
                 ("Avaliações", f"Nota {lead.get('Nota', '5.0')} ({lead.get('Avaliações', 0)} avaliações)"),
                 ("Website", lead.get("Website", "—")),
+                ("E-mail (Site)", lead.get("_site_email") or "Não extraído ainda"),
+                ("Instagram (Site)", lead.get("_site_instagram") or "Não extraído ainda"),
             ]
 
             for label, val in fields:
@@ -2999,6 +3056,17 @@ def screen_detalhes_empresa() -> None:
                     </div>
                     """
                 )
+
+            site_url_raw = str(lead.get("Website", "")).strip()
+            if site_url_raw and site_url_raw != "—":
+                if st.button("Extrair E-mail e @Instagram do Site", key="btn_extract_site_contacts", icon=":material/travel_explore:", use_container_width=True):
+                    with st.spinner("Analisando website da empresa..."):
+                        sc = extract_site_contacts(site_url_raw)
+                    updated_lead = dict(lead)
+                    updated_lead["_site_email"] = sc["email"] or "Não encontrado na página inicial"
+                    updated_lead["_site_instagram"] = sc["instagram"] or "Não encontrado na página inicial"
+                    st.session_state["selected_lead"] = updated_lead
+                    st.rerun()
 
         with c_actions:
             st.markdown("<div style='margin-top:4px;'></div>", unsafe_allow_html=True)

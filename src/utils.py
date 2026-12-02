@@ -429,3 +429,61 @@ def format_tsv_for_google_sheets(df: "pd.DataFrame") -> str:
     from src.exporter import prepare_export_dataframe
     clean = prepare_export_dataframe(df)
     return clean.to_csv(sep="\t", index=False)
+
+
+def parse_contacts_from_html(html_text: str) -> dict[str, str]:
+    """Extrai o primeiro e-mail comercial válido e @instagram de um HTML público."""
+    if not html_text:
+        return {"email": "", "instagram": "", "instagram_url": ""}
+
+    ignored_ext = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".css", ".js", ".woff", ".woff2")
+    ignored_domains = ("wixpress.com", "sentry.io", "example.com", "schema.org", "w3.org", "wordpress.org")
+
+    found_email = ""
+    for match in re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", html_text):
+        low = match.lower()
+        if low.endswith(ignored_ext):
+            continue
+        if any(dom in low for dom in ignored_domains):
+            continue
+        found_email = low
+        break
+
+    reserved_ig = {"p", "reel", "reels", "stories", "explore", "accounts", "share", "tv", "about", "legal"}
+    found_ig = ""
+    for handle in re.findall(r"(?:https?://)?(?:www\.)?instagram\.com/([A-Za-z0-9._]{2,30})/?", html_text, flags=re.IGNORECASE):
+        clean_h = handle.strip(".").lower()
+        if clean_h and clean_h not in reserved_ig:
+            found_ig = clean_h
+            break
+
+    return {
+        "email": found_email,
+        "instagram": f"@{found_ig}" if found_ig else "",
+        "instagram_url": f"https://instagram.com/{found_ig}" if found_ig else "",
+    }
+
+
+def extract_site_contacts(website_url: str, timeout: float = 6.0) -> dict[str, str]:
+    """Faz requisição leve ao website da empresa e extrai e-mail comercial e Instagram."""
+    url = (website_url or "").strip()
+    if not url:
+        return {"email": "", "instagram": "", "instagram_url": ""}
+    if not url.startswith(("http://", "https://")):
+        url = f"https://{url}"
+
+    import urllib.request
+
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read(350_000).decode("utf-8", errors="ignore")
+            return parse_contacts_from_html(raw)
+    except Exception:
+        return {"email": "", "instagram": "", "instagram_url": ""}

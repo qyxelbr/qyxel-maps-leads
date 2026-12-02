@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import urllib.error
+from urllib.parse import quote
 import urllib.request
 import uuid
 from typing import Any
@@ -175,3 +176,46 @@ def check_mercadopago_payment_status(
             "status": "error",
             "error": str(e),
         }
+
+
+def search_mercadopago_payment_by_ref(
+    external_reference: str,
+    timeout_seconds: float = 10.0,
+) -> dict[str, Any]:
+    """Busca pagamento PIX no Mercado Pago pelo order_id (external_reference)."""
+    token = get_mercadopago_token()
+    ref = str(external_reference or "").strip()
+    if not token or not ref:
+        return {"success": False, "approved": False, "status": "unknown"}
+
+    url = (
+        f"https://api.mercadopago.com/v1/payments/search"
+        f"?external_reference={quote(ref)}&sort=date_created&criteria=desc&limit=5"
+    )
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+            "User-Agent": "QyxelLeads/2.0",
+        },
+        method="GET",
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            results = data.get("results") or []
+            for item in results:
+                status = str(item.get("status", "")).lower()
+                if status == "approved":
+                    return {
+                        "success": True,
+                        "approved": True,
+                        "payment_id": str(item.get("id", "")),
+                        "status": "approved",
+                    }
+            latest_status = str(results[0].get("status", "pending")).lower() if results else "not_found"
+            return {"success": True, "approved": False, "status": latest_status}
+    except Exception as e:
+        return {"success": False, "approved": False, "status": "error", "error": str(e)}

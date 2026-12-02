@@ -142,3 +142,19 @@ def test_search_cache_storage() -> None:
     assert cached is not None
     assert len(cached) == 1
     assert cached[0]["Nome"] == "Loja Teste"
+
+
+def test_parse_contacts_from_html() -> None:
+    from src.utils import parse_contacts_from_html
+
+    html = """
+    <html><body>
+        <img src="logo@2x.png" />
+        <a href="mailto:contato@clinicaexemplo.com.br">Email</a>
+        <a href="https://www.instagram.com/clinica.exemplo/">Instagram</a>
+    </body></html>
+    """
+    res = parse_contacts_from_html(html)
+    assert res["email"] == "contato@clinicaexemplo.com.br"
+    assert res["instagram"] == "@clinica.exemplo"
+    assert res["instagram_url"] == "https://instagram.com/clinica.exemplo"
