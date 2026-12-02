@@ -1598,9 +1598,16 @@ def screen_home_hero() -> None:
             backdrop-filter: blur(8px) !important;
         }
         div[data-testid="stExpander"] summary,
+        div[data-testid="stExpander"] summary:hover,
+        div[data-testid="stExpander"] summary:focus,
+        div[data-testid="stExpander"] summary:active,
+        div[data-testid="stExpander"] details[open] > summary,
+        div[data-testid="stExpander"] details[open] > summary:hover,
         div[data-testid="stExpander"] summary p,
         div[data-testid="stExpander"] summary span,
         div[data-testid="stExpander"] summary svg {
+            background: rgba(255, 255, 255, 0.08) !important;
+            background-color: rgba(255, 255, 255, 0.08) !important;
             color: #FFFFFF !important;
             font-weight: 600 !important;
         }
@@ -3303,17 +3310,45 @@ def screen_nova_busca() -> None:
                 st.text_input("UF", value=estado, disabled=True, key="estado_auto_display")
             else:
                 cid_clean = cidade.strip().lower()
+                extra_city_uf = {
+                    "linhares": "ES", "cachoeiro": "ES", "colatina": "ES", "guarapari": "ES",
+                    "aracruz": "ES", "serra": "ES", "vila velha": "ES", "cariacica": "ES",
+                    "viana": "ES", "são mateus": "ES", "nova venécia": "ES",
+                    "búzios": "RJ", "cabo frio": "RJ", "campos": "RJ", "petrópolis": "RJ",
+                    "niterói": "RJ", "volta redonda": "RJ", "macaé": "RJ",
+                    "uberlândia": "MG", "juiz de fora": "MG", "contagem": "MG", "uberaba": "MG",
+                    "montes claros": "MG", "betim": "MG", "ipatinga": "MG",
+                    "campinas": "SP", "santos": "SP", "sorocaba": "SP", "ribeirão preto": "SP",
+                    "são josé dos campos": "SP", "bauru": "SP", "jundiaí": "SP", "piracicaba": "SP",
+                    "maringá": "PR", "londrina": "PR", "cascavel": "PR", "ponta grossa": "PR", "foz do iguaçu": "PR",
+                    "joinville": "SC", "blumenau": "SC", "chapecó": "SC", "criciúma": "SC", "balneário camboriú": "SC",
+                    "caxias do sul": "RS", "pelotas": "RS", "santa maria": "RS", "canoas": "RS",
+                    "feira de santana": "BA", "vitória da conquista": "BA", "ilhéus": "BA", "porto seguro": "BA",
+                    "caruaru": "PE", "petrolina": "PE", "juazeiro do norte": "CE", "sobral": "CE",
+                    "anápolis": "GO", "rio verde": "GO", "imperatriz": "MA", "santarem": "PA", "sinop": "MT", "dourados": "MS",
+                }
+                detected_uf = ""
                 if cid_clean:
-                    meta_auto = resolve_city_metadata(cid_clean)
-                    if meta_auto["cidade"].lower() in cid_clean:
-                        st_idx = BRAZIL_STATES.index(meta_auto["estado"]) if meta_auto["estado"] in BRAZIL_STATES else 0
-                    else:
-                        estado_default = st.session_state.get("search_estado", "SP")
-                        st_idx = BRAZIL_STATES.index(estado_default) if estado_default in BRAZIL_STATES else 0
-                else:
-                    estado_default = st.session_state.get("search_estado", "SP")
-                    st_idx = BRAZIL_STATES.index(estado_default) if estado_default in BRAZIL_STATES else 0
-                estado = st.selectbox("UF", options=BRAZIL_STATES, index=st_idx, key="select_estado")
+                    for ck, uf_val in extra_city_uf.items():
+                        if ck in cid_clean:
+                            detected_uf = uf_val
+                            break
+                    if not detected_uf:
+                        meta_auto = resolve_city_metadata(cid_clean)
+                        if meta_auto["cidade"].lower() in cid_clean or cid_clean in meta_auto["cidade"].lower():
+                            detected_uf = meta_auto["estado"]
+
+                if detected_uf and detected_uf in BRAZIL_STATES and st.session_state.get("_last_custom_city") != cid_clean:
+                    st.session_state["select_estado"] = detected_uf
+                    st.session_state["_last_custom_city"] = cid_clean
+
+                if "select_estado" not in st.session_state or st.session_state["select_estado"] not in BRAZIL_STATES:
+                    estado_default = detected_uf or st.session_state.get("search_estado", "SP")
+                    st.session_state["select_estado"] = estado_default if estado_default in BRAZIL_STATES else "SP"
+
+                estado = st.selectbox("UF", options=BRAZIL_STATES, key="select_estado")
+                if detected_uf:
+                    st.caption(f"UF detectada: **{detected_uf}**")
         with c4:
             max_allowed = plan_limits["max_leads"]
             limite = st.number_input(
@@ -3778,42 +3813,25 @@ def screen_resultados() -> None:
         b_c1, b_c2, b_c3 = st.columns([1.1, 1.3, 1.3])
         with b_c1:
             if st.button("Exportar", key="btn_open_export_modal", type="primary", use_container_width=True):
-                st.session_state["export_modal_open"] = not st.session_state.get("export_modal_open", False)
+                new_state = not st.session_state.get("export_modal_open", False)
+                st.session_state["export_modal_open"] = new_state
+                if new_state:
+                    st.session_state["show_dispatch_box"] = False
+                    st.session_state["show_sheets_box"] = False
         with b_c2:
             if st.button("Disparo WhatsApp", key="btn_toggle_dispatch_box", use_container_width=True, help="Extrai números prontos para disparadores"):
-                st.session_state["show_dispatch_box"] = not st.session_state.get("show_dispatch_box", False)
+                new_state = not st.session_state.get("show_dispatch_box", False)
+                st.session_state["show_dispatch_box"] = new_state
+                if new_state:
+                    st.session_state["export_modal_open"] = False
+                    st.session_state["show_sheets_box"] = False
         with b_c3:
             if st.button("Copiar Sheets", key="btn_toggle_sheets_box", use_container_width=True, help="Copia a tabela em formato TSV para colar no Google Sheets"):
-                st.session_state["show_sheets_box"] = not st.session_state.get("show_sheets_box", False)
-
-    # 1. Dashboard Express de Oportunidades Comerciais (KPIs)
-    search_metrics = calculate_search_metrics(filtered_df)
-    render_html(
-        f"""
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin:14px 0 16px 0;">
-            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;">
-                <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;">WhatsApp Direto</div>
-                <div style="font-size:1.6rem; font-weight:800; color:#0F172A; margin:2px 0;">{search_metrics['whatsapp_pct']}%</div>
-                <div style="font-size:0.8rem; color:#16A34A; font-weight:600;">{search_metrics['whatsapp_count']} empresas prontas</div>
-            </div>
-            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;">
-                <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;">Sem Website no Maps</div>
-                <div style="font-size:1.6rem; font-weight:800; color:#0F172A; margin:2px 0;">{search_metrics['no_website_pct']}%</div>
-                <div style="font-size:0.8rem; color:#D97706; font-weight:600;">{search_metrics['no_website_count']} oportunidades de venda</div>
-            </div>
-            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;">
-                <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;">Leads Ouro</div>
-                <div style="font-size:1.6rem; font-weight:800; color:#4338CA; margin:2px 0;">{search_metrics['lead_ouro_pct']}%</div>
-                <div style="font-size:0.8rem; color:#4338CA; font-weight:600;">{search_metrics['lead_ouro_count']} WhatsApp + Sem Website</div>
-            </div>
-            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;">
-                <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;">Reputação Média</div>
-                <div style="font-size:1.6rem; font-weight:800; color:#0F172A; margin:2px 0;">{search_metrics['avg_rating']} ★</div>
-                <div style="font-size:0.8rem; color:#64748B; font-weight:600;">{search_metrics['total_reviews']} avaliações no Maps</div>
-            </div>
-        </div>
-        """
-    )
+                new_state = not st.session_state.get("show_sheets_box", False)
+                st.session_state["show_sheets_box"] = new_state
+                if new_state:
+                    st.session_state["export_modal_open"] = False
+                    st.session_state["show_dispatch_box"] = False
 
     # 2. Ferramenta: Caixa de Disparo em Massa WhatsApp
     if st.session_state.get("show_dispatch_box", False):
@@ -4009,6 +4027,35 @@ def screen_resultados() -> None:
                             type="primary",
                             use_container_width=True,
                         )
+
+    # 1. Dashboard Express de Oportunidades Comerciais (KPIs)
+    search_metrics = calculate_search_metrics(filtered_df)
+    render_html(
+        f"""
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin:14px 0 16px 0;">
+            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;">
+                <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;">WhatsApp Direto</div>
+                <div style="font-size:1.6rem; font-weight:800; color:#0F172A; margin:2px 0;">{search_metrics['whatsapp_pct']}%</div>
+                <div style="font-size:0.8rem; color:#16A34A; font-weight:600;">{search_metrics['whatsapp_count']} empresas prontas</div>
+            </div>
+            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;">
+                <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;">Sem Website no Maps</div>
+                <div style="font-size:1.6rem; font-weight:800; color:#0F172A; margin:2px 0;">{search_metrics['no_website_pct']}%</div>
+                <div style="font-size:0.8rem; color:#D97706; font-weight:600;">{search_metrics['no_website_count']} oportunidades de venda</div>
+            </div>
+            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;">
+                <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;">Leads Ouro</div>
+                <div style="font-size:1.6rem; font-weight:800; color:#4338CA; margin:2px 0;">{search_metrics['lead_ouro_pct']}%</div>
+                <div style="font-size:0.8rem; color:#4338CA; font-weight:600;">{search_metrics['lead_ouro_count']} WhatsApp + Sem Website</div>
+            </div>
+            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px;">
+                <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;">Reputação Média</div>
+                <div style="font-size:1.6rem; font-weight:800; color:#0F172A; margin:2px 0;">{search_metrics['avg_rating']} ★</div>
+                <div style="font-size:0.8rem; color:#64748B; font-weight:600;">{search_metrics['total_reviews']} avaliações no Maps</div>
+            </div>
+        </div>
+        """
+    )
 
     # Painel de Inteligência de Prospecção (Barra de Controle de Scripts e Modos)
     with st.container(border=True):
