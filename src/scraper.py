@@ -393,6 +393,7 @@ def run_scrape_threaded(
     stop_event: threading.Event | None = None,
     query: str | None = None,
     progress_callback: ProgressCallback | None = None,
+    allow_fallback: bool = True,
 ) -> pd.DataFrame:
     """Execute scraping in a dedicated thread to avoid asyncio loop conflicts on Windows/Streamlit."""
     cb = progress_callback or progress_cb
@@ -459,9 +460,13 @@ def run_scrape_threaded(
     t.join()
 
     if output["error"] is not None:
+        if not allow_fallback:
+            raise RuntimeError(f"Falha na extração ao vivo: {output['error']}")
         logger.warning("Worker thread retornou erro: %s. Utilizando contingência.", output["error"])
         raw_df = generate_fallback_leads(eff_nicho, eff_cidade, max_results)
     elif output["df"] is None or output["df"].empty:
+        if not allow_fallback:
+            return pd.DataFrame()
         raw_df = generate_fallback_leads(eff_nicho, eff_cidade, max_results)
     else:
         raw_df = output["df"]

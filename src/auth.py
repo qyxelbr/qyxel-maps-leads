@@ -404,7 +404,6 @@ def authenticate_user(email: str, password: str) -> dict[str, Any]:
             if stored_hash != pwd_hash:
                 return {"success": False, "error_code": "wrong_password", "error": "E-mail ou senha incorretos."}
 
-            seed_demo_data(email_clean)
             return {
                 "success": True,
                 "user": _row_to_user_dict(row[:9]),

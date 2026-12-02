@@ -23,6 +23,7 @@ from __future__ import annotations
 import base64
 from datetime import datetime
 from functools import lru_cache
+import hmac
 import os
 import re
 import sys
@@ -1083,14 +1084,6 @@ render_html(
     """
 )
 
-# Chaves de ativação manual
-VALID_KEYS = {
-    "QYXEL-PRO-2026",
-    "QYXEL-VIP-LEADS",
-    "QYXEL-FOUNDER",
-    "WALLAN-DAVID",
-}
-
 BRAZIL_STATES = [
     "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA",
     "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN",
@@ -1098,13 +1091,29 @@ BRAZIL_STATES = [
 ]
 
 
+def _get_configured_activation_keys() -> set[str]:
+    """Lê chaves de ativação apenas de st.secrets ou variável de ambiente."""
+    keys: set[str] = set()
+    env_keys = os.environ.get("QYXEL_ACTIVATION_KEYS", "")
+    if env_keys:
+        keys.update(k.strip().upper() for k in env_keys.split(",") if k.strip())
+    try:
+        if "activation" in st.secrets:
+            sec_val = st.secrets["activation"].get("keys", [])
+            if isinstance(sec_val, str):
+                keys.update(k.strip().upper() for k in sec_val.split(",") if k.strip())
+            elif isinstance(sec_val, (list, tuple, set)):
+                keys.update(str(k).strip().upper() for k in sec_val if str(k).strip())
+    except Exception:
+        pass
+    return keys
+
+
 def is_key_valid(key: str) -> bool:
     cleaned = key.strip().upper()
-    if cleaned in VALID_KEYS:
-        return True
-    if re.match(r"^QYXEL-\d{4}$", cleaned):
-        return True
-    return False
+    if not cleaned:
+        return False
+    return any(hmac.compare_digest(cleaned, valid) for valid in _get_configured_activation_keys())
 
 
 def _slugify(text: str) -> str:
@@ -2747,24 +2756,25 @@ def render_dashboard_layout(active_tab: str = "my_searches") -> None:
                             st.session_state["search_estado"] = est_sigla
 
                             with st.spinner(f"Buscando empresas reais de {cat['nicho_busca']} em {sel_city_str}..."):
-                                if is_live_maps_api_configured():
+                                try:
                                     df_leads = run_scrape_threaded(
                                         nicho=cat["nicho_busca"],
                                         cidade=sel_city_str,
                                         max_results=int(sel_limit),
                                         headless=True,
+                                        allow_fallback=False,
                                     )
+                                except Exception as exc:
+                                    st.error(f"Não foi possível concluir a busca ao vivo: {exc}")
+                                    df_leads = pd.DataFrame()
+
+                                if df_leads is None or df_leads.empty:
+                                    st.warning("Nenhuma empresa real encontrada para essa busca no momento. Tente outro termo ou verifique a cota da API.")
                                 else:
-                                    df_leads = get_real_leads(
-                                        nicho=cat["nicho_busca"],
-                                        cidade=cid_nome,
-                                        estado=est_sigla,
-                                        max_results=int(sel_limit),
-                                    )
-                                record_search(user_email, cat["nicho_busca"], sel_city_str, len(df_leads))
-                                st.session_state["leads_df"] = df_leads
-                                st.session_state["nav_view"] = "leads"
-                                st.rerun()
+                                    record_search(user_email, cat["nicho_busca"], sel_city_str, len(df_leads))
+                                    st.session_state["leads_df"] = df_leads
+                                    st.session_state["nav_view"] = "leads"
+                                    st.rerun()
 
 
 # ==============================================================================
@@ -3352,12 +3362,17 @@ def screen_nova_busca() -> None:
                 progress_cb=_on_prog,
                 query=query,
                 progress_callback=_on_prog,
+                allow_fallback=False,
             )
-        except Exception:
-            df_raw = get_real_leads(segmento.strip(), f"{eff_cidade} - {eff_estado}", int(limite))
+        except Exception as exc:
+            p_bar.empty()
+            st.error(f"Não foi possível concluir a extração ao vivo: {exc}")
+            return
 
         if df_raw is None or df_raw.empty:
-            df_raw = get_real_leads(segmento.strip(), f"{eff_cidade} - {eff_estado}", int(limite))
+            p_bar.empty()
+            st.warning("Nenhuma empresa real encontrada para essa busca. Tente ampliar o termo ou tentar novamente em instantes.")
+            return
 
         p_bar.progress(100, text="Processamento concluído!")
         st.session_state["leads_df"] = df_raw
