@@ -1608,6 +1608,17 @@ def screen_home_hero() -> None:
             color: #DDD6FE !important;
             line-height: 1.6 !important;
         }
+        div[data-testid="stSegmentedControl"] button {
+            color: #E9D5FF !important;
+            background: rgba(255, 255, 255, 0.08) !important;
+            border-color: rgba(196, 181, 253, 0.28) !important;
+        }
+        div[data-testid="stSegmentedControl"] button[aria-checked="true"],
+        div[data-testid="stSegmentedControl"] button[aria-pressed="true"] {
+            background: #FFFFFF !important;
+            color: #4C1D95 !important;
+            font-weight: 700 !important;
+        }
 
         @media (max-width: 768px) {
             .lp-stat-strip-tech {
@@ -1672,7 +1683,7 @@ def screen_home_hero() -> None:
             """
         )
 
-        cta1, cta2 = st.columns([1.35, 1.1], gap="small")
+        cta1, cta2 = st.columns([1.25, 1.25], gap="small")
         with cta1:
             if user:
                 if st.button("Começar nova busca →", key="btn_hero_cta_main", type="primary", use_container_width=True):
@@ -1684,7 +1695,7 @@ def screen_home_hero() -> None:
                     st.session_state["nav_view"] = "auth"
                     st.rerun()
         with cta2:
-            if st.button("Planos a partir de R$ 27 →", key="btn_hero_cta_plans", use_container_width=True):
+            if st.button("Planos · R$ 27 →", key="btn_hero_cta_plans", use_container_width=True):
                 st.session_state["nav_view"] = "plans"
                 st.rerun()
 
