@@ -1075,7 +1075,8 @@ render_html(
             flex-wrap: wrap !important;
             gap: 8px !important;
         }
-        div[data-testid="stHorizontalBlock"] > div[data-testid="column"] {
+        div[data-testid="stHorizontalBlock"] > div[data-testid="column"],
+        div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
             min-width: 145px !important;
             flex: 1 1 145px !important;
         }
@@ -1605,10 +1606,7 @@ def screen_home_hero() -> None:
     )
 
     # 1. Navbar Tech (Logo Branca sobre Fundo Roxo)
-    if user:
-        col_nav_l, col_nav_r1, col_nav_r2 = st.columns([4.2, 1.1, 1.4])
-    else:
-        col_nav_l, col_nav_r1, col_nav_r2, col_nav_r3 = st.columns([3.8, 1.0, 1.0, 1.5])
+    col_nav_l, col_nav_r1, col_nav_r2 = st.columns([4.2, 1.1, 1.4])
 
     with col_nav_l:
         render_html(
@@ -1632,11 +1630,6 @@ def screen_home_hero() -> None:
         with col_nav_r2:
             if st.button("Entrar", key="hero_btn_entrar", use_container_width=True):
                 st.session_state["auth_mode"] = "login"
-                st.session_state["nav_view"] = "auth"
-                st.rerun()
-        with col_nav_r3:
-            if st.button("Criar conta grátis", key="hero_btn_signup_nav", type="primary", use_container_width=True):
-                st.session_state["auth_mode"] = "register"
                 st.session_state["nav_view"] = "auth"
                 st.rerun()
 
