@@ -1070,15 +1070,30 @@ render_html(
             padding: 14px !important;
         }
 
-        /* Flex wrap nas colunas: permite 2 botões lado a lado no mobile sem esmagar cards */
+        /* Empilha colunas do Streamlit com 100% de largura no mobile (sem esmagar lado a lado) */
         div[data-testid="stHorizontalBlock"] {
             flex-wrap: wrap !important;
-            gap: 8px !important;
+            gap: 10px !important;
         }
         div[data-testid="stHorizontalBlock"] > div[data-testid="column"],
         div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
-            min-width: 145px !important;
-            flex: 1 1 145px !important;
+            min-width: 100% !important;
+            width: 100% !important;
+            flex: 1 1 100% !important;
+        }
+        .tablet-screen-content {
+            padding: 12px 10px !important;
+        }
+        .tablet-row {
+            gap: 6px !important;
+            font-size: 0.76rem !important;
+        }
+        .tablet-emp-name {
+            font-size: 0.78rem !important;
+        }
+        .tablet-export-badge {
+            font-size: 0.65rem !important;
+            padding: 2px 7px !important;
         }
     }
     </style>
@@ -1333,8 +1348,11 @@ def init_session_state() -> None:
             user = st.session_state.get("current_user")
             if nav_req == "home":
                 st.session_state["nav_view"] = "search" if user else "home"
+                st.query_params.clear()
             elif nav_req in ("my_searches", "search", "plans", "saved_leads", "account", "payments", "auth", "ready_lists", "leads", "privacy", "terms"):
                 st.session_state["nav_view"] = nav_req
+                if nav_req != "leads":
+                    st.query_params.clear()
 
         # Restauração automática de busca por URL (previne perda no F5 ou mobile reload)
         q_nicho = st.query_params.get("nicho")
@@ -1605,35 +1623,30 @@ def screen_home_hero() -> None:
         """
     )
 
-    # 1. Navbar Tech (Logo Branca sobre Fundo Roxo)
-    col_nav_l, col_nav_r1, col_nav_r2 = st.columns([4.2, 1.1, 1.4])
-
-    with col_nav_l:
-        render_html(
-            f"""
-            <div style="display:flex; align-items:center; padding-top:2px;">
-                {render_logo_full(34, dark=True)}
-            </div>
-            """
-        )
-    with col_nav_r1:
-        if st.button("Planos", key="hero_btn_planos", use_container_width=True):
-            st.session_state["nav_view"] = "plans"
-            st.rerun()
-
+    # 1. Navbar Tech Compacta (1 única linha no Desktop e no Mobile)
     if user:
-        with col_nav_r2:
-            if st.button("Acessar Painel →", key="hero_btn_user", type="primary", use_container_width=True):
-                st.session_state["nav_view"] = "search"
-                st.rerun()
+        nav_right_html = f"""
+            <a href="?nav=plans" target="_self" style="color:#E9D5FF; text-decoration:none; font-size:0.86rem; font-weight:600; padding:7px 12px; border-radius:9px; border:1px solid rgba(196,181,253,0.28); background:rgba(255,255,255,0.08);">Planos</a>
+            <a href="?nav=search" target="_self" style="color:#FFFFFF; text-decoration:none; font-size:0.86rem; font-weight:700; padding:7px 14px; border-radius:9px; background:linear-gradient(135deg,#7C3AED 0%,#5849E8 100%); box-shadow:0 4px 14px rgba(124,58,237,0.4);">Painel →</a>
+        """
     else:
-        with col_nav_r2:
-            if st.button("Entrar", key="hero_btn_entrar", use_container_width=True):
-                st.session_state["auth_mode"] = "login"
-                st.session_state["nav_view"] = "auth"
-                st.rerun()
+        nav_right_html = f"""
+            <a href="?nav=plans" target="_self" style="color:#E9D5FF; text-decoration:none; font-size:0.86rem; font-weight:600; padding:7px 12px; border-radius:9px; border:1px solid rgba(196,181,253,0.28); background:rgba(255,255,255,0.08);">Planos</a>
+            <a href="?nav=auth" target="_self" style="color:#FFFFFF; text-decoration:none; font-size:0.86rem; font-weight:700; padding:7px 14px; border-radius:9px; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.28);">Entrar</a>
+        """
 
-    st.markdown("<div style='margin-bottom: 24px;'></div>", unsafe_allow_html=True)
+    render_html(
+        f"""
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 0 18px 0; border-bottom:1px solid rgba(196,181,253,0.14); margin-bottom:20px;">
+            <div style="display:flex; align-items:center;">
+                {render_logo_full(30, dark=True)}
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                {nav_right_html}
+            </div>
+        </div>
+        """
+    )
 
     # 2. Hero Principal (Roxo Profundo Tech + Simulador Interativo Branco)
     h_col1, h_col2 = st.columns([1.06, 1.24], gap="large")
@@ -1721,17 +1734,16 @@ def screen_home_hero() -> None:
         if active_preview not in preview_samples:
             active_preview = "Restaurantes"
 
-        p_tabs = st.columns(3, gap="small")
-        for idx, p_name in enumerate(["Restaurantes", "Odontologia", "Academias"]):
-            with p_tabs[idx]:
-                if st.button(
-                    p_name,
-                    key=f"lp_prev_tab_{p_name}",
-                    type="primary" if active_preview == p_name else "secondary",
-                    use_container_width=True,
-                ):
-                    st.session_state["lp_preview_niche"] = p_name
-                    st.rerun()
+        chosen_prev = st.segmented_control(
+            "Preview de nicho",
+            options=["Restaurantes", "Odontologia", "Academias"],
+            default=active_preview,
+            key="lp_prev_segmented",
+            label_visibility="collapsed",
+        )
+        if chosen_prev and chosen_prev != active_preview:
+            st.session_state["lp_preview_niche"] = chosen_prev
+            active_preview = chosen_prev
 
         pdata = preview_samples[active_preview]
         rows_html = ""
