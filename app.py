@@ -993,8 +993,8 @@ render_html(
             overflow-x: hidden !important;
         }
         .block-container {
-            padding-top: 2.8rem !important;
-            padding-bottom: 2.2rem !important;
+            padding-top: 1.0rem !important;
+            padding-bottom: 2.0rem !important;
             padding-left: 0.75rem !important;
             padding-right: 0.75rem !important;
         }
@@ -1070,14 +1070,14 @@ render_html(
             padding: 14px !important;
         }
 
-        /* Flex wrap nas colunas para que em telas menores empilhem com harmonia */
+        /* Flex wrap nas colunas: permite 2 botões lado a lado no mobile sem esmagar cards */
         div[data-testid="stHorizontalBlock"] {
             flex-wrap: wrap !important;
             gap: 8px !important;
         }
         div[data-testid="stHorizontalBlock"] > div[data-testid="column"] {
-            min-width: 260px !important;
-            flex: 1 1 260px !important;
+            min-width: 145px !important;
+            flex: 1 1 145px !important;
         }
     }
     </style>
@@ -1676,7 +1676,7 @@ def screen_home_hero() -> None:
                     st.session_state["nav_view"] = "auth"
                     st.rerun()
         with cta2:
-            if st.button("Ver planos e preços", key="btn_hero_cta_plans", use_container_width=True):
+            if st.button("Planos a partir de R$ 27 →", key="btn_hero_cta_plans", use_container_width=True):
                 st.session_state["nav_view"] = "plans"
                 st.rerun()
 
@@ -1927,45 +1927,37 @@ def screen_home_hero() -> None:
                     """
                 )
 
-    # 6. Comparativo Direto: Conta Gratuita (Branco) vs Upgrade PRO (Destaque Roxo Elétrico)
+    # 6. Planos Diretos na Landing Page (Conversão 1-Clique para PIX sem fricção)
     render_html(
         f"""
         <div class="lp-section-head">
-            <span class="lp-pill-dark">{render_icon_svg("credit_card", 14, "#C4B5FD")} Transparente e sem mensalidade</span>
-            <h2 class="lp-section-title-dark">Comece grátis. Faça upgrade quando quiser escalar.</h2>
-            <p class="lp-section-sub-dark">Teste a plataforma de verdade com sua conta gratuita. Quando quiser volume e exportação completa, pague apenas uma vez via PIX.</p>
+            <span class="lp-pill-dark">{render_icon_svg("credit_card", 14, "#C4B5FD")} Pagamento único · Sem mensalidade</span>
+            <h2 class="lp-section-title-dark">Escolha seu plano e libere em segundos no PIX</h2>
+            <p class="lp-section-sub-dark">Comece grátis ou ative agora com pagamento único. Um único cliente fechado já paga a ferramenta dezenas de vezes.</p>
         </div>
         """
     )
 
-    cmp1, cmp2 = st.columns(2, gap="large")
-    with cmp1:
+    lp_p1, lp_p2, lp_p3, lp_p4 = st.columns(4, gap="small")
+
+    with lp_p1:
         with st.container(border=True):
             render_html(
                 f"""
-                <div style="padding:4px 2px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="background:rgba(255,255,255,0.14); color:#FFFFFF; border:1px solid rgba(255,255,255,0.28); font-size:0.74rem; font-weight:700; padding:5px 12px; border-radius:99px;">PARA VALIDAR NA PRÁTICA</span>
-                        <span style="width:36px; height:36px; border-radius:10px; background:#FFFFFF; display:inline-flex; align-items:center; justify-content:center;">
-                            {render_icon_svg("rocket", 18, "#5849E8")}
-                        </span>
-                    </div>
-                    <h3 style="font-size:1.45rem; font-weight:800; color:#FFFFFF; margin:14px 0 4px 0;">Conta Gratuita</h3>
-                    <div style="font-size:2.1rem; font-weight:800; color:#FFFFFF; margin-bottom:4px;">R$ 0 <span style="font-size:0.88rem; font-weight:500; color:#DDD6FE;">· para sempre</span></div>
-                    <p style="color:#DDD6FE; font-size:0.88rem; margin:0 0 18px 0;">Ideal para testar a qualidade dos dados e fazer suas primeiras abordagens.</p>
-                    <div style="color:#FFFFFF; font-size:0.9rem; line-height:2; margin-bottom:20px;">
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Buscas reais em 75+ cidades do Brasil</span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Até <strong>10 empresas completas</strong> por busca</span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>WhatsApp direto, Sócio Decisor e CNPJ visíveis</span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Scripts prontos de abordagem comercial</span></div>
-                        <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span>Mini-CRM para salvar e organizar leads</span></div>
-                        <div style="color:rgba(221,214,254,0.58); padding-left:24px;">✕ Exportação Excel (.xlsx) e Google Sheets</div>
-                        <div style="color:rgba(221,214,254,0.58); padding-left:24px;">✕ Listas grandes (100 a 500 empresas/busca)</div>
+                <div style="min-height:255px;">
+                    <span style="background:rgba(255,255,255,0.14); color:#FFFFFF; font-size:0.7rem; font-weight:700; padding:4px 10px; border-radius:99px;">TESTE GRÁTIS</span>
+                    <h3 style="font-size:1.25rem; font-weight:800; color:#FFFFFF; margin:12px 0 2px 0;">Gratuito</h3>
+                    <div style="font-size:1.85rem; font-weight:800; color:#FFFFFF; margin-bottom:10px;">R$ 0 <span style="font-size:0.8rem; font-weight:500; color:#DDD6FE;">/ sempre</span></div>
+                    <div style="color:#EDE9FE; font-size:0.83rem; line-height:1.75;">
+                        <div>✓ Até <strong>10 empresas</strong>/busca</div>
+                        <div>✓ WhatsApp direto + CNPJ</div>
+                        <div>✓ Scripts prontos</div>
+                        <div style="color:rgba(221,214,254,0.5);">✕ Sem Excel / CSV / Sheets</div>
                     </div>
                 </div>
                 """
             )
-            if st.button("Criar conta gratuita agora", key="btn_lp_free_card", use_container_width=True):
+            if st.button("Testar grátis →", key="btn_lp_free_card", use_container_width=True):
                 if user:
                     st.session_state["nav_view"] = "search"
                 else:
@@ -1973,33 +1965,70 @@ def screen_home_hero() -> None:
                     st.session_state["nav_view"] = "auth"
                 st.rerun()
 
-    with cmp2:
+    with lp_p2:
         with st.container(border=True):
             render_html(
                 f"""
-                <div style="background:linear-gradient(145deg, #2E1065 0%, #4C3AE3 55%, #6D28D9 100%); border-radius:14px; padding:20px 20px 18px 20px; margin-bottom:16px; color:#FFFFFF;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="background:rgba(255,255,255,0.18); color:#FFFFFF; border:1px solid rgba(255,255,255,0.28); font-size:0.73rem; font-weight:700; padding:5px 12px; border-radius:99px;">DESBLOQUEIE TODO O POTENCIAL</span>
-                        <span style="width:36px; height:36px; border-radius:10px; background:rgba(255,255,255,0.16); display:inline-flex; align-items:center; justify-content:center;">
-                            {render_icon_svg("crown", 18, "#FFFFFF")}
-                        </span>
+                <div style="min-height:255px;">
+                    <span style="background:rgba(255,255,255,0.16); color:#FFFFFF; font-size:0.7rem; font-weight:700; padding:4px 10px; border-radius:99px;">ENTRADA RÁPIDA</span>
+                    <h3 style="font-size:1.25rem; font-weight:800; color:#FFFFFF; margin:12px 0 2px 0;">Starter</h3>
+                    <div style="font-size:1.85rem; font-weight:800; color:#FFFFFF; margin-bottom:10px;">R$ 27 <span style="font-size:0.8rem; font-weight:500; color:#DDD6FE;">único</span></div>
+                    <div style="color:#FFFFFF; font-size:0.83rem; line-height:1.75;">
+                        <div>✓ Até <strong>100 empresas</strong>/busca</div>
+                        <div>✓ Exportação <strong>Excel + CSV</strong></div>
+                        <div>✓ Lista Disparo + Sheets</div>
+                        <div>✓ Sócios e CNPJ liberados</div>
                     </div>
-                    <h3 style="font-size:1.45rem; font-weight:800; color:#FFFFFF; margin:14px 0 4px 0;">Starter, PRO e Enterprise</h3>
-                    <div style="font-size:2.1rem; font-weight:800; color:#FFFFFF; margin-bottom:4px;">A partir de R$ 27 <span style="font-size:0.88rem; font-weight:500; color:#DDD6FE;">· pagamento único</span></div>
-                    <p style="color:#EDE9FE; font-size:0.88rem; margin:0;">Sem mensalidade recorrente. Um único cliente fechado já paga a ferramenta várias vezes.</p>
-                </div>
-                <div style="color:#FFFFFF; font-size:0.9rem; line-height:2; padding:0 4px; margin-bottom:16px;">
-                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>10x a 50x mais leads:</strong> de 100 até 500 empresas por busca</span></div>
-                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Exportação ilimitada</strong> em Excel (.xlsx) e CSV</span></div>
-                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Cópia em 1 clique</strong> para Google Sheets (Ctrl+V)</span></div>
-                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Lista completa de Disparo WhatsApp</strong> (Número + Empresa + Sócio)</span></div>
-                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Esteira Rápida</strong> + Editor de Scripts dinâmicos</span></div>
-                    <div style="display:flex; align-items:center; gap:8px;">{render_icon_svg("check_circle", 16, "#34D399")} <span><strong>Pagamento único via PIX</strong> · Sem assinatura mensal</span></div>
                 </div>
                 """
             )
-            if st.button("Ver planos e fazer upgrade →", key="btn_lp_upgrade_card", type="primary", use_container_width=True):
-                st.session_state["nav_view"] = "plans"
+            if st.button("Ativar Starter · R$ 27 →", key="btn_lp_starter_pix", use_container_width=True):
+                st.session_state["selected_plan"] = "starter"
+                st.session_state["nav_view"] = "pix"
+                st.rerun()
+
+    with lp_p3:
+        with st.container(border=True):
+            render_html(
+                f"""
+                <div style="min-height:255px; background:linear-gradient(155deg, rgba(124,58,237,0.34) 0%, rgba(88,73,232,0.22) 100%); border-radius:12px; padding:12px; margin:-4px -4px 10px -4px;">
+                    <span style="background:#FFFFFF; color:#5849E8; font-size:0.7rem; font-weight:800; padding:4px 10px; border-radius:99px;">🔥 MAIS VENDIDO</span>
+                    <h3 style="font-size:1.25rem; font-weight:800; color:#FFFFFF; margin:12px 0 2px 0;">PRO Vitalício</h3>
+                    <div style="font-size:1.85rem; font-weight:800; color:#FFFFFF; margin-bottom:10px;">R$ 47 <span style="font-size:0.8rem; font-weight:500; color:#DDD6FE;">único</span></div>
+                    <div style="color:#FFFFFF; font-size:0.83rem; line-height:1.75;">
+                        <div>✓ Até <strong>250 empresas</strong>/busca</div>
+                        <div>✓ Exportação <strong>Ilimitada</strong></div>
+                        <div>✓ Disparo + Esteira + Scripts</div>
+                        <div>✓ Dossiê PDF p/ vender mais</div>
+                    </div>
+                </div>
+                """
+            )
+            if st.button("Ativar PRO · R$ 47 →", key="btn_lp_upgrade_card", type="primary", use_container_width=True):
+                st.session_state["selected_plan"] = "pro"
+                st.session_state["nav_view"] = "pix"
+                st.rerun()
+
+    with lp_p4:
+        with st.container(border=True):
+            render_html(
+                f"""
+                <div style="min-height:255px;">
+                    <span style="background:rgba(255,255,255,0.16); color:#FFFFFF; font-size:0.7rem; font-weight:700; padding:4px 10px; border-radius:99px;">ESCALA MÁXIMA</span>
+                    <h3 style="font-size:1.25rem; font-weight:800; color:#FFFFFF; margin:12px 0 2px 0;">Enterprise</h3>
+                    <div style="font-size:1.85rem; font-weight:800; color:#FFFFFF; margin-bottom:10px;">R$ 97 <span style="font-size:0.8rem; font-weight:500; color:#DDD6FE;">único</span></div>
+                    <div style="color:#FFFFFF; font-size:0.83rem; line-height:1.75;">
+                        <div>✓ Até <strong>500 empresas</strong>/busca</div>
+                        <div>✓ Tudo do PRO incluso</div>
+                        <div>✓ Cache global + Multi-nichos</div>
+                        <div>✓ Suporte prioritário VIP</div>
+                    </div>
+                </div>
+                """
+            )
+            if st.button("Ativar Enterprise · R$ 97 →", key="btn_lp_enterprise_pix", use_container_width=True):
+                st.session_state["selected_plan"] = "enterprise"
+                st.session_state["nav_view"] = "pix"
                 st.rerun()
 
     # 7. Segmentos Populares (Cards Glass com ícones ROXOS nítidos e letras BRANCAS)
@@ -4811,7 +4840,22 @@ def screen_pix() -> None:
                         target_email = (email_dest or user_email or "").strip().lower()
                         update_payment_status(order_id, "Confirmado")
                         if target_email and "@" in target_email:
-                            upgrade_user_plan(target_email, selected_plan)
+                            upgraded = upgrade_user_plan(target_email, selected_plan)
+                            if not upgraded:
+                                import secrets as _sec
+                                reg = register_user(
+                                    name=target_email.split("@")[0].title(),
+                                    email=target_email,
+                                    password=_sec.token_urlsafe(12),
+                                    plan=selected_plan,
+                                )
+                                if reg.get("success") and reg.get("user"):
+                                    st.session_state["current_user"] = reg["user"]
+                                    upgrade_user_plan(target_email, selected_plan)
+                            if not st.session_state.get("current_user"):
+                                usr_obj = get_user_by_email(target_email)
+                                if usr_obj:
+                                    st.session_state["current_user"] = usr_obj
                             send_activation_confirmation_email(target_email, plan_title, order_id)
                         if st.session_state.get("current_user"):
                             st.session_state["current_user"]["plan"] = selected_plan
