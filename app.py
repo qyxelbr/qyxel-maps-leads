@@ -3743,6 +3743,11 @@ def screen_resultados() -> None:
             st.markdown(
                 "Exporte a lista formatada no padrão internacional (`55` + DDD + 9 dígitos) para colar no ZapVoice, WhatsSac, Z-API ou salvar no seu CRM:"
             )
+            st.info(
+                "**Aviso:** O Qyxel Leads **extrai, higieniza e formata** os contatos. "
+                "Ele não envia mensagens automáticas em massa sozinho — utilize a lista em uma ferramenta disparadora externa "
+                "ou aborde 1 a 1 pela **Esteira Rápida** (com mensagem pronta) para evitar bloqueios no seu número."
+            )
 
             c_fmt1, c_fmt2 = st.columns([3.2, 1.2])
             with c_fmt1:
