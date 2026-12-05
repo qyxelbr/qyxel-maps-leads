@@ -1697,9 +1697,8 @@ def screen_home_hero() -> None:
                     st.session_state["nav_view"] = "search"
                     st.rerun()
             else:
-                if st.button("Criar conta grátis →", key="btn_hero_cta_main", type="primary", use_container_width=True):
-                    st.session_state["auth_mode"] = "register"
-                    st.session_state["nav_view"] = "auth"
+                if st.button("Testar busca grátis agora →", key="btn_hero_cta_main", type="primary", use_container_width=True):
+                    st.session_state["nav_view"] = "search"
                     st.rerun()
         with cta2:
             if st.button("Planos · R$ 27 →", key="btn_hero_cta_plans", use_container_width=True):
@@ -3175,6 +3174,16 @@ def screen_nova_busca() -> None:
     plan_limits = get_plan_limits(user_plan)
     is_paid = user_plan in ("starter", "pro", "enterprise")
 
+    if not user:
+        render_html(
+            f"""
+            <div style="background:linear-gradient(135deg, #EEF2FF 0%, #F5F3FF 100%); border:1px solid #C4B5FD; border-radius:12px; padding:12px 16px; margin-bottom:16px; color:#1E1B4B; font-size:0.9rem; display:flex; align-items:center; gap:10px;">
+                {render_icon_svg("bolt", 18, "#5849E8")}
+                <span><strong>Teste Grátis Liberado (Sem Cadastro):</strong> Escolha um nicho e cidade abaixo para ver empresas reais do Google Maps agora mesmo.</span>
+            </div>
+            """
+        )
+
     if st.session_state.get("just_registered"):
         st.session_state["just_registered"] = False
         render_html(
@@ -4029,6 +4038,21 @@ def screen_resultados() -> None:
                         )
 
     # 1. Dashboard Express de Oportunidades Comerciais (KPIs)
+    if not user:
+        with st.container(border=True):
+            st.markdown("#### Gostou dos contatos reais? Salve sua conta ou libere o Excel completo")
+            g_col1, g_col2 = st.columns(2, gap="small")
+            with g_col1:
+                if st.button("Criar conta grátis (libera 10 leads + CRM)", key="btn_guest_signup_res", use_container_width=True):
+                    st.session_state["auth_mode"] = "register"
+                    st.session_state["nav_view"] = "auth"
+                    st.rerun()
+            with g_col2:
+                if st.button("Liberar Excel + 100 leads (R$ 27 PIX) →", key="btn_guest_pix_res", type="primary", use_container_width=True):
+                    st.session_state["selected_plan"] = "starter"
+                    st.session_state["nav_view"] = "pix"
+                    st.rerun()
+
     search_metrics = calculate_search_metrics(filtered_df)
     render_html(
         f"""

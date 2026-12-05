@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Qyxel Leads — Extrator B2B do Google Maps com WhatsApp, Sócio e CNPJ</title>
+  <meta name="description" content="Extraia listas de empresas reais do Google Maps em segundos com WhatsApp direto, sócio-administrador, CNPJ e exportação para Excel. Comece grátis hoje." />
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <meta name="theme-color" content="#171148" />
+
+  <!-- Google tag (gtag.js - Google Ads) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18602819437"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'AW-18602819437');
+  </script>
+
+  <!-- Meta Pixel Code -->
+  <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', '1030546995997499');
+    fbq('track', 'PageView');
+  </script>
+  <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=1030546995997499&ev=PageView&noscript=1"
+  /></noscript>
+  <!-- End Meta Pixel Code -->
+
+  <style>
+    :root {
+      --bg-dark: #151042;
+      --bg-mid: #1E165A;
+      --purple: #7C3AED;
+      --indigo: #5849E8;
+      --lavender: #C4B5FD;
+      --text-soft: #DDD6FE;
+      --white: #FFFFFF;
+      --green: #16A34A;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(139, 92, 246, 0.34) 0%, transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(88, 73, 232, 0.32) 0%, transparent 44%),
+        linear-gradient(180deg, #171148 0%, #1E165A 48%, #130E3B 100%);
+      color: var(--white);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 18px; }
+
+    /* Navbar */
+    .navbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 0; border-bottom: 1px solid rgba(196, 181, 253, 0.16);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; color: #fff; text-decoration: none; }
+    .brand-mark {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: linear-gradient(135deg, #7C3AED, #5849E8);
+      display: grid; place-items: center; font-weight: 900; font-size: 1rem;
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.45);
+    }
+    .nav-actions { display: flex; gap: 8px; }
+    .btn-nav {
+      text-decoration: none; font-size: 0.86rem; font-weight: 600;
+      padding: 8px 14px; border-radius: 9px; color: #E9D5FF;
+      border: 1px solid rgba(196, 181, 253, 0.28); background: rgba(255, 255, 255, 0.08);
+    }
+    .btn-nav-primary {
+      background: rgba(255, 255, 255, 0.16); color: #fff; font-weight: 700;
+    }
+
+    /* Hero */
+    .hero {
+      display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 34px;
+      align-items: center; padding: 38px 0 44px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(196, 181, 253, 0.30);
+      padding: 6px 14px; border-radius: 99px; font-size: 0.8rem; font-weight: 600;
+      color: #E9D5FF; margin-bottom: 16px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #34D399; box-shadow: 0 0 8px #34D399; }
+    h1 {
+      font-size: 2.75rem; font-weight: 800; line-height: 1.1;
+      letter-spacing: -0.03em; margin-bottom: 16px;
+    }
+    h1 span {
+      background: linear-gradient(90deg, #C4B5FD 0%, #FFFFFF 55%, #A78BFA 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub { font-size: 1.05rem; color: var(--text-soft); margin-bottom: 24px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: linear-gradient(135deg, var(--purple) 0%, var(--indigo) 100%);
+      color: #fff; text-decoration: none; font-weight: 700; font-size: 0.98rem;
+      padding: 14px 22px; border-radius: 12px;
+      box-shadow: 0 10px 26px rgba(124, 58, 237, 0.42);
+      border: 1px solid rgba(196, 181, 253, 0.45);
+      transition: transform 0.15s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.10); color: #fff; text-decoration: none;
+      font-weight: 600; font-size: 0.95rem; padding: 14px 20px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+    }
+    .trust-row { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.84rem; color: var(--text-soft); }
+    .trust-row span::before { content: "✓ "; color: #34D399; font-weight: 800; }
+
+    /* Preview Tablet */
+    .preview-tabs { display: inline-flex; gap: 6px; margin-bottom: 10px; background: rgba(255,255,255,0.08); padding: 4px; border-radius: 10px; }
+    .tab-btn {
+      border: 0; background: transparent; color: #E9D5FF; font-weight: 600;
+      font-size: 0.82rem; padding: 7px 12px; border-radius: 7px; cursor: pointer;
+    }
+    .tab-btn.active { background: #fff; color: #4C1D95; font-weight: 700; }
+    .tablet-bezel {
+      background: rgba(15, 10, 46, 0.85); border: 1.5px solid rgba(196, 181, 253, 0.28);
+      border-radius: 18px; padding: 12px; box-shadow: 0 24px 54px rgba(5, 2, 24, 0.55);
+    }
+    .tablet-screen { background: #fff; color: #0F172A; border-radius: 12px; padding: 16px; }
+    .tablet-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
+    .chip { background: #F1F5F9; border-radius: 8px; padding: 6px 10px; font-size: 0.78rem; color: #334155; }
+    .chip-btn { background: var(--indigo); color: #fff; border-radius: 8px; padding: 6px 12px; font-size: 0.78rem; font-weight: 700; margin-left: auto; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi { border-radius: 10px; padding: 8px 10px; }
+    .kpi-g { background: #F0FDF4; border: 1px solid #BBF7D0; color: #15803D; }
+    .kpi-y { background: #FFFBEB; border: 1px solid #FDE68A; color: #B45309; }
+    .kpi-p { background: #F5F3FF; border: 1px solid #DDD6FE; color: #5849E8; }
+    .kpi small { display: block; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; }
+    .kpi strong { font-size: 1.08rem; font-weight: 800; }
+    .lead-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 4px; border-top: 1px solid #F1F5F9; font-size: 0.82rem; }
+    .lead-name { font-weight: 700; color: #0F172A; }
+    .lead-sub { font-size: 0.72rem; color: #5849E8; font-weight: 600; }
+    .badge-wa { background: #DCFCE7; color: #15803D; font-weight: 700; font-size: 0.72rem; padding: 3px 9px; border-radius: 6px; }
+    .badge-gold { background: #FEF3C7; color: #B45309; font-weight: 700; font-size: 0.72rem; padding: 3px 9px; border-radius: 6px; }
+
+    /* Stats Strip */
+    .stats-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+      background: #fff; color: #0F172A; border-radius: 18px; padding: 20px;
+      margin: 12px 0 48px; box-shadow: 0 20px 44px rgba(8, 5, 30, 0.35);
+    }
+    .stat-item strong { display: block; font-size: 1.55rem; color: var(--indigo); font-weight: 800; }
+    .stat-item span { font-size: 0.85rem; color: #475467; }
+
+    /* Sections */
+    .section { padding: 36px 0; }
+    .sec-head { text-align: center; max-width: 680px; margin: 0 auto 28px; }
+    .sec-head h2 { font-size: 2rem; font-weight: 800; margin-bottom: 10px; }
+    .sec-head p { color: var(--text-soft); font-size: 0.98rem; }
+
+    /* Steps & Features */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(196, 181, 253, 0.24);
+      border-radius: 16px; padding: 22px;
+    }
+    .glass-card h3 { font-size: 1.08rem; margin: 10px 0 6px; }
+    .glass-card p { font-size: 0.88rem; color: var(--text-soft); }
+    .step-badge { background: var(--indigo); font-size: 0.72rem; font-weight: 800; padding: 4px 10px; border-radius: 99px; }
+
+    /* Pricing */
+    .pricing-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .plan-card {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(196, 181, 253, 0.26);
+      border-radius: 16px; padding: 22px 18px; display: flex; flex-direction: column;
+    }
+    .plan-pro {
+      background: linear-gradient(155deg, rgba(124, 58, 237, 0.42), rgba(88, 73, 232, 0.25));
+      border: 1.5px solid #C4B5FD; box-shadow: 0 18px 40px rgba(88, 73, 232, 0.35);
+    }
+    .plan-tag { align-self: flex-start; font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,0.16); margin-bottom: 10px; }
+    .plan-pro .plan-tag { background: #fff; color: var(--indigo); }
+    .plan-price { font-size: 2rem; font-weight: 800; margin: 6px 0 12px; }
+    .plan-price small { font-size: 0.82rem; font-weight: 500; color: var(--text-soft); }
+    .plan-list { list-style: none; font-size: 0.85rem; line-height: 1.85; margin-bottom: 20px; flex: 1; }
+    .plan-card .btn-primary, .plan-card .btn-secondary { width: 100%; padding: 12px; font-size: 0.9rem; }
+
+    /* FAQ */
+    .faq-list { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; }
+    details {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(196, 181, 253, 0.26);
+      border-radius: 12px; padding: 14px 18px;
+    }
+    summary { font-weight: 700; cursor: pointer; color: #fff; list-style: none; }
+    details p { margin-top: 10px; font-size: 0.9rem; color: var(--text-soft); }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid rgba(196, 181, 253, 0.16); padding: 28px 0 40px;
+      text-align: center; font-size: 0.82rem; color: #C4B5FD; margin-top: 40px;
+    }
+    footer a { color: #fff; text-decoration: none; margin: 0 8px; }
+
+    /* Mobile */
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding: 22px 0 28px; gap: 24px; }
+      h1 { font-size: 2rem; }
+      .stats-strip { grid-template-columns: repeat(2, 1fr); }
+      .grid-3, .pricing-grid { grid-template-columns: 1fr; }
+      .cta-row a { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="navbar">
+      <a href="#" class="brand">
+        <span class="brand-mark">Q</span>
+        <span>Qyxel Leads</span>
+      </a>
+      <div class="nav-actions">
+        <a href="#planos" class="btn-nav">Planos</a>
+        <a href="https://qyxel-leads.streamlit.app/?nav=auth" class="btn-nav btn-nav-primary">Entrar</a>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <div>
+        <div class="pill"><span class="dot"></span> Prospecção B2B Inteligente · Brasil</div>
+        <h1>Encontre <span>empresas e decisores</span> prontos para fechar</h1>
+        <p class="hero-sub">
+          Extraia listas B2B reais do Google Maps em segundos com <strong>WhatsApp direto</strong>,
+          <strong>sócio-administrador</strong>, CNPJ e exportação para Excel. Comece grátis hoje e escale via PIX.
+        </p>
+        <div class="cta-row">
+          <a href="https://qyxel-leads.streamlit.app/?nav=search" class="btn-primary" onclick="trackLead()">Testar busca grátis agora →</a>
+          <a href="#planos" class="btn-secondary">Planos · R$ 27 →</a>
+        </div>
+        <div class="trust-row">
+          <span>Conta gratuita na hora</span>
+          <span>Sem cartão de crédito</span>
+          <span>Upgrade único via PIX</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="preview-tabs">
+          <button class="tab-btn active" onclick="setPreview('Restaurantes', this)">Restaurantes</button>
+          <button class="tab-btn" onclick="setPreview('Odontologia', this)">Odontologia</button>
+          <button class="tab-btn" onclick="setPreview('Academias', this)">Academias</button>
+        </div>
+        <div class="tablet-bezel">
+          <div class="tablet-screen">
+            <div class="tablet-bar">
+              <span class="chip">Nicho: <strong id="pv-niche">Restaurantes</strong></span>
+              <span class="chip"><strong id="pv-city">São Paulo - SP</strong></span>
+              <span class="chip-btn">Buscar</span>
+            </div>
+            <div class="kpis">
+              <div class="kpi kpi-g"><small>WhatsApp Direto</small><strong id="pv-wa">84%</strong></div>
+              <div class="kpi kpi-y"><small>Sem Website</small><strong id="pv-site">34%</strong></div>
+              <div class="kpi kpi-p"><small>Decisor + CNPJ</small><strong>100%</strong></div>
+            </div>
+            <div id="pv-rows"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="stats-strip">
+      <div class="stat-item"><strong>75+</strong><span>Cidades e capitais</span></div>
+      <div class="stat-item"><strong>35+</strong><span>Segmentos B2B</span></div>
+      <div class="stat-item"><strong>1 clique</strong><span>WhatsApp &amp; Sheets</span></div>
+      <div class="stat-item"><strong>R$ 0</strong><span>Para criar sua conta</span></div>
+    </div>
+
+    <section class="section">
+      <div class="sec-head">
+        <h2>Como prospectar clientes em 3 passos</h2>
+        <p>Do cadastro ao primeiro contato no WhatsApp em menos de 2 minutos.</p>
+      </div>
+      <div class="grid-3">
+        <div class="glass-card">
+          <span class="step-badge">PASSO 01</span>
+          <h3>Crie sua conta gratuita</h3>
+          <p>Entre com Google ou e-mail em segundos, sem cartão de crédito. Seu painel libera buscas reais na hora.</p>
+        </div>
+        <div class="glass-card">
+          <span class="step-badge">PASSO 02</span>
+          <h3>Escolha nicho e cidade</h3>
+          <p>Filtre por empresas com WhatsApp direto ou Leads Ouro sem website cadastrado no Google Maps.</p>
+        </div>
+        <div class="glass-card">
+          <span class="step-badge">PASSO 03</span>
+          <h3>Aborde ou exporte em 1 clique</h3>
+          <p>Envie mensagens prontas no WhatsApp ou libere o download completo em Excel (.xlsx), CSV e Google Sheets.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="planos" class="section">
+      <div class="sec-head">
+        <h2>Pagamento único · Sem mensalidade</h2>
+        <p>Comece grátis ou ative agora via PIX. Um único cliente fechado já paga a ferramenta dezenas de vezes.</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="plan-card">
+          <span class="plan-tag">TESTE GRÁTIS</span>
+          <h3>Gratuito</h3>
+          <div class="plan-price">R$ 0 <small>/ sempre</small></div>
+          <ul class="plan-list">
+            <li>✓ Até 10 empresas/busca</li>
+            <li>✓ WhatsApp direto + CNPJ</li>
+            <li>✓ Scripts prontos</li>
+            <li style="opacity:0.6">✕ Sem Excel / CSV / Sheets</li>
+          </ul>
+          <a href="https://qyxel-leads.streamlit.app/?nav=search" class="btn-secondary" onclick="trackLead()">Testar grátis agora →</a>
+        </div>
+
+        <div class="plan-card">
+          <span class="plan-tag">ENTRADA RÁPIDA</span>
+          <h3>Starter</h3>
+          <div class="plan-price">R$ 27 <small>único</small></div>
+          <ul class="plan-list">
+            <li>✓ Até 100 empresas/busca</li>
+            <li>✓ Excel (.xlsx) e CSV</li>
+            <li>✓ Lista Disparo + Sheets</li>
+            <li>✓ Sócios e CNPJ liberados</li>
+          </ul>
+          <a href="https://qyxel-leads.streamlit.app/?nav=plans" class="btn-secondary" onclick="trackCheckout()">Ativar Starter · R$ 27 →</a>
+        </div>
+
+        <div class="plan-card plan-pro">
+          <span class="plan-tag">🔥 MAIS VENDIDO</span>
+          <h3>PRO Vitalício</h3>
+          <div class="plan-price">R$ 47 <small>único</small></div>
+          <ul class="plan-list">
+            <li>✓ Até 250 empresas/busca</li>
+            <li>✓ Exportação Ilimitada</li>
+            <li>✓ Disparo + Esteira + Scripts</li>
+            <li>✓ Dossiê PDF p/ fechar vendas</li>
+          </ul>
+          <a href="https://qyxel-leads.streamlit.app/?nav=plans" class="btn-primary" onclick="trackCheckout()">Ativar PRO · R$ 47 →</a>
+        </div>
+
+        <div class="plan-card">
+          <span class="plan-tag">ESCALA MÁXIMA</span>
+          <h3>Enterprise</h3>
+          <div class="plan-price">R$ 97 <small>único</small></div>
+          <ul class="plan-list">
+            <li>✓ Até 500 empresas/busca</li>
+            <li>✓ Tudo do PRO incluso</li>
+            <li>✓ Multi-nichos e Cache</li>
+            <li>✓ Suporte prioritário VIP</li>
+          </ul>
+          <a href="https://qyxel-leads.streamlit.app/?nav=plans" class="btn-secondary" onclick="trackCheckout()">Ativar Enterprise · R$ 97 →</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="sec-head">
+        <h2>Dúvidas frequentes</h2>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary>A conta gratuita precisa de cartão de crédito?</summary>
+          <p>Não. Basta entrar com Google ou criar sua conta com e-mail. Você já faz buscas reais na hora com até 10 empresas por busca.</p>
+        </details>
+        <details>
+          <summary>Existe mensalidade ou cobrança recorrente?</summary>
+          <p>Não! Todos os planos pagos do Qyxel Leads são pagamento único via PIX, sem fidelidade e sem cobranças surpresa.</p>
+        </details>
+        <details>
+          <summary>Como funciona a liberação após o pagamento via PIX?</summary>
+          <p>Você gera o QR Code do Mercado Pago na tela do app, paga no banco e clica em Verificar. A ativação é instantânea.</p>
+        </details>
+      </div>
+    </section>
+
+    <footer>
+      <div>© 2026 Qyxel Soluções Digitais · CNPJ 39.903.641/0001-91</div>
+      <div style="margin-top:8px;">
+        <a href="/privacidade.html">Política de Privacidade</a> ·
+        <a href="/termos.html">Termos de Serviço</a> ·
+        <a href="https://qyxel-leads.streamlit.app/">Acessar App Web</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const SAMPLES = {
+      Restaurantes: {
+        city: "São Paulo - SP", wa: "84%", site: "34%",
+        rows: [
+          ["Terraço Itália Restaurante", "Sérgio Comolatti · Sócio", "4.7", "WhatsApp", "badge-wa"],
+          ["Osteria Nonna Rosa", "Marcelo Fernandes · Sócio", "4.8", "WhatsApp", "badge-wa"],
+          ["Villa Gourmet Bistrô", "Ricardo Almeida · Sócio", "4.6", "Lead Ouro", "badge-gold"]
+        ]
+      },
+      Odontologia: {
+        city: "Curitiba - PR", wa: "91%", site: "29%",
+        rows: [
+          ["Clínica Odonto Prime", "Dra. Camila Ferreira · Sócia", "4.9", "WhatsApp", "badge-wa"],
+          ["Instituto Sorriso Studio", "Dr. Eduardo Nogueira · Sócio", "4.8", "Lead Ouro", "badge-gold"],
+          ["OrtoCare Implantes", "Dra. Beatriz Lima · Sócia", "4.7", "WhatsApp", "badge-wa"]
+        ]
+      },
+      Academias: {
+        city: "Belo Horizonte - MG", wa: "88%", site: "41%",
+        rows: [
+          ["Iron Peak Fitness", "Lucas Vasconcelos · Sócio", "4.8", "WhatsApp", "badge-wa"],
+          ["Studio Movimento Pilates", "Fernanda Rocha · Sócia", "4.9", "Lead Ouro", "badge-gold"],
+          ["CrossForce Arena BH", "Rafael Mendes · Sócio", "4.7", "WhatsApp", "badge-wa"]
+        ]
+      }
+    };
+
+    function setPreview(name, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const d = SAMPLES[name];
+      document.getElementById("pv-niche").textContent = name;
+      document.getElementById("pv-city").textContent = d.city;
+      document.getElementById("pv-wa").textContent = d.wa;
+      document.getElementById("pv-site").textContent = d.site;
+      document.getElementById("pv-rows").innerHTML = d.rows.map(r => `
+        <div class="lead-row">
+          <div><div class="lead-name">${r[0]}</div><div class="lead-sub">${r[1]}</div></div>
+          <div>★ ${r[2]}</div>
+          <span class="${r[4]}">${r[3]}</span>
+        </div>
+      `).join("");
+    }
+    setPreview("Restaurantes");
+
+    function trackLead() {
+      if (window.fbq) fbq("track", "Lead");
+      if (window.gtag) gtag("event", "conversion", { send_to: "AW-18602819437/w2VnCKnyjsQdEO3-waZF", value: 1.0, currency: "BRL" });
+    }
+    function trackCheckout() {
+      if (window.fbq) fbq("track", "InitiateCheckout");
+      if (window.gtag) gtag("event", "conversion", { send_to: "AW-18602819437/w2VnCKnyjsQdEO3-waZF", value: 1.0, currency: "BRL" });
+    }
+  </script>
+</body>
+</html>
